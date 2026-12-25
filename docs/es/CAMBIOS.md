@@ -5,6 +5,14 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y las versiones, el
 [versionado semántico](https://semver.org).
 
+## [1.0.1] - 2026-12-25
+
+### Corregido
+
+- El botón de cerrar y la memoria en uso salían cortados en la parte de abajo del panel durante un directo.
+- En Windows, el panel dice también cuánta memoria ocupa su propia ventana.
+- Las imágenes del README mostraban mensajes de error.
+
 ## [1.0.0] - 2026-12-25
 
 La primera versión pública. Comparada con el proyecto en .NET del que viene, está escrita desde cero en Rust.

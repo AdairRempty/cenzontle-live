@@ -6,7 +6,7 @@
 
 It checks that it connects, that it reads aloud, that skipping cuts the voice, that it keeps reading without the screen and that it goes away at the end. It leaves screenshots next to the APK and shows the RAM.
 """
-import io, json, os, re, subprocess, sys, time, urllib.request, wave
+import io, itertools, json, os, re, subprocess, sys, time, urllib.request, wave
 from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
@@ -113,8 +113,10 @@ try:
     pid = process()
     config = request("/config")["config"]
     # The English voice is the only one emulators bring without internet. The rule tests the sounds and, with an
-    # address that always answers a 4xx error, that Android lets the certificates be checked.
-    rule = {"when": "follow", "sound": "a-pitch.wav", "webhook": "https://api.github.com/no-exists"}
+    # address that always answers a 4xx error, that Android lets the certificates be checked. There are several because
+    # the emulator can't always reach each of them.
+    addresses = itertools.cycle(f"https://{host}/no-exists" for host in ["api.github.com", "huggingface.co", "pypi.org"])
+    rule = {"when": "follow", "sound": "a-pitch.wav", "webhook": next(addresses)}
     config.update(username="test", language="en", rules=[rule])
     request("/file?name=pitch.wav", pitch())
     request("/config", json.dumps(config).encode())
@@ -125,6 +127,8 @@ try:
         if any("failed: http status: 4" in l["text"] for l in request("/panel")["feed"]):
             return True
         time.sleep(4)  # the emulator's network takes a while to be ready: it insists
+        rule["webhook"] = next(addresses)
+        request("/config", json.dumps(config).encode())
         request("/simulate", b'{"kind": "follow"}')
         return False
 

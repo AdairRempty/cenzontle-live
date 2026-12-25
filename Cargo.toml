@@ -1,6 +1,6 @@
 [package]
 name = "cenzontle-live"
-version = "1.0.0"
+version = "1.0.1"
 license-file = "LICENSE"
 description = "Voice, alerts and overlays for TikTok lives with the least resources"
 edition = "2024"
@@ -51,6 +51,7 @@ features = [
     "Win32_Graphics_Gdi",
     "Win32_Media_Audio",
     "Win32_System_Console",
+    "Win32_System_Diagnostics_ToolHelp",
     "Win32_System_LibraryLoader",
     "Win32_System_ProcessStatus",
     "Win32_System_Registry",

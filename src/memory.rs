@@ -40,6 +40,32 @@ pub fn measure_process(id: u32) -> Option<u64> {
     read(id).map(|(_, resident)| resident)
 }
 
+/// Private memory of the programs a process opened, and of those they opened.
+#[cfg(windows)]
+pub fn measure_opened_by(id: u32) -> u64 {
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::System::Diagnostics::ToolHelp::*;
+    let mut every = vec![];
+    // SAFETY: Windows fills in one entry at a time, and the snapshot is closed here.
+    unsafe {
+        let Ok(snapshot) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return 0 };
+        let mut entry = PROCESSENTRY32W { dwSize: size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
+        let mut more = Process32FirstW(snapshot, &mut entry);
+        while more.is_ok() {
+            every.push((entry.th32ProcessID, entry.th32ParentProcessID));
+            more = Process32NextW(snapshot, &mut entry);
+        }
+        _ = CloseHandle(snapshot);
+    }
+    let (mut family, mut seen) = (vec![id], 0);
+    while let Some(&parent) = family.get(seen) {
+        let children: Vec<u32> = every.iter().filter(|(child, of)| *of == parent && !family.contains(child)).map(|(child, _)| *child).collect();
+        family.extend(children);
+        seen += 1;
+    }
+    family.iter().filter_map(|&p| read(p)).map(|(private, _)| private).sum()
+}
+
 #[cfg(windows)]
 fn read(id: u32) -> Option<(u64, u64)> {
     use windows::Win32::Foundation::CloseHandle;

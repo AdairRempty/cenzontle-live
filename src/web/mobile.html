@@ -407,7 +407,7 @@ function receive(d) {
   if (withOBS) showOBS(o);
   if (withOBS && o.reconnecting !== cut) { cut = o.reconnecting; notify(cut ? t("Connection lost. Reconnecting…") : ""); }
   setSongs(d.songs);
-  write($("#resources"), d.ram ? `${t("The app uses")} ${d.ram + (d.voice_ram ?? 0)} MB RAM` : "");
+  write($("#resources"), d.ram ? `${t("The app uses")} ${d.ram + (d.voice_ram ?? 0) + (d.window_ram ?? 0)} MB RAM` : "");
   // Something was changed from another device.
   const typing = saving || Object.keys(pending).length || document.activeElement?.matches("input:not([type=checkbox], [type=range]), select");
   if (version !== undefined && (reloadPage || d.config !== version && !typing)) { reloadPage = false; attempt(load); }

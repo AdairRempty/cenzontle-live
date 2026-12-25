@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicIsize, Ordering};
 use std::sync::{Mutex, OnceLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::Globalization::GetUserDefaultLocaleName;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -329,6 +329,21 @@ fn watch_start(app: &App) {
         drop(panel);
         could_not_open(app, &code.to_string());
     }
+}
+
+/// What the panel's own window takes, in MB, if it is open. The panel asks many times a second: it is measured now and then.
+pub fn ram() -> Option<u64> {
+    static LAST: Mutex<Option<(Instant, Option<u64>)>> = Mutex::new(None);
+    let mut last = LAST.lock().unwrap();
+    if let Some((when, mb)) = *last
+        && when.elapsed() < Duration::from_secs(5)
+    {
+        return mb;
+    }
+    let owner = APP.get().and_then(|app| app.panel.lock().unwrap().as_ref().map(|p| p.owner));
+    let mb = owner.filter(|&o| !windows_of(o).is_empty()).map(crate::memory::measure_opened_by);
+    *last = Some((Instant::now(), mb));
+    mb
 }
 
 fn owner_of_the_window() -> Option<u32> {

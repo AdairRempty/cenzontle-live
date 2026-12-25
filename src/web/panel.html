@@ -63,7 +63,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   .skip { position: absolute; left: -999px; }
   .skip:focus { left: 8px; top: 8px; z-index: 5; background: var(--background); padding: 8px; }
 
-  header { grid-area: head; position: sticky; top: 0; z-index: 3; min-height: var(--head); padding: 8px 16px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; background: var(--background); border-bottom: 1px solid var(--line); }
+  header { grid-area: head; position: sticky; top: 0; z-index: 3; min-height: 61px; padding: 8px 16px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; background: var(--background); border-bottom: 1px solid var(--line); }
   header input { width: 11em !important; }
   header .right { margin-left: auto; }
   #state::before { content: "●"; margin-right: 6px; color: var(--soft); }
@@ -71,7 +71,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   #state[data-phase=wait]::before { color: var(--highlight); }
   #state[data-phase=off]::before { content: "○"; }
 
-  nav { grid-area: nav; position: sticky; top: var(--head); align-self: start; min-height: calc(100vh - var(--head)); padding: 14px 8px; display: flex; flex-direction: column; gap: 2px; }
+  nav { grid-area: nav; position: sticky; top: var(--head); align-self: start; height: calc(100vh - var(--head)); overflow: hidden auto; padding: 14px 8px; display: flex; flex-direction: column; gap: 2px; }
   nav a { color: inherit; text-decoration: none; padding: 7px 10px; border-radius: 6px; display: flex; gap: 10px; align-items: center; border-left: 3px solid transparent; }
   nav a:hover { background: var(--box); }
   nav a[aria-current] { background: var(--box); border-color: var(--accent); font-weight: 600; }
@@ -85,6 +85,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   #quit[hidden] { display: none; }
   #quit:hover { background: var(--box); color: inherit; }
   nav label:has(+ #quit) { margin-bottom: 44px; }
+  @media (max-height: 780px) { nav a { padding-block: 4px; } nav { padding-block: 8px; } nav label { padding-top: 6px; } nav label:has(+ #quit) { margin-bottom: 32px; } }
 
   main:focus { outline: 0; }
   main { grid-area: page; padding: 18px 24px 80px; border-inline: 1px solid var(--line); }
@@ -161,7 +162,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   #raffle-winner { font-size: 24px; font-weight: 650; color: var(--highlight); overflow-wrap: anywhere; }
   #raffle-winner:empty, #poll-closed:empty { display: none; }
   /* So that the fixed header does not cover what is browsed with the keyboard. */
-  html { scroll-padding: 72px 0 80px; }
+  html { scroll-padding: calc(var(--head) + 11px) 0 80px; }
   @media (forced-colors: active) { button[aria-pressed=true] { outline: 3px solid Highlight; outline-offset: -4px; } }
 
   @media (max-width: 1240px) { header [data-icon] span { display: none; } header [data-icon] { padding: 6px 11px; } }
@@ -1517,6 +1518,12 @@ $("#renew-links").onclick = () => {
   if (confirm(t("The current links will stop working and you'll have to enter the password again. Change them?")))
     attempt(async () => { await send("/renew-links"); location.reload(); });
 };
+// With many buttons the header takes two rows, and what is under it has to fit in the rest.
+new ResizeObserver(() => document.documentElement.style.setProperty("--head", $("header").offsetHeight + "px")).observe($("header"));
+// Seeing the latest of the chat, it is still seen when its box changes size.
+let atLatest = true;
+$("#feed").onscroll = e => { atLatest = e.target.scrollHeight - e.target.scrollTop - e.target.clientHeight < 30; };
+new ResizeObserver(([{ target }]) => { if (atLatest) target.scrollTop = target.scrollHeight; }).observe($("#feed"));
 $("#quit").onclick = () => confirm(t("Close Cenzontle Live? It will stop reading.")) && attempt(async () => { await send("/quit"); window.close(); });
 $("#open-listening").onclick = () => open(link("audio", "&listen"), "_blank");
 /** The same as in config.rs. */
@@ -1665,7 +1672,7 @@ async function refresh(d) {
   $("[data-command=pause]").setAttribute("aria-pressed", d.paused);
   $("[data-command=mute]").setAttribute("aria-pressed", d.muted);
   write("[data-command=clear] span", t("Clear queue") + (d.pending ? ` (${d.pending})` : ""));
-  write("#resources", d.ram ? `${t("The app uses")} ${d.ram} MB RAM${d.voice_ram ? ` + ${d.voice_ram} MB ${t("the voice")}` : ""}` : "");
+  write("#resources", d.ram ? `${t("The app uses")} ${d.ram} MB RAM${d.voice_ram ? ` + ${d.voice_ram} MB ${t("the voice")}` : ""}${d.window_ram ? ` + ${d.window_ram} MB ${t("its window")}` : ""}` : "");
 
   const c = d.stats;
   $("#stats").replaceChildren(...[["Viewers", c.viewers], ["Diamonds", c.diamonds], ["Likes", c.likes], ["Followers", c.followers], ["Messages", c.messages]]
@@ -1716,7 +1723,6 @@ async function refresh(d) {
   if (!!wasDownloading !== !!d.download) updateDownloads();
 
   const feed = $("#feed");
-  const atBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 30;
   for (const l of sync(feed, d)) {
     const e = fromSomeone(el("div", { className: l.kind }), l);
     if (l.kind === "chat") e.append(el("b", { textContent: l.nick }), ": ");
@@ -1726,7 +1732,7 @@ async function refresh(d) {
   reportErrors(d);
   last = d.counter;
   while (feed.childElementCount > 200) feed.firstChild.remove();
-  if (atBottom) feed.scrollTop = feed.scrollHeight;
+  if (atLatest) feed.scrollTop = feed.scrollHeight;
 
   const only = f => f().catch(e => notify(e.message, { error: true }));
   if (wasDownloading && !d.download) await only(downloadFinished);

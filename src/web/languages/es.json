@@ -286,6 +286,7 @@
     "The listening phone or browser's voice": "La del celular o navegador que escucha",
     "The Windows license doesn't mention commercial use of its voices.": "La licencia de Windows no menciona el uso comercial de sus voces.",
     "the voice": "la voz",
+    "its window": "su ventana",
     "The voice returned audio that can't be read.": "La voz devolvió un audio que no se entiende.",
     "Voice plays through the “Audio” overlay": "La voz sale por el overlay «Audio»",
     "The voice is playing on this computer because the “Audio” overlay is not open. Add its link in LIVE Studio or OBS, or untick that option in Voice.": "La voz está sonando en esta computadora porque el overlay «Audio» no está abierto. Agrega su enlace en LIVE Studio u OBS, o desmarca esa opción en Voz.",

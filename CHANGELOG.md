@@ -5,6 +5,14 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions
 [Semantic Versioning](https://semver.org).
 
+## [1.0.1] - 2026-12-25
+
+### Fixed
+
+- The button to quit and the memory in use were cut off at the bottom of the panel during a live.
+- On Windows, the panel also says how much memory its own window takes.
+- The pictures in the README showed error messages.
+
 ## [1.0.0] - 2026-12-25
 
 The first public version. Compared with the .NET project it comes from, it is written from scratch in Rust.

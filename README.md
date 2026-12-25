@@ -5,7 +5,8 @@
 [Español](docs/es/README.md)
 
 Reads your TikTok live's chat and gifts aloud, and gives you overlays, alerts and games for your viewers.
-Made for modest laptops: **a single file of about 2.5 MB that uses around 7 MB of RAM on Linux and 17 on Windows**.
+Made for modest laptops: **a single file of about 2.5 MB. While it reads, it uses around 7 MB of RAM on Linux and 17 to
+22 on Windows**. On Windows its window adds about 130 MB, only while you have it open.
 
 Free, with its code in the open, no account and no ads. All it asks for is your username. For Windows, Linux, Android
 and your own server.
@@ -109,7 +110,8 @@ What you do not use is not loaded: OBS, songs, points or the games cost nothing 
 close the panel once everything is ready, or tick “Open this panel in my browser” if you always have one open.
 
 These are approximate figures. The first table is from Linux x64 and comes out of `tests/load.py`; the second, from
-Windows 11 and from the tests on GitHub. The overlays also take what your streaming program needs to show them.
+Windows 11 and from the tests on GitHub. The overlays also take what your streaming
+program needs to show them and, on Linux, the panel takes what your browser does.
 
 ## Voices
 

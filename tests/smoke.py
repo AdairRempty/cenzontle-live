@@ -127,6 +127,9 @@ if os.name == "nt":
     mb = window_processes()
     print(f"RAM: the panel's window, {sum(mb)} MB in {len(mb)} processes", flush=True)
     assert mb, f"the panel did not open in its own window: {said}"
+    told = request("/panel")["window_ram"]
+    print(f"RAM: the app says that window takes {told} MB", flush=True)
+    assert told and abs(told - sum(mb)) <= max(25, sum(mb) // 4), "the app does not tell what its window takes"
     request("/config", json.dumps({"panel_in_browser": True}).encode())
     limit = time.time() + 30
     while window_processes() and time.time() < limit:

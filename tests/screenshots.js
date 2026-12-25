@@ -12,24 +12,28 @@ const LANGUAGE = process.argv[2], EN = LANGUAGE === 'en', say = (en, es) => EN ?
 const ROOT = path.join(__dirname, '..'), DOCS = path.join(ROOT, 'docs', EN ? '' : 'es'), PORT = EN ? 8790 : 8789, SIMULATED = EN ? 9190 : 9189, U = `http://127.0.0.1:${PORT}`;
 const sleepFor = ms => new Promise(r => setTimeout(r, ms));
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'screenshots-'));
+// A player that plays nothing: without speakers, the app would show its warnings in the images.
+fs.writeFileSync(path.join(folder, 'pw-play'), '#!/bin/sh\nexec sleep 1\n', { mode: 0o755 });
 const children = [
   spawn('python3', [path.join(ROOT, 'tests/fake_tiktok.py'), SIMULATED, 5, 'demo', LANGUAGE], { stdio: 'ignore' }),
-  spawn(process.argv[3] ?? path.join(ROOT, 'target/release/cenzontle-live'), ['--port', PORT], { stdio: 'ignore', env: { ...process.env, XDG_CONFIG_HOME: folder, TTS_TEST_SERVER: '127.0.0.1:' + SIMULATED } }),
+  spawn(process.argv[3] ?? path.join(ROOT, 'target/release/cenzontle-live'), ['--port', PORT], { stdio: 'ignore', env: { ...process.env, PATH: folder + ':' + process.env.PATH, XDG_CONFIG_HOME: folder, TTS_TEST_SERVER: '127.0.0.1:' + SIMULATED } }),
 ];
 const closeIt = () => children.forEach(h => h.kill());
 
 /** Phone frame around a screenshot or a document. */
 const phone = (inside, wide, high) => `<div style="width:${wide}px;height:${high}px;border:9px solid #05060a;outline:2px solid #4a4e5c;border-radius:38px;overflow:hidden;box-shadow:0 24px 70px #000b;position:relative;flex:none;background:#16171b">${inside}</div>`;
 const image = (png, style) => `<img src="data:image/png;base64,${png.toString('base64')}" style="display:block;${style}">`;
-const BACKGROUND = 'margin:0;height:100vh;font:16px Inter,Ubuntu,sans-serif;color:#fff;background:radial-gradient(90% 120% at 15% 0,#4a2440,transparent 60%),radial-gradient(80% 120% at 95% 100%,#163f49,transparent 60%),#121318';
+const BACKGROUND = 'margin:0;height:100vh;font:16px sans-serif;color:#fff;background:radial-gradient(90% 120% at 15% 0,#4a2440,transparent 60%),radial-gradient(80% 120% at 95% 100%,#163f49,transparent 60%),#121318';
 
 (async () => {
   const b = await chromium.launch(), convert = await b.newPage();
   await sleepFor(1200);
   const send = (path, data) => fetch(U + path, { method: 'POST', headers: { 'X-Panel': '1' }, body: JSON.stringify(data ?? {}) }).then(async r => { if (!r.ok) throw new Error(path + ': ' + await r.text()); return r.json(); });
   const { config } = await fetch(U + '/config').then(r => r.json());
-  Object.assign(config, { username: say('your_username', 'tu_usuario'), language: LANGUAGE, points: { ...config.points, enabled: true }, wheel: say(['Sing a song', 'Dance', '10 push-ups', 'Tell a joke', 'Truth or dare', 'Spin again'], ['Cantar', 'Bailar', '10 lagartijas', 'Contar un chiste', 'Verdad o reto', 'Gira otra vez']), voice: 'device', diamond_goal: 5000, like_goal: 3000, follower_goal: 50, max_nick_length: 20 });
+  Object.assign(config, { username: say('your_username', 'tu_usuario'), language: LANGUAGE, points: { ...config.points, enabled: true }, wheel: say(['Sing a song', 'Dance', '10 push-ups', 'Tell a joke', 'Truth or dare', 'Spin again'], ['Cantar', 'Bailar', '10 lagartijas', 'Contar un chiste', 'Verdad o reto', 'Gira otra vez']), voice: '', diamond_goal: 5000, like_goal: 3000, follower_goal: 50, max_nick_length: 20 });
   config.rules = [{ when: 'gift', filter: 'Galaxy', min: 0, sound: '', image: '', phrase: '', seconds: 5, vts: '', webhook: '', wait: 0 }];
+  // In Spanish the app brings the list; in English each person names the gifts they want.
+  if (EN) config.gifts = [['Rose', 'a Rose', 'Roses'], ['Finger Heart', 'a Finger Heart', 'Finger Hearts'], ['Doughnut', 'a Doughnut', 'Doughnuts'], ['Hand Hearts', 'a pair of Hand Hearts', 'Hand Hearts'], ['Galaxy', 'a whole Galaxy', 'Galaxies'], ['Perfume', 'a bottle of Perfume', 'bottles of Perfume'], ['Rosa', 'a pink Rosa', 'pink Rosas'], ['Paper Crane', 'a Paper Crane', 'Paper Cranes']].map(([original, one, many]) => ({ original, one, many }));
   await send('/config', config);
   await send('/connect');
   await sleepFor(500);
@@ -62,18 +66,21 @@ const BACKGROUND = 'margin:0;height:100vh;font:16px Inter,Ubuntu,sans-serif;colo
   }
   async function compose(name, wide, high, html) {
     const c = await b.newContext({ viewport: { width: wide, height: high }, deviceScaleFactor: 2 }), p = await c.newPage();
+    await c.route(url => /^http/.test(url.protocol) && url.origin !== U, r => r.abort()); // the simulated photos do not exist
     await p.goto(U + '/overlay?m=audio'); // from the same origin, the browser allows embedding the overlays
-    await p.setContent(`<!doctype html><body style="${BACKGROUND}">${html}`);
-    await sleepFor(4500);
+    await p.setContent(`<!doctype html><html lang="${LANGUAGE}"><meta charset="utf-8"><body style="${BACKGROUND}">${html}`);
+    await sleepFor(4000);
+    await p.evaluate(() => { document.body.style.fontFamily = 'sans-serif'; }); // sometimes it does not find it the first time
+    await sleepFor(500);
     await save(name, await p.screenshot());
     await c.close();
   }
 
-  const live = await capture('/mobile', 390, 800), desktop = await capture('/#voice', 1280, 760);
-  await compose('cover.webp', 1280, 720, `<div style="position:absolute;left:50px;top:60px;border-radius:12px;overflow:hidden;outline:1px solid #4a4e5c;box-shadow:0 24px 70px #000a">${image(desktop, 'width:1010px')}</div>
-    <div style="position:absolute;right:46px;top:88px">${phone(image(live, 'width:100%'), 270, 552)}</div>`);
+  const live = await capture('/mobile', 390, 800), desktop = await capture('/#voice', 1280, 860);
+  await compose('cover.webp', 1280, 720, `<div style="position:absolute;left:50px;top:22px;border-radius:12px;overflow:hidden;outline:1px solid #4a4e5c;box-shadow:0 24px 70px #000a">${image(desktop, 'width:1010px')}</div>
+    <div style="position:absolute;right:46px;top:84px">${phone(image(live, 'width:100%'), 270, 552)}</div>`);
 
-  const gifts = await capture('/#gifts', 1280, 760, p => p.fill('#gift-search', say('rose', 'rosa')));
+  const gifts = await capture('/#gifts', 1280, 860, p => EN || p.fill('#gift-search', 'rosa'));
   await save('gifts.webp', gifts);
 
   const screens = [live, await capture('/mobile#voice', 390, 800), await capture('/mobile#activities', 390, 800), await capture('/mobile#more', 390, 800)];

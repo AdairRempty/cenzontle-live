@@ -5,7 +5,8 @@
 [English](../../README.md)
 
 Lee en voz alta el chat y los regalos de tu directo de TikTok, y te da overlays, alertas y juegos para tu público.
-Pensado para laptops modestas: **un solo archivo de unos 2.5 MB que usa cerca de 7 MB de RAM en Linux y 17 en Windows**.
+Pensado para laptops modestas: **un solo archivo de unos 2.5 MB. Mientras lee, usa cerca de 7 MB de RAM en Linux y de 17 a
+22 en Windows**. En Windows su ventana suma unos 130 MB, solo mientras la tienes abierta.
 
 Gratis, con el código a la vista, sin cuenta y sin anuncios. Solo pide tu nombre de usuario. Para Windows, Linux, Android
 y tu propio servidor.
@@ -110,7 +111,8 @@ Lo que no usas no se carga: OBS, canciones, puntos o dinámicas no cuestan nada 
 el panel cuando todo esté listo, o marca «Abrir este panel en mi navegador» si siempre tienes uno abierto.
 
 Son cifras aproximadas. La primera tabla es de Linux x64 y sale de `tests/load.py`; la segunda, de Windows 11 y de las
-pruebas en GitHub. Los overlays gastan además lo que tu programa de transmisión necesite para mostrarlos.
+pruebas en GitHub. Los overlays gastan además lo que tu programa de transmisión necesite para mostrarlos y, en Linux, el
+panel gasta lo que use tu navegador.
 
 ## Voces
 

@@ -1345,6 +1345,10 @@ impl State {
     /// What the panel sees. Of the chat, only what came after line `since`.
     pub fn panel(&self, from: u64) -> Value {
         let (paused, muted, pending) = self.queue.state();
+        #[cfg(windows)]
+        let window_ram = crate::window::ram();
+        #[cfg(not(windows))]
+        let window_ram = None::<u64>;
         self.with(|i, x| {
             json!({
                 "v": i.changes,
@@ -1357,6 +1361,7 @@ impl State {
                 "pending": pending,
                 "ram": memory::measure().map(|m| m.1),
                 "voice_ram": i.voice_ram,
+                "window_ram": window_ram,
                 // If the app restarted, the numbers start over.
                 "feed": i.feed.iter().filter(|l| l.n > from || from > i.counter || from < i.hidden_at).map(Line::for_the_panel).collect::<Vec<_>>(),
                 // Brings all the lines again, because some were hidden or came back.

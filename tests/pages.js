@@ -232,6 +232,17 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   console.log('ok: connects from the panel');
   await pause(2500);
   ok('the chat shows up', await p.locator('#feed > *').count() > 2);
+  const usual = p.viewportSize();
+  for (const height of [860, 650]) {
+    await p.setViewportSize({ width: 1280, height });
+    await pause(400);
+    const seen = await p.evaluate(() => ({
+      quit: document.querySelector('#quit').getBoundingClientRect().bottom <= innerHeight, scrolls: document.querySelector('nav').scrollHeight - document.querySelector('nav').clientHeight,
+      latest: (f => f.scrollHeight - f.scrollTop - f.clientHeight)(document.querySelector('#feed')),
+    }));
+    ok(`the menu and the latest message are seen whole, ${height} high ${JSON.stringify(seen)}`, seen.quit && seen.scrolls <= 0 && seen.latest < 30);
+  }
+  await p.setViewportSize(usual);
   await p.click('#points-people summary');
   const first = p.locator('#points-list li').first(), points = async () => Number((await first.innerText()).match(/: ([\d.,]+)/)[1].replace(/\D/g, ''));
   await first.waitFor();
