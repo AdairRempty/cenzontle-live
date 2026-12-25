@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Chat race</title>
+<!-- A race: whoever types in the chat enters the track and moves forward. Likes and gifts push harder.  Try it
+  without a live:   open this file with ?demo at the end With the app open:       python3 -m http.server 8000
+  and open http://localhost:8000/game.html With a password:         …/game.html?app=https://your-domain.com&k=KEY
+  (the k is in the overlay links) -->
+<style>
+  body { margin: 0; padding: 12px; font: 600 clamp(14px, 2.6vw, 22px)/1.2 system-ui, sans-serif; color: #fff; }
+  #track { display: grid; gap: 8px; }
+  #notice, .lane { border-radius: 9px; background-color: #000b; }
+  #notice { margin: 0 0 8px; padding: .5em .7em; width: fit-content; overflow-wrap: anywhere; }
+  .lane { display: grid; grid-template-columns: 6em minmax(0, 1fr); align-items: center; padding: .3em .4em .3em .7em; border-right: 6px solid #ff4d79; }
+  .nick { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .face { width: 2.2em; height: 2.2em; border-radius: 50%; display: grid; place-items: center; background: #333; object-fit: cover;
+          margin-left: calc((100% - 2.2em) * var(--progress, 0)); transition: margin .4s; }
+</style>
+<p id="notice" role="status"></p>
+<div id="track"></div>
+<script>
+const options = new URLSearchParams(location.search);
+const APP = (options.get("app") ?? "http://127.0.0.1:8765").replace(/\/$/, ""), PASSWORD_FILE = options.get("k") ?? "";
+const GOAL = 100, LANES = 8;
+
+/** How much each thing pushes. Change this to make your own game. */
+const EMPUJE = {
+  chat: () => 4,
+  likes: e => Math.min(10, e.count / 5),
+  gift: e => Math.min(50, 5 + e.diamonds),
+  follow: () => 10,
+  share: () => 10,
+  subscription: () => 30,
+};
+
+const track = document.querySelector("#track"), notice = document.querySelector("#notice");
+const racers = new Map();
+let finishedOne = false;
+
+function join(e) {
+  const lane = document.createElement("div"), nick = document.createElement("span"), face = document.createElement("span");
+  lane.className = "lane";
+  nick.className = "nick";
+  nick.textContent = e.nick; // no innerHTML: anyone can write the nicks
+  face.className = "face";
+  face.textContent = [..."🐢🐇🐎🦊🐸🐙🦄🐝"][racers.size];
+  if (e.photo?.startsWith("https://")) {
+    const photo = Object.assign(new Image(), { alt: "", referrerPolicy: "no-referrer", className: "face" });
+    photo.onload = () => face.replaceWith(photo); // if it does not load, the animal stays
+    photo.src = e.photo;
+  }
+  lane.append(nick, face);
+  track.append(lane);
+  const c = { lane, nick: e.nick, progress: 0 };
+  racers.set(e.id, c);
+  return c;
+}
+
+function play(e) {
+  const push = EMPUJE[e.kind]?.(e);
+  if (!push || e.blocked || finishedOne) return;
+  const c = racers.get(e.id) ?? (racers.size < LANES ? join(e) : null);
+  if (!c) return; // track full: they join the next one
+  c.progress = Math.min(GOAL, c.progress + push);
+  c.lane.style.setProperty("--progress", c.progress / GOAL);
+  if (c.progress < GOAL) return;
+  finishedOne = true;
+  notice.textContent = `🏁 The winner is ${c.nick}!`;
+  setTimeout(() => {
+    racers.clear();
+    track.replaceChildren();
+    finishedOne = false;
+    notice.textContent = "Type in the chat to race";
+  }, 5000);
+}
+
+function connect() {
+  const events = new EventSource(`${APP}/events${PASSWORD_FILE && "?k=" + encodeURIComponent(PASSWORD_FILE)}`);
+  events.onmessage = m => {
+    const e = JSON.parse(m.data);
+    if (e.kind === "connection") notice.textContent = e.live ? "Type in the chat to race" : "Waiting for the live…";
+    else play(e);
+  };
+  events.onerror = () => {
+    notice.textContent = "Not connected to the app";
+    // After an outage the browser reconnects by itself; if the app answered with an error, it does not.
+    if (events.readyState === EventSource.CLOSED) setTimeout(connect, 5000);
+  };
+}
+
+if (options.has("demo")) {
+  notice.textContent = "Demo";
+  document.documentElement.style.background = "#2b2030"; // without this it is transparent, for OBS and LIVE Studio
+  setInterval(() => {
+    const n = Math.floor(Math.random() * LANES);
+    play({ kind: Math.random() < .8 ? "chat" : "gift", id: String(n), nick: ["Ana", "Beto", "Caro", "Dani", "Eli", "Fer", "Gabi", "Hugo"][n], diamonds: 5 });
+  }, 250);
+} else connect();
+</script>

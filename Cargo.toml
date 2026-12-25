@@ -1,0 +1,69 @@
+[package]
+name = "cenzontle-live"
+version = "1.0.0"
+license-file = "LICENSE"
+description = "Voice, alerts and overlays for TikTok lives with the least resources"
+edition = "2024"
+publish = false
+
+[lib]
+doctest = false
+
+[[bin]]
+name = "cenzontle-live"
+path = "src/main.rs"
+test = false
+
+[dependencies]
+bzip2 = "0.6"
+flate2 = "1"
+getrandom = "0.4"
+libloading = "0.8"
+native-tls = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tar = { version = "0.4", default-features = false }
+tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+unicode-normalization = "0.1"
+# The “no-default” variant does not put a copy of the certificates in the program: the system's are used.
+ureq = { version = "3.6", default-features = false, features = ["native-tls-no-default"] }
+
+# Android and the Linux systems without OpenSSL carry it inside.
+[target.'cfg(any(target_os = "android", target_env = "musl"))'.dependencies]
+native-tls = { version = "0.2", features = ["vendored"] }
+
+# Microsoft's own component to show a page inside a program. It still uses the previous `windows`.
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows-of-webview2 = { package = "windows", version = "0.62", features = ["Win32_Foundation", "Win32_System_Com"] }
+
+[target.'cfg(windows)'.dependencies.windows]
+version = "0.101"
+features = [
+    "Foundation_Collections",
+    "Globalization",
+    "Media_Core",
+    "Media_SpeechSynthesis",
+    "Storage_Streams",
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Graphics_Gdi",
+    "Win32_Media_Audio",
+    "Win32_System_Console",
+    "Win32_System_LibraryLoader",
+    "Win32_System_ProcessStatus",
+    "Win32_System_Registry",
+    "Win32_System_Threading",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

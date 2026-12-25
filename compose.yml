@@ -1,0 +1,24 @@
+# The web service with automatic HTTPS, for a server with a domain of its own.
+# Copy .env.example as .env, fill it in and run: docker compose up -d
+services:
+  app:
+    image: ghcr.io/adairrempty/cenzontle-live
+    build: .
+    restart: unless-stopped
+    environment:
+      TTS_PASSWORD: ${TTS_PASSWORD:?Write the password in the .env file}
+      # Caddy says who each person is, and nobody else can reach the app.
+      TTS_BEHIND_PROXY: 1
+    volumes: ["data:/data"]
+
+  # Gets and renews the certificate. The app has no open ports: this is the only way in.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAIN:?Write the domain in the .env file} --to app:8765
+    ports: ["80:80", "443:443"]
+    volumes: ["caddy:/data"]
+
+volumes:
+  data:
+  caddy:

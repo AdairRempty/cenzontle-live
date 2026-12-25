@@ -1,0 +1,1494 @@
+# The API described in API.md, for tools that generate clients or tests.
+openapi: 3.1.0
+info:
+  title: Cenzontle Live
+  version: '1'
+  description: Explained, with examples, in API.md.
+  license:
+    name: Apache-2.0 with Commons Clause
+    url: https://github.com/AdairRempty/cenzontle-live/blob/main/LICENSE
+servers:
+- url: http://127.0.0.1:8765
+security:
+- password: []
+- {}
+tags:
+- name: Events
+- name: Commands
+- name: Queries
+paths:
+  /say:
+    post:
+      summary: Reads a text aloud
+      tags:
+      - Commands
+      operationId: say
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - text
+              properties:
+                text:
+                  type: string
+                voice:
+                  type: string
+                speed:
+                  type: number
+                pitch:
+                  type: number
+  /pause:
+    post:
+      summary: Pauses or resumes the voice
+      tags:
+      - Commands
+      operationId: pause
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /mute:
+    post:
+      summary: Mutes or unmutes the voice
+      tags:
+      - Commands
+      operationId: mute
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /skip:
+    post:
+      summary: Skips the message being read
+      tags:
+      - Commands
+      operationId: skip
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /clear:
+    post:
+      summary: Skips every message
+      tags:
+      - Commands
+      operationId: clear
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /block:
+    post:
+      summary: Blocks a person or a word
+      tags:
+      - Commands
+      operationId: block
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: string
+                username:
+                  type: string
+                nick:
+                  type: string
+                word:
+                  type: string
+                remove:
+                  type: boolean
+  /person-voice:
+    post:
+      summary: Gives someone their own voice
+      tags:
+      - Commands
+      operationId: person-voice
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: string
+                username:
+                  type: string
+                nick:
+                  type: string
+                voice:
+                  type: string
+                speed:
+                  type: number
+                pitch:
+                  type: number
+                remove:
+                  type: boolean
+  /connect:
+    post:
+      summary: Follows a live
+      tags:
+      - Commands
+      operationId: connect
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+  /disconnect:
+    post:
+      summary: Stops following it
+      tags:
+      - Commands
+      operationId: disconnect
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /quit:
+    post:
+      summary: Closes the app; only from its own computer
+      tags:
+      - Commands
+      operationId: quit
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /reset:
+    post:
+      summary: Saves the figures and starts from zero
+      tags:
+      - Commands
+      operationId: reset
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /timer:
+    post:
+      summary: Starts or pauses the timer
+      tags:
+      - Commands
+      operationId: timer
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /timer-set:
+    post:
+      summary: Sets the exact time left, or adds or takes some away
+      tags:
+      - Commands
+      operationId: timer-set
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                seconds:
+                  type: number
+                  description: The time left from now on. It does not start or pause it
+                add:
+                  type: number
+                  description: Seconds to add, or to take away if negative. It wins over `seconds`
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /timer-more:
+    post:
+      summary: Adds 5 minutes
+      tags:
+      - Commands
+      operationId: timer-more
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /timer-less:
+    post:
+      summary: Takes 5 minutes away
+      tags:
+      - Commands
+      operationId: timer-less
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /timer-reset:
+    post:
+      summary: Back to the starting minutes
+      tags:
+      - Commands
+      operationId: timer-reset
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /raffle:
+    post:
+      summary: Opens a giveaway
+      tags:
+      - Commands
+      operationId: raffle
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - word
+              properties:
+                word:
+                  type: string
+  /winner:
+    post:
+      summary: Picks a winner
+      tags:
+      - Commands
+      operationId: winner
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /raffle-remove:
+    post:
+      summary: Removes the giveaway
+      tags:
+      - Commands
+      operationId: raffle-remove
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /poll:
+    post:
+      summary: Opens a poll
+      tags:
+      - Commands
+      operationId: poll
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - options
+              properties:
+                question:
+                  type: string
+                options:
+                  type: array
+                  items:
+                    type: string
+                  minItems: 2
+                  maxItems: 9
+  /poll-close:
+    post:
+      summary: Closes the voting
+      tags:
+      - Commands
+      operationId: poll-close
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /poll-remove:
+    post:
+      summary: Removes the poll
+      tags:
+      - Commands
+      operationId: poll-remove
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /wheel:
+    post:
+      summary: Spins the wheel
+      tags:
+      - Commands
+      operationId: wheel
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /duel:
+    post:
+      summary: Opens a duel between two teams
+      tags:
+      - Commands
+      operationId: duel
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - teams
+              - minutes
+              properties:
+                teams:
+                  type: array
+                  minItems: 2
+                  maxItems: 2
+                  items:
+                    type: object
+                    required:
+                    - name
+                    properties:
+                      name:
+                        type: string
+                      gift:
+                        type: string
+                minutes:
+                  type: number
+  /duel-end:
+    post:
+      summary: Ends the duel now
+      tags:
+      - Commands
+      operationId: duel-end
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /duel-remove:
+    post:
+      summary: Removes the duel
+      tags:
+      - Commands
+      operationId: duel-remove
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /auction:
+    post:
+      summary: Opens an auction
+      tags:
+      - Commands
+      operationId: auction
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - item
+              - minutes
+              properties:
+                item:
+                  type: string
+                minutes:
+                  type: number
+  /auction-end:
+    post:
+      summary: Ends the auction now
+      tags:
+      - Commands
+      operationId: auction-end
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /auction-remove:
+    post:
+      summary: Removes the auction
+      tags:
+      - Commands
+      operationId: auction-remove
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /points:
+    post:
+      summary: Gives points, or takes them away
+      tags:
+      - Commands
+      operationId: points
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - id
+              - give
+              properties:
+                id:
+                  type: string
+                give:
+                  type: number
+    get:
+      summary: Who has points
+      tags:
+      - Queries
+      operationId: points-list
+      parameters:
+      - name: q
+        in: query
+        schema:
+          type: string
+        description: Part of the nick
+      responses:
+        '200':
+          description: Up to 20 people
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Points'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /obs-scene:
+    post:
+      summary: Goes to a scene in OBS
+      tags:
+      - Commands
+      operationId: obs-scene
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+        '409':
+          $ref: '#/components/responses/Text'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - value
+              properties:
+                value:
+                  type: string
+  /obs-show:
+    post:
+      summary: Shows a source in OBS
+      tags:
+      - Commands
+      operationId: obs-show
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+        '409':
+          $ref: '#/components/responses/Text'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - value
+              properties:
+                value:
+                  type: string
+  /obs-hide:
+    post:
+      summary: Hides a source in OBS
+      tags:
+      - Commands
+      operationId: obs-hide
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+        '409':
+          $ref: '#/components/responses/Text'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - value
+              properties:
+                value:
+                  type: string
+  /obs-mute:
+    post:
+      summary: Mutes an audio source in OBS or unmutes it
+      tags:
+      - Commands
+      operationId: obs-mute
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+        '409':
+          $ref: '#/components/responses/Text'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - value
+              properties:
+                value:
+                  type: string
+  /obs-clip:
+    post:
+      summary: Saves a clip with OBS's replay buffer
+      tags:
+      - Commands
+      operationId: obs-clip
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+        '409':
+          $ref: '#/components/responses/Text'
+  /obs-stream:
+    post:
+      summary: Starts streaming with OBS
+      tags:
+      - Commands
+      operationId: obs-stream
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+        '409':
+          $ref: '#/components/responses/Text'
+  /obs-stream-stop:
+    post:
+      summary: Stops streaming
+      tags:
+      - Commands
+      operationId: obs-stream-stop
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+        '409':
+          $ref: '#/components/responses/Text'
+  /obs-record:
+    post:
+      summary: Starts recording with OBS
+      tags:
+      - Commands
+      operationId: obs-record
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+        '409':
+          $ref: '#/components/responses/Text'
+  /obs-record-stop:
+    post:
+      summary: Stops recording
+      tags:
+      - Commands
+      operationId: obs-record-stop
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+        '409':
+          $ref: '#/components/responses/Text'
+  /visit-tiktok:
+    post:
+      summary: Opens TikTok's page when it wants to check that a person is there
+      tags:
+      - Commands
+      operationId: visit-tiktok
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /simulate:
+    post:
+      summary: A pretend event
+      tags:
+      - Commands
+      operationId: simulate
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - kind
+              properties:
+                kind:
+                  type: string
+                  enum:
+                  - chat
+                  - gift
+                  - likes
+                  - follow
+                  - share
+                  - join
+                  - subscription
+                message:
+                  type: string
+                gift:
+                  type: string
+                count:
+                  type: integer
+                diamonds:
+                  type: integer
+  /events:
+    get:
+      summary: What happens in the live, as it happens
+      tags:
+      - Events
+      operationId: events
+      security:
+      - password: []
+      - readingKey: []
+      - {}
+      parameters:
+      - name: Last-Event-ID
+        in: header
+        schema:
+          type: integer
+        description: Last number received, to get what was missed
+      responses:
+        '200':
+          description: Server-sent events. Each `data:` line is an Event
+          content:
+            text/event-stream:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '401':
+          $ref: '#/components/responses/Text'
+  /state:
+    get:
+      summary: Data of an overlay
+      tags:
+      - Queries
+      operationId: state
+      security:
+      - password: []
+      - readingKey: []
+      - {}
+      parameters:
+      - name: m
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - gifters
+          - likes
+          - points
+          - goals
+          - viewers
+          - timer
+          - raffle
+          - poll
+          - wheel
+          - duel
+          - auction
+      responses:
+        '200':
+          description: '`data` depends on `m`: see API.md'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data: {}
+                  language:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Text'
+        '404':
+          $ref: '#/components/responses/Text'
+  /api:
+    get:
+      summary: The version and how everything is going
+      tags:
+      - Queries
+      operationId: api
+      security:
+      - password: []
+      - readingKey: []
+      - {}
+      responses:
+        '200':
+          description: The state
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  api:
+                    type: integer
+                  program:
+                    type: string
+                  version:
+                    type: string
+                  host:
+                    type:
+                    - string
+                    - 'null'
+                  live:
+                    type: boolean
+                  muted:
+                    type: boolean
+                  paused:
+                    type: boolean
+                  pending:
+                    type: integer
+                  stats:
+                    type: object
+                    properties:
+                      diamonds:
+                        type: integer
+                      followers:
+                        type: integer
+                      likes:
+                        type: integer
+                      messages:
+                        type: integer
+                      shares:
+                        type: integer
+                      subscriptions:
+                        type: integer
+                      viewers:
+                        type: integer
+        '401':
+          $ref: '#/components/responses/Text'
+  /history:
+    get:
+      summary: The last 100 lives
+      tags:
+      - Queries
+      operationId: history
+      responses:
+        '200':
+          description: The newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    username:
+                      type: string
+                    start:
+                      type: integer
+                    end:
+                      type: integer
+                    max_viewers:
+                      type: integer
+                    diamonds:
+                      type: integer
+                    followers:
+                      type: integer
+                    likes:
+                      type: integer
+                    messages:
+                      type: integer
+                    shares:
+                      type: integer
+                    subscriptions:
+                      type: integer
+                    top_gifters:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          nick:
+                            type: string
+                          value:
+                            type: integer
+                    top_likes:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          nick:
+                            type: string
+                          value:
+                            type: integer
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /config:
+    get:
+      summary: The panel's settings. Only `can_visit` is meant for other programs
+      tags:
+      - Queries
+      operationId: config
+      responses:
+        '200':
+          description: The settings and what this computer can do
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  can_visit:
+                    type: boolean
+                    description: Whether `/visit-tiktok` can open a window
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /panel:
+    get:
+      summary: What the panel shows. Only `robot` is meant for other programs
+      tags:
+      - Queries
+      operationId: panel
+      responses:
+        '200':
+          description: How everything is going
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  robot:
+                    type: boolean
+                    description: TikTok wants to check that a person is there
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+components:
+  securitySchemes:
+    password:
+      type: apiKey
+      in: header
+      name: X-Password
+    readingKey:
+      type: apiKey
+      in: query
+      name: k
+  parameters:
+    Panel:
+      name: X-Panel
+      in: header
+      required: true
+      schema:
+        type: string
+        const: '1'
+  responses:
+    Text:
+      description: A phrase to show
+      content:
+        text/plain:
+          schema:
+            type: string
+  schemas:
+    Voice:
+      type: object
+      properties:
+        config:
+          type: integer
+        muted:
+          type: boolean
+        paused:
+          type: boolean
+        pending:
+          type: integer
+    Points:
+      type: object
+      properties:
+        id:
+          type: string
+        nick:
+          type: string
+        value:
+          type: integer
+    Roles:
+      type: object
+      properties:
+        club:
+          type: integer
+        follow:
+          type: boolean
+        gifter:
+          type: boolean
+        host:
+          type: boolean
+        moderator:
+          type: boolean
+        subscriber:
+          type: boolean
+    Event:
+      type: object
+      required:
+      - kind
+      - host
+      properties:
+        kind:
+          type: string
+          enum:
+          - connection
+          - chat
+          - gift
+          - likes
+          - subscription
+          - follow
+          - share
+          - join
+          - viewers
+          - goal
+          - wheel
+          - duel
+          - auction
+        host:
+          type: string
+        live:
+          type: boolean
+        id:
+          type: string
+        nick:
+          type: string
+        username:
+          type: string
+        photo:
+          type: string
+        roles:
+          $ref: '#/components/schemas/Roles'
+        text:
+          type: string
+        blocked:
+          type: boolean
+        message:
+          type: string
+        gift:
+          type: string
+        gift_id:
+          type: integer
+        gift_text:
+          type: string
+        gift_image:
+          type: string
+        count:
+          type: integer
+        diamonds:
+          type: integer
+        months:
+          type: integer
+        result:
+          type: string
+          description: Where the wheel stopped
+        winner:
+          type:
+          - string
+          - 'null'
+          description: The team that won the duel
+        item:
+          type: string
+          description: What was auctioned

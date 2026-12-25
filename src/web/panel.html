@@ -1,0 +1,1746 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Cenzontle Live</title>
+<script>
+// A phone opens its own view; from there this page is reached with the section in the link.
+if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").matches) location.replace("/mobile");
+</script>
+<link rel="icon" href="/icon.svg">
+<link rel="manifest" href="/manifest.json" crossorigin="use-credentials">
+<meta name="theme-color" content="#16171b">
+<style>
+  :root { color-scheme: dark; --line: #31343d; --border: #747988; --soft: #abafbc; --accent: #ff6b92; --ok: #6fdc9c; --highlight: #cbb5ff; --bad: #ff9db0; --background: #16171b; --box: #202228; --head: 61px; }
+  * { box-sizing: border-box; }
+  [hidden], .no-desktop [data-desktop-only] { display: none !important; }
+  body { margin: 0; min-height: 100vh; background: var(--background); color: #eceef2; font: 15px/1.45 "Segoe UI", Ubuntu, "Noto Sans", sans-serif;
+    display: grid; grid-template: "head head head" auto "nav page live" 1fr / 176px minmax(0, 1fr) minmax(328px, 26vw); }
+  h1, h2, h3 { margin: 0; line-height: 1.25; }
+  h1 { font-size: 17px; display: flex; gap: 8px; align-items: center; }
+  h2 { font-size: 21px; }
+  h3 { font-size: 15px; }
+  p { margin: 4px 0 0; }
+  input, select, button, textarea { font: inherit; color: inherit; background: var(--box); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; min-height: 36px; }
+  input:not([type=checkbox], [type=range], [type=color], [type=file]), select, textarea { width: 100%; }
+  ::placeholder { color: var(--soft); opacity: 1; }
+  input[type=range] { width: 100%; padding: 0; accent-color: var(--accent); }
+  input[type=color] { width: 100%; padding: 3px; }
+  input[type=checkbox] { accent-color: var(--accent); width: 18px; height: 18px; min-height: 0; margin: 0 8px 0 0; vertical-align: -4px; }
+  input:user-invalid { border-color: var(--bad); }
+  button { cursor: pointer; white-space: nowrap; }
+  svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  button:has(svg) { display: inline-flex; gap: 7px; align-items: center; justify-content: center; }
+  button.icon { width: 36px; padding: 0; background: none; border-color: transparent; color: var(--soft); }
+  button.icon:hover { color: #eceef2; background: var(--box); }
+  button.small svg { width: 14px; height: 14px; }
+  button:hover { border-color: #eceef2; }
+  button:disabled { opacity: .5; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #1a0a10; font-weight: 600; }
+  button[aria-pressed=true] { background: var(--highlight); border-color: var(--highlight); color: #1d1333; font-weight: 600; }
+  button.small { min-height: 26px; padding: 1px 8px; font-size: 13px; }
+  a { color: #8fd8ff; }
+  :focus-visible { outline: 3px solid #8fd8ff; outline-offset: 1px; }
+  label { display: block; }
+  .note { color: var(--soft); font-size: 13.5px; max-width: 75ch; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .row.right { justify-content: flex-end; }
+  .row > .grows { flex: 1 1 12em; min-width: 0; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px 16px; }
+  .fields > .wide { grid-column: 1 / -1; }
+  .own-colors[hidden] { display: none; }
+  .steps { margin: 0; padding-left: 1.4em; display: grid; gap: 12px; }
+  .editor { display: grid; gap: 12px; }
+  .editor fieldset { display: flex; flex-wrap: wrap; gap: 6px 16px; border: 1px solid var(--line); border-radius: 8px; }
+  .editor > button { justify-self: start; }
+  .fields.two-columns { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .limit { display: flex; flex-direction: column; gap: 6px; align-self: start; }
+  .limit > label { display: flex; gap: 8px; align-items: start; }
+  .limit > label > input { flex: none; margin-inline: 0; }
+  .boxes .limit { grid-column: 1 / -1; }
+  .limit :disabled { display: none; }
+  .boxes .fields { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); align-items: end; }
+  .skip { position: absolute; left: -999px; }
+  .skip:focus { left: 8px; top: 8px; z-index: 5; background: var(--background); padding: 8px; }
+
+  header { grid-area: head; position: sticky; top: 0; z-index: 3; min-height: var(--head); padding: 8px 16px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; background: var(--background); border-bottom: 1px solid var(--line); }
+  header input { width: 11em !important; }
+  header .right { margin-left: auto; }
+  #state::before { content: "●"; margin-right: 6px; color: var(--soft); }
+  #state[data-phase=now]::before { color: var(--ok); }
+  #state[data-phase=wait]::before { color: var(--highlight); }
+  #state[data-phase=off]::before { content: "○"; }
+
+  nav { grid-area: nav; position: sticky; top: var(--head); align-self: start; min-height: calc(100vh - var(--head)); padding: 14px 8px; display: flex; flex-direction: column; gap: 2px; }
+  nav a { color: inherit; text-decoration: none; padding: 7px 10px; border-radius: 6px; display: flex; gap: 10px; align-items: center; border-left: 3px solid transparent; }
+  nav a:hover { background: var(--box); }
+  nav a[aria-current] { background: var(--box); border-color: var(--accent); font-weight: 600; }
+  nav a[aria-current] svg { color: var(--accent); }
+  nav a b { margin-left: auto; background: var(--highlight); color: #1d1333; border-radius: 9px; padding: 0 7px; font-size: 13px; font-weight: 600; }
+  nav label { padding: 14px 12px 0; font-size: 13px; color: var(--soft); }
+  nav a.narrow-only { display: none; }
+  /* At the bottom, away from what is used all the time. */
+  #quit { margin: auto 0 0; padding: 7px 12px; display: flex; gap: 10px; justify-content: flex-start; border-color: transparent; background: none; color: var(--soft); }
+  #quit:not([hidden])::before { content: ""; position: absolute; translate: -12px -26px; width: 160px; border-top: 1px solid var(--line); }
+  #quit[hidden] { display: none; }
+  #quit:hover { background: var(--box); color: inherit; }
+  nav label:has(+ #quit) { margin-bottom: 44px; }
+
+  main:focus { outline: 0; }
+  main { grid-area: page; padding: 18px 24px 80px; border-inline: 1px solid var(--line); }
+  [data-page] > * + * { margin-top: 14px; }
+  .box { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+  .box > * + * { margin-top: 12px; }
+  .box > h3 + .note { margin-top: 3px; }
+  small { color: var(--soft); font-weight: 400; font-size: 13px; }
+  .link { display: inline-block; padding: 6px 0; }
+  [data-page] > h2 { display: inline-block; }
+  .help { display: inline-flex; vertical-align: middle; margin: -4px 0 0 4px; padding: 6px; border-radius: 6px; color: var(--soft); }
+  .help:hover { color: #fff; background: #2d3039; }
+  .help svg { width: 20px; height: 20px; }
+  .boxes:not(.columns) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 14px; align-items: start; }
+  .columns { columns: 2 330px; column-gap: 14px; }
+  .columns > .box { break-inside: avoid; margin-bottom: 14px; }
+  summary { cursor: pointer; overflow-wrap: anywhere; }
+  #rules { display: grid; gap: 8px; }
+  #with-points > * + *, #with-points details > * + * { margin-top: 12px; }
+  .action { display: flex; gap: 8px; align-items: end; }
+  .action > .fields { flex: 1; }
+  details.box > summary { margin: -6px 0; padding: 6px 0; }
+
+  aside { grid-area: live; position: sticky; top: var(--head); height: calc(100vh - var(--head)); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+  #stats { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 6px 8px; margin: 0; text-align: center; font-size: 11px; color: var(--soft); }
+  #stats div { display: flex; flex-direction: column-reverse; min-width: 0; }
+  #stats dd { margin: 0; font-size: 17px; font-weight: 600; color: #eceef2; font-variant-numeric: tabular-nums; }
+  #feed { flex: 1; min-height: 160px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; overflow-wrap: anywhere; }
+  #feed:empty::before { content: attr(data-empty); color: var(--soft); }
+  #feed b { color: #7fe9e4; font-weight: 600; }
+  #feed .system { color: var(--soft); }
+  #feed .failure { color: var(--bad); }
+  #feed .gift, #feed .goal { color: var(--highlight); }
+
+  #notice { position: fixed; z-index: 4; inset: auto 12px 18px; width: fit-content; max-width: 640px; margin-inline: auto; display: flex; gap: 12px; align-items: center; background: #33363f; border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; box-shadow: 0 6px 24px #000a; }
+  #notice.error { border: 2px solid var(--bad); }
+  /* An option that depends on the one above hangs from it. */
+  .with-child label + label { margin: 6px 0 0 8px; padding-left: 20px; position: relative; }
+  .with-child label + label::before { content: ""; position: absolute; left: 0; top: -6px; width: 13px; height: 18px; border: solid var(--soft); border-width: 0 0 1px 1px; border-bottom-left-radius: 5px; }
+  .ok { color: var(--ok); } .highlight { color: var(--highlight); } .bad { color: var(--bad); }
+
+  ul.list { list-style: none; margin-block: 0; padding: 0; }
+  .box > ul.chips:not(:empty), .box > ul.list:not(:first-child) { margin-top: 12px; }
+  ul.double { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); column-gap: 28px; }
+  ul.double > li > :first-child { flex-basis: 0; }
+  ul.list > li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+  ul.list > li > :first-child { flex: 1 1 14em; min-width: 0; overflow-wrap: anywhere; }
+  ul.list.double > li { flex-wrap: nowrap; }
+  #urls [aria-expanded=true] { border-color: var(--accent); color: var(--accent); }
+  #urls > li:has(.editor) { flex-wrap: wrap; grid-column: 1 / -1; }
+  #urls > li > :first-child { flex: 1 1 0; }
+  .editor { flex: 1 0 100%; padding-bottom: 8px; }
+  ul.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  ul.chips li { display: flex; align-items: center; background: var(--box); border-radius: 6px; padding-left: 10px; overflow-wrap: anywhere; }
+  ul.chips button { width: 32px; min-height: 32px; margin-left: 2px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 6px 8px 6px 0; border-top: 1px solid var(--line); vertical-align: top; font-weight: 400; }
+  thead th { border: 0; font-size: 13px; color: var(--soft); }
+  /* With "Everyone", the rest changes nothing. */
+  .audience:has([name$=".everyone"]:checked) > :not(:first-child), .audience:not(:has([name$=".club"]:checked)) .club-level { display: none; }
+  #gifts-table th:first-child { width: 21%; overflow-wrap: anywhere; }
+  #gifts-table td:nth-child(3) { width: 30%; }
+  td.actions { white-space: nowrap; width: 1%; padding-right: 0; }
+  .joined { flex-wrap: nowrap; }
+  .joined > .grows { flex-basis: 0; }
+  #history { font-size: 13.5px; }
+  #history td:not(:first-child), #history th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+  .scenes { display: flex; flex-wrap: wrap; gap: 6px; max-height: 118px; overflow-y: auto; }
+  #obs-control { display: grid; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .clocks { font-variant-numeric: tabular-nums; }
+  .smaller span { display: none; } /* the name shows when the pointer goes over it */
+  progress { width: 100%; accent-color: var(--accent); }
+  .large { font-size: 30px; font-variant-numeric: tabular-nums; }
+  #raffle-winner { font-size: 24px; font-weight: 650; color: var(--highlight); overflow-wrap: anywhere; }
+  #raffle-winner:empty, #poll-closed:empty { display: none; }
+  /* So that the fixed header does not cover what is browsed with the keyboard. */
+  html { scroll-padding: 72px 0 80px; }
+  @media (forced-colors: active) { button[aria-pressed=true] { outline: 3px solid Highlight; outline-offset: -4px; } }
+
+  @media (max-width: 1240px) { header [data-icon] span { display: none; } header [data-icon] { padding: 6px 11px; } }
+  @media (max-width: 1080px) {
+    body { grid-template: "head head" auto "nav page" 1fr / 156px minmax(0, 1fr); }
+    aside { grid-area: page; display: none; }
+    nav a.narrow-only { display: flex; }
+    body.now aside { display: flex; }
+    body.now main { display: none; }
+    main { border-right: 0; }
+  }
+  /* On a phone this is the continuation of its own view: one section at a time and the way back at hand. */
+  body:not(.in-sheet) #back { display: none; }
+  .in-sheet #listen-here { display: none; }
+  #back { display: flex; gap: 8px; align-items: center; min-height: 44px; padding: 0 12px 0 4px; color: inherit; text-decoration: none; font-weight: 600; }
+  @media (max-width: 720px) {
+    body { grid-template: "head" auto "page" 1fr / minmax(0, 1fr); }
+    header { padding: 6px 10px; }
+    header > :not(#back, #brief, h1), nav, body aside { display: none !important; }
+    header h1 { position: absolute; left: -999px; }
+    body #back { display: flex !important; }
+    #brief { margin-left: auto; }
+    main { padding: 14px 14px 80px; border: 0; }
+    main input, main select { font-size: 16px; } /* with less, iOS zooms the page in when typing */
+    main label:has(> input[type=checkbox]) { min-height: 44px; display: flex; align-items: center; }
+    main button.icon { width: 44px; min-height: 44px; }
+    #gifts-table, #gifts-table tbody, #gifts-table th, #gifts-table td { display: block; width: auto !important; border: 0; padding: 0; }
+    #gifts-table thead { display: none; }
+    #gifts-table tr { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; border-top: 1px solid var(--line); padding: 10px 0; }
+    #gifts-table td:not(.actions) { grid-column: 1 / -1; }
+    #gifts-table td.actions { grid-area: 1 / 2; }
+  }
+</style>
+<header>
+  <a class="skip" href="#content">Skip to settings</a>
+  <a id="back" href="/mobile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Back</span></a>
+  <h1><img src="/icon.svg" alt="" width="28" height="28">Cenzontle Live</h1>
+  <label class="row">Username <input name="username" form="config" placeholder="without @" autocomplete="off" spellcheck="false"></label>
+  <button id="connection" class="primary">Connect</button>
+  <span id="state" role="status"></span>
+  <span id="brief" class="ok" role="status"></span>
+  <div class="row right" role="group" aria-label="Stream voice">
+    <button data-command="pause" aria-pressed="false" data-icon="pause" title="Messages wait"><span>Pause</span></button>
+    <button data-command="mute" aria-pressed="false" data-icon="silence" title="Messages are dropped"><span>Mute</span></button>
+    <button data-command="skip" data-icon="skip" title="Skip message"><span>Skip message</span></button>
+    <button data-command="clear" data-icon="clear" title="Clear queue"><span>Clear queue</span></button>
+  </div>
+</header>
+
+<nav aria-label="Sections">
+  <a href="#now" class="narrow-only"><span>Live now</span></a>
+  <a href="#read"><span>What is read aloud</span></a>
+  <a href="#voice"><span>Voice</span></a>
+  <a href="#phrases"><span>Phrases</span></a>
+  <a href="#gifts"><span>Gifts</span><b hidden></b></a>
+  <a href="#alerts"><span>Alerts</span></a>
+  <a href="#activities"><span>Games</span></a>
+  <a href="#songs"><span>Songs</span><b hidden data-to-approve></b></a>
+  <a href="#overlays"><span>Overlays</span></a>
+  <a href="#vtuber"><span>VTuber</span></a>
+  <a href="#history-page"><span>History</span></a>
+  <a href="/help" data-drawing="help"><span>Help</span></a>
+  <label>Stream language <select name="language" form="config"></select></label>
+  <label>Menu language <select id="ui_language"></select></label>
+  <button type="button" id="quit" data-icon="quit" hidden>Quit the app</button>
+</nav>
+
+<main id="content" tabindex="-1">
+  <div id="robot" class="box" role="alert" style="margin-bottom: 16px" hidden>
+    <p><b>TikTok wants to check that a person is there.</b></p>
+    <div class="row"><button type="button" id="visit" class="primary" style="white-space: nowrap">Open TikTok</button><span class="note">It closes by itself. You don't need to sign in.</span></div>
+  </div>
+  <form id="config">
+    <div data-page="read">
+      <h2>What is read aloud</h2>
+      <div class="box" id="first-steps" hidden>
+        <div class="row"><h3 class="grows">Getting started</h3><button type="button" id="start-close" class="icon" data-icon="remove" title="Close" aria-label="Close"></button></div>
+        <ol>
+          <li>Type your TikTok username above and connect.</li>
+          <li><a href="#voice">Pick your voice</a></li>
+          <li><a href="#overlays">Copy the links for LIVE Studio or OBS</a></li>
+        </ol>
+      </div>
+      <div class="box">
+        <h3>Read aloud</h3>
+        <div class="fields">
+          <label><input type="checkbox" name="read_chat">Chat</label>
+          <label><input type="checkbox" name="read_gifts">Gifts</label>
+          <label><input type="checkbox" name="read_subscriptions">Subscriptions</label>
+          <label><input type="checkbox" name="read_follows">Followers</label>
+          <label><input type="checkbox" name="read_shares">Shares</label>
+          <label><input type="checkbox" name="read_likes">Likes</label>
+          <div class="with-child">
+            <label><input type="checkbox" name="read_joins">Joins</label>
+            <label id="only-if-they-stay"><input type="checkbox" name="joins_only_if_they_stay">Only if they interact</label>
+          </div>
+        </div>
+      </div>
+      <div class="box">
+        <h3>Who to read</h3>
+        <div class="fields audience">
+          <label><input type="checkbox" name="audience.everyone">Everyone</label>
+          <label><input type="checkbox" name="audience.followers">Followers</label>
+          <label><input type="checkbox" name="audience.subscribers">Subscribers</label>
+          <label><input type="checkbox" name="audience.moderators">Moderators</label>
+          <label><input type="checkbox" name="audience.gifters">Anyone who has gifted</label>
+          <label><input type="checkbox" name="audience.club">Fan club</label>
+          <label class="club-level">From level <input type="number" name="audience.club_level" min="1" max="99" required></label>
+        </div>
+        <label><input type="checkbox" name="mod_commands">Moderators can type !skip, !mute and !block @user</label>
+      </div>
+      <div class="box">
+        <h3>Limits</h3>
+        <div class="fields">
+          <div class="limit"><label><input type="checkbox" data-limit="200">Limit message length (letters)</label><input type="number" name="max_length" min="1" aria-label="Limit message length (letters)" required><small class="bad" role="alert" data-reading hidden></small></div>
+          <div class="limit"><label><input type="checkbox" data-limit="20">Limit nickname length (letters)</label><input type="number" name="max_nick_length" min="1" aria-label="Limit nickname length (letters)" required><small class="bad" role="alert" data-reading hidden></small></div>
+          <div class="limit"><label><input type="checkbox" data-limit="5">Ignore gifts under (diamonds)</label><input type="number" name="min_diamonds" min="1" aria-label="Ignore gifts under (diamonds)" required><small class="bad" role="alert" hidden></small></div>
+          <label>Only chat that starts with <input name="chat_prefix" placeholder="e.g. !tts"></label>
+        </div>
+        <label><input type="checkbox" name="ignore_links">Don't read messages with links</label>
+      </div>
+      <div class="box">
+        <h3>Moderation</h3>
+        <div id="moderation" class="fields two-columns"></div>
+        <details id="moderation-words"><summary>See what it blocks</summary><div></div></details>
+      </div>
+      <div class="boxes">
+        <div class="box" data-list="blocked_words"><h3>Blocked words</h3></div>
+        <div class="box" data-list="ignored_users"><h3>Ignored users</h3></div>
+        <div class="box" data-list="allowed_words"><h3>Allowed words</h3></div>
+      </div>
+    </div>
+
+    <div data-page="voice">
+      <h2>Voice</h2>
+      <div class="box">
+        <div class="fields two-columns">
+          <label>Voice <select name="voice" aria-describedby="voice-use"></select></label>
+          <label>Volume: <output></output> <input type="range" name="volume" min="0" max="100"></label>
+          <label>Speed: <output></output> <input type="range" name="speed" min="0.5" max="2" step="0.05"></label>
+        </div>
+        <div id="voice-use"></div>
+        <div class="row"><input id="test" class="grows" aria-label="Test text"><button type="button" id="try-it" data-icon="listen">Test voice</button></div>
+        <div id="listen-here" class="row"><button type="button" id="open-listening" data-icon="listen">Play the voice here</button></div>
+        <label id="in-overlay"><input type="checkbox" name="audio_in_overlay">Voice plays through the “Audio” overlay</label>
+      </div>
+      <div class="box" id="own-voices">
+        <h3>Personal voices</h3>
+        <div class="row"><input id="voice-who" class="grows" aria-label="Whose: @username" placeholder="@username" autocomplete="off" spellcheck="false"><button type="button" id="voice-add" data-icon="add">Add person</button><button type="button" id="gift-voice-add" data-icon="gifts">Add big gifts</button></div>
+        <ul id="person-voices" class="list"></ul>
+        <ul id="gift-voices" class="list"></ul>
+      </div>
+      <div class="box" id="download-voices">
+        <h3>Download more voices</h3>
+        <label class="row">Language <select id="cat-language" style="width: auto"></select></label>
+        <label><input type="checkbox" id="cat-money" checked>Only those that allow making money</label>
+        <label><input type="checkbox" id="cat-light">Only light ones: 20 MB on disk, about 100 MB of RAM while speaking</label>
+        <div id="download" hidden><span id="download-text"></span><progress id="download-bar" max="1" aria-labelledby="download-text"></progress></div>
+        <p id="windows-voices" hidden><a href="ms-settings:speech">Add free Windows voices</a> <span class="note">For Mexican Spanish: Sabina and Raúl.</span></p>
+        <ul id="catalog" class="list" style="margin-top: 14px"></ul>
+        <p id="cat-hidden" class="note"></p>
+      </div>
+    </div>
+
+    <div data-page="phrases">
+      <h2>Phrases</h2>
+      <div id="phrase-list" class="boxes"></div>
+      <button type="button" id="restore-phrases" data-icon="restore">Restore phrases</button>
+      <div class="box">
+        <h3>Pronunciation</h3>
+        <table id="pronunciation">
+          <thead><tr><th scope="col">When it says</th><th scope="col">Read as</th><th scope="col">Actions</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="box">
+        <h3>Reminders</h3>
+        <div id="reminders"></div>
+        <button type="button" id="new-reminder" data-icon="add">Add reminder</button>
+      </div>
+    </div>
+
+    <div data-page="gifts">
+      <h2>Gifts</h2>
+      <p class="note" id="gifts-note"></p>
+      <div class="row">
+        <input type="search" id="gift-search" class="grows" placeholder="Search in English or Spanish" aria-label="Search for a gift">
+        <select id="gift-filter" aria-label="Show" style="width: auto"></select>
+        <button type="button" id="new-gift" data-icon="add">Add gift</button>
+      </div>
+      <p id="gifts-count" class="note" role="status"></p>
+      <table id="gifts-table">
+        <thead><tr><th scope="col">On TikTok</th><th scope="col">When one arrives</th><th scope="col">When several arrive</th><th scope="col">Actions</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <button type="button" id="more-gifts">Show more</button>
+    </div>
+
+    <div data-page="alerts">
+      <h2>Alerts</h2>
+      <label><input type="checkbox" name="basic_alerts">Also alert for anything without a rule</label>
+      <div class="box">
+        <h3>Rules</h3>
+        <div id="rules"></div>
+        <button type="button" id="new-rule" data-icon="add">Add rule</button>
+      </div>
+      <div class="box">
+        <h3>Sounds and images</h3>
+        <p class="note">⚠ Only with permission: copyrighted music can get your stream cut.</p>
+        <button type="button" id="upload-button" data-icon="upload">Upload files</button>
+        <input type="file" id="upload" hidden multiple accept="audio/*,image/png,image/jpeg,image/gif,image/webp">
+        <ul id="files" class="list"></ul>
+      </div>
+    </div>
+
+    <div data-page="activities">
+      <h2>Games</h2>
+      <div class="boxes columns">
+        <div class="box">
+          <h3>Stream timer</h3>
+          <div class="row"><span id="clock" class="large">00:00:00</span><button type="button" data-command="timer" id="clock-button" data-icon="try-it"><span>Start</span></button></div>
+          <div id="timer-time"></div>
+          <div class="row"><button type="button" data-command="timer-reset" data-icon="restore" data-confirm="Set the timer back to its starting minutes?">Reset</button></div>
+          <details><summary>How much time each thing adds</summary>
+            <div class="fields" style="margin-top: 10px">
+              <label>Starting minutes <input type="number" name="timer.minutes" min="1" max="5940" required></label>
+              <label>Seconds per diamond <input type="number" name="timer.per_diamond" min="0" step="any" required></label>
+              <label>Per follower <input type="number" name="timer.per_follower" min="0" step="any" required></label>
+              <label>Per share <input type="number" name="timer.per_share" min="0" step="any" required></label>
+              <label>Per 100 likes <input type="number" name="timer.per_100_likes" min="0" step="any" required></label>
+              <label>Per subscription <input type="number" name="timer.per_subscription" min="0" step="any" required></label>
+              <label>Message when it ends <input name="timer.end_message"></label>
+            </div>
+          </details>
+        </div>
+        <div class="box">
+          <h3>Goals</h3>
+          <div class="fields">
+            <div class="limit"><label><input type="checkbox" data-limit="1000">Set a diamond goal</label><input type="number" name="diamond_goal" min="1" aria-label="Set a diamond goal" required><small class="bad" role="alert" hidden></small></div>
+            <div class="limit"><label><input type="checkbox" data-limit="10000">Set a like goal</label><input type="number" name="like_goal" min="1" aria-label="Set a like goal" required><small class="bad" role="alert" hidden></small></div>
+            <div class="limit"><label><input type="checkbox" data-limit="50">Set a new follower goal</label><input type="number" name="follower_goal" min="1" aria-label="Set a new follower goal" required><small class="bad" role="alert" hidden></small></div>
+          </div>
+          <label>Message when reached <input name="goal_message"></label>
+          <button type="button" data-command="reset" data-icon="restore" data-confirm="Reset this stream's rankings, counts and goals?">Reset rankings and goals</button>
+        </div>
+        <div class="box">
+          <h3>Giveaway</h3>
+          <div class="row" id="raffle-new"><input id="raffle-word" class="grows" aria-label="Word to enter" placeholder="Word to enter"><button type="button" id="raffle-open" data-icon="try-it">Open</button></div>
+          <div id="raffle-state"></div>
+          <div id="raffle-winner" role="status"></div>
+          <div class="row" id="raffle-buttons" hidden><button type="button" data-command="winner" data-icon="winner">Pick a winner</button><button type="button" data-command="raffle-remove" data-icon="erase" data-confirm="Remove the giveaway? The list of participants is lost.">Remove</button></div>
+        </div>
+        <div class="box">
+          <h3>Poll</h3>
+          <div id="poll-new">
+          <label>Question <input id="poll-question"></label>
+          <div id="poll-options" class="fields" style="margin-block: 12px"></div>
+          <div class="row"><button type="button" id="poll-another" data-icon="add">Add option</button><button type="button" id="poll-open" data-icon="try-it">Open</button></div>
+          </div>
+          <div id="poll-state"></div>
+          <div id="poll-closed" class="note" role="status"></div>
+          <div class="row" id="poll-buttons" hidden><button type="button" data-command="poll-close" data-icon="ready">Close voting</button><button type="button" data-command="poll-remove" data-icon="erase" data-confirm="Remove the poll? The votes are lost.">Remove</button></div>
+        </div>
+        <div class="box" id="wheel" data-list="wheel"><h3>Wheel</h3></div>
+        <div class="box" id="duel"><h3>Duel</h3></div>
+        <div class="box" id="auction"><h3>Auction</h3></div>
+        <div class="box">
+          <h3>Points</h3>
+          <label><input type="checkbox" name="points.enabled">Reward viewers with points</label>
+          <div id="with-points">
+            <div class="fields">
+              <label>Name <input name="points.name"></label>
+              <label>Command <input name="points.command"></label>
+            </div>
+            <details><summary>How many each thing gives</summary>
+              <div class="fields" style="margin-top: 10px">
+                <label>Per message <input type="number" name="points.per_message" min="0" step="any" required></label>
+                <label>Per diamond <input type="number" name="points.per_diamond" min="0" step="any" required></label>
+                <label>Per follower <input type="number" name="points.per_follow" min="0" step="any" required></label>
+                <label>Per share <input type="number" name="points.per_share" min="0" step="any" required></label>
+                <label>Per 100 likes <input type="number" name="points.per_100_likes" min="0" step="any" required></label>
+                <label>Per subscription <input type="number" name="points.per_subscription" min="0" step="any" required></label>
+              </div>
+            </details>
+            <details id="points-people"><summary>Who has points</summary>
+              <div class="fields" style="margin-top: 10px">
+                <label>Search <input type="search" id="points-search"></label>
+                <label>Amount <input type="number" id="points-amount" min="1" value="10"></label>
+              </div>
+              <ul id="points-list" class="list"></ul>
+              <button type="button" data-command="points-reset" data-icon="erase" data-confirm="Delete everyone's points? This can't be undone.">Delete all points</button>
+            </details>
+          </div>
+        </div>
+        <div class="box" data-desktop-only>
+          <h3>Minecraft</h3>
+          <div class="fields">
+            <label>Address <input name="minecraft_address"></label>
+            <label>Password <input type="password" id="minecraft-password" autocomplete="new-password"></label>
+          </div>
+          <button type="button" id="minecraft-connect" data-icon="connect">Connect</button>
+        </div>
+      </div>
+    </div>
+
+    <div data-page="songs">
+      <h2>Songs</h2>
+      <label><input type="checkbox" name="songs.enabled">Take requests</label>
+      <p class="note">⚠ Copyrighted music can get your stream muted or cut.</p>
+      <div class="boxes">
+        <div class="box"><div id="songs"></div></div>
+        <div class="box">
+          <h3>Requests</h3>
+          <div class="fields">
+            <label>Request command <input name="songs.command" required></label>
+            <label>Remove command <input name="songs.remove_command" required></label>
+            <label>Required gift <input name="songs.gift" list="gifts-list" placeholder="none"></label>
+            <label>Songs in the list <input type="number" name="songs.max" min="1" max="100" required></label>
+          </div>
+          <label><input type="checkbox" name="songs.approve">I approve each one</label>
+          <label><input type="checkbox" name="songs.remove">People can remove their own request</label>
+          <label><input type="checkbox" name="songs.announce">Say it out loud</label>
+          <h3>Who can request</h3>
+          <div class="fields audience">
+            <label><input type="checkbox" name="songs.who.everyone">Everyone</label>
+            <label><input type="checkbox" name="songs.who.followers">Followers</label>
+            <label><input type="checkbox" name="songs.who.subscribers">Subscribers</label>
+            <label><input type="checkbox" name="songs.who.moderators">Moderators</label>
+            <label><input type="checkbox" name="songs.who.gifters">Anyone who has gifted</label>
+            <label><input type="checkbox" name="songs.who.club">Fan club</label>
+            <label class="club-level">From level <input type="number" name="songs.who.club_level" min="1" max="99" required></label>
+          </div>
+          <h3>Limits</h3>
+          <div class="fields">
+            <div class="limit"><label><input type="checkbox" data-limit="2">Limit songs per person</label><input type="number" name="songs.per_person" min="1" aria-label="Limit songs per person" required><small class="bad" role="alert" hidden></small></div>
+            <div class="limit"><label><input type="checkbox" data-limit="60">Make people wait between requests (seconds)</label><input type="number" name="songs.wait" min="1" max="86400" aria-label="Make people wait between requests (seconds)" required><small class="bad" role="alert" hidden></small></div>
+          </div>
+        </div>
+        <div class="box" data-list="songs.blocked"><h3>Artists and words not allowed</h3></div>
+        <div class="box">
+          <h3>Spotify <small>optional</small></h3>
+          <ol class="steps">
+            <li><a href="https://developer.spotify.com/dashboard" target="_blank" rel="noreferrer">Create an app in Spotify</a></li>
+            <li><span>In its “Redirect URIs” paste this address, press “Add” and then “Save”:</span>
+              <div class="row"><code id="spotify-callback" class="grows"></code><button type="button" id="spotify-copy" class="icon" data-icon="copyText" title="Copy the address" aria-label="Copy the address"></button></div></li>
+            <li><label>Paste its Client ID here <input name="songs.spotify" autocomplete="off" spellcheck="false"></label></li>
+          </ol>
+          <label><input type="checkbox" name="songs.spotify_terms">I won't broadcast Spotify's music and I accept the terms</label>
+          <p class="note"><a href="/terms" target="_blank">Terms of use</a></p>
+          <div class="row"><button type="button" id="spotify-login" class="primary" data-icon="connect">Connect Spotify</button><button type="button" id="spotify-logout" data-icon="remove" hidden>Disconnect Spotify</button><span id="spotify-state" role="status"></span></div>
+          <div class="fields">
+            <div class="limit"><label><input type="checkbox" data-limit="10">Limit song length (minutes)</label><input type="number" name="songs.minutes" min="1" max="600" aria-label="Limit song length (minutes)" required><small class="bad" role="alert" hidden></small></div>
+          </div>
+          <label><input type="checkbox" name="songs.no_explicit">No explicit lyrics</label>
+          <p class="note">It only controls your Spotify: the app doesn't play or stream music.</p>
+        </div>
+      </div>
+    </div>
+
+    <div data-page="overlays">
+      <h2>Overlays</h2>
+      <div class="box">
+        <label id="for-program">The links are for <select id="program"><option value="studio">TikTok LIVE Studio</option><option value="other">OBS or another program</option></select></label>
+        <ul id="urls" class="list double"></ul>
+        <label><input type="checkbox" id="green">Green background</label>
+        <label><input type="checkbox" name="photos">Profile and gift pictures</label>
+        <button type="button" id="renew-links" hidden>Change links</button>
+      </div>
+      <div class="box" data-desktop-only>
+        <h3 data-help="obs">OBS</h3>
+        <div class="fields">
+          <label>Address <input name="obs_address"></label>
+          <label>Password <input type="password" id="obs-password" autocomplete="new-password"></label>
+        </div>
+        <div class="row"><button type="button" id="obs-connect" data-icon="connect"><span>Connect</span></button><span id="obs-state" role="status"></span></div>
+      </div>
+      <div class="box">
+        <h3>Look</h3>
+        <div class="fields">
+          <label>Letter size, for all <input type="number" name="style.size" min="8" max="200" required></label>
+          <label>Background: <output></output> <input type="range" name="style.background" min="0" max="100"></label>
+          <label>Text <input type="color" name="style.text_color"></label>
+          <label>Names <input type="color" name="style.nick_color"></label>
+          <label>Bars <input type="color" name="style.accent_color"></label>
+          <label>Installed font <input name="style.font" placeholder="Segoe UI"></label>
+        </div>
+        <details><summary>Custom CSS</summary>
+          <textarea name="style.css" rows="5" spellcheck="false" aria-label="Custom CSS" placeholder=".nick { text-transform: uppercase; }" style="margin-top: 8px"></textarea>
+        </details>
+      </div>
+    </div>
+
+    <div data-page="vtuber">
+      <h2>VTuber</h2>
+      <div class="box">
+        <h3>Simple avatar</h3>
+        <div class="fields">
+          <label>Mouth closed <select name="avatar_closed" data-files="image" data-empty="Included mascot"></select></label>
+          <label>Mouth open <select name="avatar_open" data-files="image" data-empty="Included mascot"></select></label>
+        </div>
+        <a href="#alerts" class="link">Upload images</a>
+      </div>
+      <div class="box" data-desktop-only>
+        <h3>VTube Studio</h3>
+        <div class="row"><label class="grows">Address <input name="vts_address"></label></div>
+        <button type="button" data-command="vts" data-icon="connect">Connect and read hotkeys</button>
+        <div id="vts-hotkeys" class="note" role="status"></div>
+      </div>
+      <div class="box" data-desktop-only>
+        <h3>Keyboard shortcuts</h3>
+        <label id="windows-hotkeys"><input type="checkbox" name="hotkeys"><span>Ctrl+Alt+ P pause, S skip, C clear, M mute</span> <small>after reopening the app</small></label>
+        <label id="in-browser"><input type="checkbox" name="panel_in_browser">Open this panel in my browser</label>
+        <p class="note">Stream Deck: <code>cenzontle-live --command skip</code></p>
+      </div>
+    </div>
+
+    <div data-page="history-page">
+      <h2>History</h2>
+      <div id="history"></div>
+      <div class="box">
+        <h3>Backup</h3>
+        <p class="note">Settings and points. ⚠ Don't share it if your rules use private addresses (webhooks).</p>
+        <div class="row">
+          <button type="button" id="backup" data-icon="download">Save a copy</button>
+          <button type="button" id="restore" data-icon="upload">Restore a copy</button>
+          <input type="file" id="restore-file" hidden accept=".json,application/json">
+        </div>
+      </div>
+    </div>
+  </form>
+</main>
+
+<aside aria-label="Live now">
+  <div id="obs-control" role="region" aria-label="OBS" hidden></div>
+  <dl id="stats"></dl>
+  <div id="feed" tabindex="0" role="log" aria-live="off" aria-label="Chat and events" data-empty="Chat, gifts and events will show up here."></div>
+  <details><summary>Test without going live</summary>
+    <div class="row" id="simulate" style="margin-top: 8px"></div>
+  </details>
+  <div id="resources" class="note"></div>
+</aside>
+
+<div id="notice" hidden><span role="alert"></span><button type="button" id="notice-button"></button><button type="button" id="notice-close" class="icon" aria-label="Dismiss" data-icon="remove"></button></div>
+<datalist id="vts-list"></datalist>
+<datalist id="gifts-list"></datalist>
+<script src="/language.js"></script>
+<script src="/common.js"></script>
+<script src="/pages.js"></script>
+<script src="/people.js"></script>
+<script src="/songs.js"></script>
+<script src="/games.js"></script>
+<script>
+const form = $("#config");
+let config = {}, catalog = [], files = [], panel = null, last = 0, version;
+/** Saves started and not answered: what arrives meanwhile may be older than them. */
+let savedOnes = 0, saving = 0, unsaved = false;
+
+// ---- Language of the panel. The keys are the texts in English just as they appear above. ----
+translate();
+
+for (const e of document.querySelectorAll("[data-icon]")) e.prepend(icon(e.dataset.icon));
+for (const a of document.querySelectorAll("nav a")) a.prepend(icon(a.dataset.drawing ?? a.hash.slice(1)));
+// Explanations live in the help, which opens on the section's topic.
+for (const title of document.querySelectorAll("[data-page]:not([data-page=history-page]) > h2, [data-help]")) {
+  const name = `${t("Help")}: ${title.textContent}`, theme = title.dataset.help;
+  const link = el("a", { href: "/help#" + (theme ?? title.parentNode.dataset.page), className: "help", title: name, "aria-label": name }, icon("help"));
+  if (theme) title.append(link); else title.after(link);
+}
+
+// ---- Helpers ----
+/** Confirms something without interrupting, next to the state. */
+let clearBrief = 0;
+function flash(text) {
+  $("#brief").textContent = text;
+  clearTimeout(clearBrief);
+  clearBrief = setTimeout(() => $("#brief").textContent = "", 3000);
+}
+/** Notice at the bottom. It stays until it is closed or until the next one: nobody has to read in a hurry. */
+function notify(text, { error = false, button, action } = {}) {
+  $("#notice").hidden = !text;
+  $("#notice").className = error ? "error" : "";
+  $("#notice span").textContent = text;
+  $("#notice-button").hidden = !button;
+  $("#notice-button").textContent = button ?? "";
+  $("#notice-button").onclick = action;
+}
+$("#notice-close").onclick = () => notify("");
+$("#visit").onclick = () => attempt(visitTikTok);
+/** For what the user does: if it goes well, the previous error no longer matters. */
+async function attempt(f) {
+  try { await f(); if ($("#notice").className === "error") notify(""); return true; }
+  catch (e) { notify(e.message, { error: true }); return false; }
+}
+
+/**
+ *  * Button of a row, repeated many times: only an icon if it is one that everybody knows. The name shows when
+ *  the mouse goes over it, and the screen reader also says which row it is for (`what`).
+ */
+const ICON_ONLY = { Listen: "listen", Delete: "erase", Remove: "remove", Restore: "restore", View: "view", Settings: "adjust", "Copy link": "copyText" };
+function buttonFor(text, what, action) {
+  const drawing = ICON_ONLY[text], name = { "aria-label": `${t(text)}: ${what}` };
+  if (!drawing) return button(t(text), action, name);
+  const b = button("", action, { ...name, title: t(text), className: "icon" });
+  b.append(icon(drawing));
+  return b;
+}
+/** The app puts "a-" in front of the files: see `safe_name`. */
+const fileName = a => a.replace(/^a-/, "");
+const isSound = a => a.endsWith(".wav");
+const simple = s => s.normalize("NFD").replace(/\p{M}/gu, "").replaceAll("’", "'").toLowerCase().trim();
+const say = text => attempt(() => send("/say", { text }));
+/** Makes Enter in `field` press `b` instead of submitting the form. */
+const onEnter = (field, b) => field.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); b.click(); } });
+
+// ---- Sections: normal links, so the keyboard, the Back button and bookmarks work. ----
+const pages = [...document.querySelectorAll("[data-page]")];
+function openIt() {
+  const asked = location.hash.slice(1) || "read", now = asked === "now";
+  document.body.classList.toggle("now", now);
+  const available = pages.some(p => p.dataset.page === asked);
+  if (available || pages.every(p => !p.hidden)) for (const p of pages) p.hidden = p.dataset.page !== (available ? asked : "read");
+  for (const a of document.querySelectorAll("nav a")) a.getAttribute("href") === "#" + asked ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+  scrollTo(0, 0);
+  if (asked === "history-page") attempt(showHistory);
+  if (["gifts", "alerts", "songs", "activities"].includes(asked)) attempt(loadGifts);
+  if (asked === "alerts" && panel?.obs?.phase === "connected") attempt(async () => { await loadOBS(); await send("/obs-refresh"); });
+}
+// Inside the phone view, going back is closing.
+if (parent !== window) {
+  document.body.classList.add("in-sheet");
+  $("#back").onclick = e => { e.preventDefault(); history.back(); };
+}
+$(".skip").onclick = e => { e.preventDefault(); $("main").focus(); };
+addEventListener("hashchange", () => {
+  openIt();
+  focusOn(pages.find(p => !p.hidden).querySelector("h2"));
+});
+function focusOn(title) {
+  title.tabIndex = -1;
+  title.focus({ preventScroll: true });
+}
+
+// ---- Settings. Names with a dot ("style.size") are nested fields. ----
+const fields = () => [...form.elements].filter(c => c.name);
+const read = name => name.split(".").reduce((o, k) => o[k], config);
+function put(name, value) {
+  const parts = name.split("."), last = parts.pop();
+  parts.reduce((o, k) => o[k], config)[last] = value;
+}
+
+/** `savedOne`: what the app has, to send only what changes here. */
+let available = [], environment = {}, savedOne = {};
+const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const distinct = other => Object.keys(config).filter(k => !equal(config[k], other[k]));
+async function load() {
+  const before = savedOnes, d = await fetchConfig();
+  if (savedOnes !== before) return; // something was saved meanwhile; if it is still missing, the next request will say so
+  const wereOpen = config.rules?.map(r => openOnes.get(r));
+  ({ config, files, version } = d);
+  openOnes.clear();
+  config.rules.forEach((r, i) => wereOpen?.[i] && openOnes.set(r, wereOpen[i]));
+  savedOne = structuredClone(config);
+  available = d.voices;
+  catalog = d.catalog.map(([voice, [usage, license]]) => ({ voice, usage, license }));
+  environment = d;
+  $("#windows-hotkeys").hidden = $("#in-browser").hidden = !d.windows;
+  $("#quit").hidden = !d.can_quit;
+  $("#windows-voices").hidden = !d.windows || d.no_speakers;
+  $("#download-voices").hidden = !d.downloadable;
+  $("#in-overlay").hidden = d.no_speakers;
+  // Hosted on a server it can't reach the programs on your computer; on the phone there is nowhere to put
+  // overlays.
+  document.body.classList.toggle("no-desktop", d.no_speakers);
+  $("nav a[href='#overlays']").hidden = d.android;
+  setCallback();
+  $("#renew-links").hidden = !d.overlay_key;
+
+  const languages = [...new Set([...catalog.map(v => v.voice.split("_")[0]), "ja", "ko", config.language])];
+  const options = () => languages.map(i => new Option(languageName(i), i)).sort((a, b) => a.text.localeCompare(b.text));
+  form.elements.language.replaceChildren(...options());
+  if (!$("#cat-language").options.length) {
+    // Spanish appears twice: Latin America's and Spain's.
+    const accents = [...new Set(["es-419", ...catalog.map(v => accent(v.voice.split("-")[0])), config.language === "es" ? accentHere : config.language])];
+    $("#cat-language").replaceChildren(...accents.map(i => new Option(languageName(i), i)).sort((a, b) => a.text.localeCompare(b.text)));
+    $("#cat-language").value = config.language === "es" ? accentHere : config.language;
+  }
+  // By language and accent, the live's first.
+  const groups = Object.groupBy(available, v => d.voice_languages[v] ? accent(d.voice_languages[v]) : "");
+  const order = i => i.split("-")[0] !== config.language ? 2 : i === accentHere ? 0 : 1;
+  const voices = Object.keys(groups).filter(i => i).sort((a, b) => order(a) - order(b) || languageName(a).localeCompare(languageName(b)))
+    .map(i => el("optgroup", { label: languageName(i) }, ...groups[i].map(v => new Option(voiceName(v), v))));
+  voices.push(...[...groups[""] ?? [], "device"].map(v => new Option(voiceName(v), v)));
+  if (config.voice && ![...available, "device"].includes(config.voice)) voices.push(new Option(`${voiceName(config.voice)} (${t("not available")})`, config.voice));
+  form.elements.voice.replaceChildren(new Option(t("Automatic"), ""), ...voices);
+  factory = await request("/phrases?l=" + config.language);
+  buildModeration();
+  if (!config.username) localStorage.starting = 1;
+  $("#first-steps").hidden = !localStorage.starting;
+  $("#obs-password").placeholder = d.obs_password ? "•••••••• " + t("saved") : "";
+  $("#minecraft-password").placeholder = d.minecraft_password ? "•••••••• " + t("saved") : "";
+  $("#backup").hidden = d.android; // its page can't download
+  paint();
+}
+
+// ---- Moderation: a ready-made list per language, and how much of it applies ----
+const LEVELS = { off: "Off", light: "Light: hate and threats", medium: "Medium: also insults and sexual content", strict: "Strict: also swear words" };
+/** One menu per language that has lists, the live's first. */
+function buildModeration() {
+  const languages = Object.keys(config.moderation).sort((a, b) => (b === config.language) - (a === config.language));
+  $("#moderation").replaceChildren(...languages.map(l => el("label", {}, languageName(l) + " ",
+    el("select", { name: "moderation." + l }, ...Object.entries(LEVELS).map(([v, name]) => new Option(t(name), v))))));
+}
+/** The words themselves, only when asked: nobody should run into them. */
+async function showWords() {
+  if (!$("#moderation-words").open) return;
+  const names = Object.keys(LEVELS).slice(1), parts = [];
+  for (const [l, level] of Object.entries(config.moderation)) {
+    const lists = await request("/moderation?l=" + l), words = names.slice(0, names.indexOf(level) + 1).flatMap(n => lists[n].split(", "));
+    if (words.length) parts.push(el("h4", { textContent: languageName(l) }), el("p", { lang: l, textContent: words.join(", ").replaceAll("*", "…") }));
+  }
+  $("#moderation-words div").replaceChildren(...parts);
+}
+$("#moderation-words").ontoggle = () => attempt(showWords);
+
+// ---- Limits: a box turns each one on. Saved as 0 when off ----
+function boxOf(field) { return field.closest(".limit")?.querySelector("[data-limit]"); }
+document.addEventListener("change", ({ target: box }) => {
+  if (!box.dataset.limit) return;
+  const field = box.closest(".limit").querySelector("[name]");
+  field.disabled = !box.checked;
+  if (!box.checked) return;
+  if (!(field.value > 0)) field.value = box.dataset.limit;
+  field.focus();
+  field.select();
+});
+/** A limit that is on needs a number: 0 would leave nothing to read. */
+function checkLimits() {
+  for (const field of document.querySelectorAll(".limit [name]")) {
+    const warning = field.parentElement.querySelector(".bad"), wrong = !field.disabled && !(field.value > 0);
+    const text = !wrong ? "" : "reading" in warning.dataset ? t("It must be greater than 0 or nothing will be read.") : t("It must be greater than 0.");
+    field.setCustomValidity(text);
+    field.setAttribute("aria-invalid", wrong);
+    // While it is being typed it may be empty for a moment.
+    warning.hidden = !wrong || !field.value;
+    if (warning.textContent !== text) warning.textContent = text;
+  }
+}
+
+/** Shows `config` on screen. */
+function paint() {
+  setFiles();
+  if (editing) fillOverlay();
+  for (const c of fields()) {
+    const v = read(c.name);
+    if (c.type === "checkbox") c.checked = v; else c.value = v;
+    if (boxOf(c)) { boxOf(c).checked = v > 0; c.disabled = !v; }
+  }
+  setLists();
+  setVoices();
+  setPronunciation();
+  setRules();
+  setReminders();
+  setCatalog();
+  setGifts();
+  updatePreviews();
+}
+
+/** What looks different depending on the value of another field. */
+function updatePreviews() {
+  for (const c of form.querySelectorAll("input[type=range][name]"))
+    c.closest("label").querySelector("output").textContent = c.name === "speed" ? `${number(Number(c.value))}×` : c.value + " %";
+  $("#only-if-they-stay").hidden = !form.elements.read_joins.checked;
+  for (const c of document.querySelectorAll(".own-colors")) c.hidden = !form.elements[`style.overlays.${editing}.own_colors`].checked;
+  $("#with-points").hidden = !form.elements["points.enabled"].checked;
+  setVoiceUse();
+  showPhrases();
+  checkLimits();
+}
+form.addEventListener("input", updatePreviews);
+
+async function save() {
+  // An invalid field in a hidden section could not show its message.
+  const bad = fields().find(c => !c.checkValidity());
+  if (bad) {
+    location.hash = bad.closest("[data-page]").dataset.page;
+    bad.closest("details")?.setAttribute("open", "");
+    bad.reportValidity();
+    throw new Error(t("Check the highlighted fields."));
+  }
+  for (const c of fields())
+    put(c.name, c.type === "checkbox" ? c.checked : c.type === "number" || c.type === "range" ? c.disabled ? 0 : Number(c.value) : c.value);
+  const changes = Object.fromEntries(distinct(savedOne).map(k => [k, config[k]]));
+  savedOnes++;
+  saving++;
+  try { version = (await send("/config", changes)).config; unsaved = false; }
+  // If the app did not answer, it is saved as soon as it does. If it said no, repeating it is of no use.
+  catch (e) { unsaved = !e.answered; throw e; }
+  finally { saving--; }
+  savedOne = structuredClone(config);
+  notify(""); // a previous "Undo" would undo this too
+  flash(t("Saved ✓"));
+}
+document.addEventListener("change", e => {
+  if (e.target.form !== form || !e.target.name && !e.target.closest("#rules, #reminders, .limit")) return;
+  if (e.target.name === "username") e.target.value = onlyUsername(e.target.value);
+  updatePreviews();
+  attempt(async () => {
+    await save();
+    if (e.target.name.startsWith("moderation.")) await showWords();
+    if (e.target.name === "language") { await load(); table = null; if (!$("[data-page=gifts]").hidden) await loadGifts(); }
+  });
+});
+form.addEventListener("submit", e => e.preventDefault());
+
+/** Removes something from the settings and offers to undo it. */
+function remove(what, action) {
+  const before = structuredClone(config);
+  action();
+  const keys = distinct(before), title = pages.find(p => !p.hidden).querySelector("h2");
+  paint();
+  attempt(async () => {
+    await save();
+    notify(`${t("Removed")}: ${what}`, { button: t("Undo"), action() {
+      for (const k of keys) config[k] = before[k];
+      paint();
+      focusOn(title);
+      attempt(save);
+    } });
+    $("#notice-button").focus(); // what had the focus no longer exists
+  });
+}
+
+document.querySelectorAll("[data-command]").forEach(b => b.addEventListener("click", () => {
+  if (!b.dataset.confirm || confirm(b.dataset.confirm)) attempt(() => send("/" + b.dataset.command)).then(() => now.hurry());
+}));
+async function connect() {
+  await save();
+  await send("/connect");
+}
+$("#connection").addEventListener("click", () => attempt(() => panel?.username != null ? send("/disconnect") : connect()).then(() => now.hurry()));
+form.elements.username.addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  e.preventDefault();
+  e.target.value = onlyUsername(e.target.value);
+  if (e.target.value !== panel?.username) attempt(connect).then(() => now.hurry());
+});
+function begun() {
+  delete localStorage.starting;
+  $("#first-steps").hidden = true;
+}
+$("#start-close").onclick = begun;
+$("#test").value = t("Hello, this is how the voice you picked sounds.");
+$("#try-it").onclick = () => say($("#test").value);
+onEnter($("#test"), $("#try-it"));
+
+const SIMULATED = { chat: "Chat", gift: "Gift", follow: "Follower", likes: "Likes", subscription: "Subscription", share: "Share" };
+const READ_IF = { chat: "read_chat", gift: "read_gifts", follow: "read_follows", likes: "read_likes", subscription: "read_subscriptions", share: "read_shares" };
+for (const [kind, name] of Object.entries(SIMULATED))
+  $("#simulate").append(buttonWith("try-it", name, () => attempt(async () => {
+    await send("/simulate", { kind, message: $("#test").value, gift: "Rose", diamonds: 1, count: kind === "likes" ? 50 : 1 });
+    if (!config[READ_IF[kind]]) notify(`${t(name)}: ${t("it is not read aloud because it is unticked.")}`, { button: t("Read it"), action() { config[READ_IF[kind]] = true; paint(); attempt(save); } });
+  })));
+
+// ---- Word lists: added and removed one by one, or by pasting several. ----
+for (const box of document.querySelectorAll("[data-list]")) {
+  const key = box.dataset.list, name = box.querySelector("h3").textContent;
+  const field = el("input", { className: "grows", "aria-label": `${t("Add")}: ${name}` });
+  const add = buttonWith("add", "Add", () => {
+    const before = read(key).length;
+    for (const s of field.value.split(/[\n,;]+/).map(s => key === "ignored_users" ? withNumber(s.trim()) : s.trim()))
+      if (s && !read(key).some(o => simple(o) === simple(s))) read(key).push(s);
+    field.value = "";
+    field.focus();
+    if (read(key).length === before) return;
+    setLists();
+    attempt(save);
+  });
+  onEnter(field, add);
+  if (key === "ignored_users") { suggestPeople(field); field.placeholder = t("@username"); }
+  box.append(el("div", { className: "row" }, field, add), el("ul", { className: "chips" }));
+}
+function setLists() {
+  for (const box of document.querySelectorAll("[data-list]")) {
+    const key = box.dataset.list;
+    box.querySelector("ul").replaceChildren(...read(key).map(withoutNumber).map((word, i) => el("li", {}, word,
+      buttonFor("Remove", word, () => remove(word, () => read(key).splice(i, 1))))));
+  }
+}
+
+// ---- Voices ----
+const voiceParts = v => /^([a-z]+)_([A-Z]+)-(.+?)(?:-(x_low|low|medium|high))?(-int8)?$/.exec(v) ?? [v, "", "", v];
+const QUALITIES = { x_low: "basic quality", low: "low quality", medium: "medium quality", high: "high quality" };
+/** "es_ES-carlfm-x_low-int8" -> "carlfm (Spain, basic quality, light)" */
+function neuralName(v) {
+  const [, , region, name, quality, light] = voiceParts(v);
+  const country = region && new Intl.DisplayNames([uiLanguage], { type: "region" }).of(region);
+  return `${name.replace("_seseo", "").replaceAll("_", " ")} (${[country, name.endsWith("_seseo") && t("with seseo"), QUALITIES[quality] && t(QUALITIES[quality]), light && t("light")].filter(Boolean).join(", ")})`;
+}
+const voiceName = v => v === "device" ? t(environment.android ? "This phone's" : "The listening phone or browser's voice") : v === "robot" ? t("Robotic (least RAM)") : v.startsWith("piper:") ? neuralName(v.slice(6)) : v;
+
+/** Can money be earned with this voice? The symbol and the text say the same as the colour. */
+const USES = {
+  yes: ["ok", "✔ You can make money with it.", ""],
+  credit: ["ok", "✔ You can make money if you give credit.", ""],
+  credit_base: ["ok", "✔ Its license lets you make money if you give credit.", "Built from a non-commercial voice."],
+  yes_doubt: ["ok", "✔ Its license lets you make money.", "The recordings' origin is unconfirmed."],
+  base: ["highlight", "⚠ Avoid it if you make money.", "Built from a non-commercial voice."],
+  doubt: ["highlight", "⚠ Avoid it if you make money.", "The recordings' origin is unconfirmed."],
+  no: ["bad", "✖ Doesn't allow making money.", ""],
+};
+/** Outside Spain, those that pronounce as in Latin America go first. */
+const FROM_SPAIN = navigator.language === "es-ES";
+const accentHere = FROM_SPAIN ? "es-ES" : "es-419";
+/** "es_MX" -> "es-419"; the other languages, without their country. */
+const accent = tag => {
+  const [language, region] = tag.split(/[_-]/);
+  return language !== "es" ? language : region === "ES" ? "es-ES" : "es-419";
+};
+const closest = v => !v.startsWith("es_") ? 0 : accent(v.split("-")[0]) === accentHere ? v.includes("_seseo") ? 1 : 0 : v.includes("_seseo") ? 1 : 2;
+const allowsMoney = v => ["yes", "credit", "credit_base", "yes_doubt"].includes(v.usage);
+function useTag({ voice, usage, license }) {
+  const [className, title, reason] = USES[usage];
+  const e = el("div", {}, el("span", { className: className, textContent: t(title) }), " ",
+    el("span", { className: "note", textContent: [reason && t(reason), license ? `${t("License")}: ${t(license)}.` : t("No published license.")].filter(Boolean).join(" ") }));
+  if (usage.startsWith("credit")) e.append(" ", buttonWith("copyText", "Copy credit", () => copyText(`${t("Voice")}: ${voiceParts(voice)[3]} (Piper), ${license}`), { className: "small" }));
+  return e;
+}
+function setVoiceUse() {
+  const v = form.elements.voice.value, neural = catalog.find(c => "piper:" + c.voice === v);
+  if (!v && environment.automatic_voice && !environment.no_speakers) {
+    // Whoever did not choose a voice also needs to know whether they can earn money with theirs.
+    const theirs = catalog.find(c => "piper:" + c.voice === environment.automatic_voice);
+    $("#voice-use").dataset.voice = v;
+    $("#listen-here").hidden = true;
+    const other = !environment.automatic_fits && catalog.filter(c => c.voice.startsWith(config.language + "_") && allowsMoney(c)).sort((a, b) => closest(a.voice) - closest(b.voice) || USE_ORDER.indexOf(a.usage) - USE_ORDER.indexOf(b.usage) || b.voice.endsWith("-int8") - a.voice.endsWith("-int8"))[0];
+    if (!environment.automatic_fits) return $("#voice-use").replaceChildren(el("div", { className: "highlight", textContent: `⚠ ${t("Windows has no voice in this language. This one is reading, with another accent:")} ${voiceName(environment.automatic_voice)}` }),
+      ...other && environment.downloadable ? [buttonWith("download", "Download one in this language", () => downloadVoice(other, neuralName(other.voice)), { className: "small" })] : []);
+    return $("#voice-use").replaceChildren(el("div", { className: "note", textContent: voiceName(environment.automatic_voice) }), theirs ? useTag(theirs) : useNote(environment.automatic_voice));
+  }
+  if ($("#voice-use").dataset.voice === v) return;
+  $("#voice-use").dataset.voice = v;
+  const theirs = v === "device" || !v && environment.no_speakers;
+  $("#listen-here").hidden = environment.android || !(theirs || environment.no_speakers);
+  $("#voice-use").replaceChildren(...neural ? [useTag(neural)] : v && !theirs ? [useNote(v)] : []);
+}
+const useNote = v => el("div", {}, el("span", { className: "ok", textContent: t("✔ You can use it in your streams.") }), " ",
+  el("span", { className: "note", textContent: v === "robot" ? t("eSpeak NG, free software.") : t("The Windows license doesn't mention commercial use of its voices.") }));
+
+const USE_ORDER = ["yes", "credit", "credit_base", "yes_doubt", "base", "doubt", "no"], QUALITY_ORDER = ["high", "medium", "low", "x_low"];
+function setCatalog() {
+  const language = $("#cat-language").value, lightOnes = $("#cat-light").checked, have = v => available.includes("piper:" + v.voice);
+  const ofLanguage = catalog.filter(v => accent(v.voice.split("-")[0]) === language || language === "es-419" && v.voice.includes("_seseo"));
+  const ofThatSize = ofLanguage.filter(v => v.voice.endsWith("-int8") || !lightOnes);
+  const visible = ofLanguage.filter(v => have(v) || ofThatSize.includes(v) && (allowsMoney(v) || !$("#cat-money").checked));
+  const command = v => USE_ORDER.indexOf(v.usage) * 10 + QUALITY_ORDER.indexOf(voiceParts(v.voice)[4]);
+  visible.sort((a, b) => have(b) - have(a) || closest(a.voice) - closest(b.voice) || command(a) - command(b));
+  $("#catalog").replaceChildren(...visible.map(v => {
+    const name = neuralName(v.voice), buttons = have(v)
+      ? [form.elements.voice.value === "piper:" + v.voice ? el("span", { className: "note", textContent: t("In use") }) : buttonFor("Use", name, () => useVoice(v.voice)), buttonFor("Delete", name, () => deleteVoice(v, name))]
+      : [buttonWith("download", "Download", () => downloadVoice(v, name), { "aria-label": `${t("Download")}: ${name}` })];
+    return el("li", {}, el("div", {}, el("b", { textContent: name }), useTag(v)), ...buttons);
+  }));
+  const hiddenOnes = ofThatSize.filter(v => !visible.includes(v)).length;
+  $("#cat-hidden").textContent = !ofLanguage.length ? t("There are no voices to download in this language.")
+    : (visible.length ? "" : t("None in this language with these filters.") + " ")
+      + (hiddenOnes ? `${t("Hidden by license")}: ${hiddenOnes}.` : "");
+  updateDownloads();
+}
+const updateDownloads = () => $("#catalog").querySelectorAll("button").forEach(b => b.disabled = !!panel?.download);
+$("#cat-language").onchange = $("#cat-light").onchange = $("#cat-money").onchange = setCatalog;
+const useVoice = voice => attempt(async () => {
+  form.elements.voice.value = "piper:" + voice;
+  updatePreviews();
+  await save();
+  setCatalog();
+});
+let waiting = null;
+function downloadVoice(v, name) {
+  if (!allowsMoney(v) && !confirm(`${name}\n\n${t(USES[v.usage][1])} ${t(USES[v.usage][2])}\n\n${t("Download it anyway?")}`)) return;
+  attempt(async () => {
+    waiting = v.voice;
+    await send("/voice-download", { voice: v.voice });
+  }).then(() => now.hurry());
+}
+function deleteVoice(v, name) {
+  if (confirm(`${t("Delete from this computer?")} ${name}`)) attempt(async () => {
+    await send("/voice-delete", { voice: v.voice });
+    await load();
+  });
+}
+async function downloadFinished() {
+  await load();
+  // After downloading a voice, the usual thing is wanting to use it.
+  if (waiting && available.includes("piper:" + waiting)) await useVoice(waiting);
+  waiting = null;
+}
+
+// ---- Phrases ----
+/** What the language of the live brings: its phrases and the words for its variables. Those of any language work. */
+let factory = { variables: {}, words: {} };
+const IN_PHRASE = { chat: ["Chat", "nick", "message"], gift: ["Gift", "nick", "gift", "count", "diamonds"], follow: ["Follower", "nick"], subscription: ["Subscription", "nick", "months"], share: ["Share", "nick"], likes: ["Likes", "nick", "count"], join: ["Join", "nick"] };
+$("#phrase-list").append(...Object.entries(IN_PHRASE).map(([key, [title, ...variables]]) => {
+  const field = el("input", { name: "phrases." + key, "aria-describedby": "view-" + key });
+  const insertAt = (text, inserted) => button("+ " + text, () => {
+    field.setRangeText(inserted(), field.selectionStart, field.selectionEnd, "end");
+    field.focus();
+    field.dispatchEvent(new Event("change", { bubbles: true }));
+  }, { className: "small", "aria-label": `${t("Insert")} ${text}` });
+  return el("div", { className: "box" }, el("label", {}, el("b", { textContent: t(title) }), field),
+    el("div", { className: "row" }, 
+      ...variables.map(v => insertAt(t(v), () => `{${factory.variables[v]}}`)),
+      ...key === "likes" ? [insertAt("like / likes", () => `{${factory.variables.count}|like|likes}`)] : []),
+    el("div", { className: "row" }, el("span", { id: "view-" + key, className: "note grows" }), buttonFor("Listen", t(title), () => say(sample(field.value, key)))));
+}));
+/** The phrase with sample data. */
+function sample(phrase, key) {
+  const data = { nick: "Ana", message: t("hi everyone"), gift: config.language === "es" ? "una Rosa" : "Rose", count: key === "likes" ? 15 : 1, diamonds: 1, months: 3 };
+  return phrase.replace(/\{([^{}|]+)(?:\|([^{}|]*)\|([^{}|]*))?\}/g, (everything, word, one, many) => {
+    const value = data[factory.words[word]];
+    return one === undefined ? value ?? everything : value === undefined ? everything : value === 1 ? one : many;
+  });
+}
+$("#restore-phrases").onclick = () => {
+  const before = structuredClone(config);
+  const put = c => { ({ phrases: config.phrases, goal_message: config.goal_message } = c); config.timer.end_message = c.end_message ?? c.timer.end_message; paint(); };
+  put(structuredClone(factory));
+  attempt(async () => { await save(); notify(t("Phrases restored."), { button: t("Undo"), action() { put(before); attempt(save); } }); });
+};
+function showPhrases() {
+  for (const key of Object.keys(IN_PHRASE)) {
+    const phrase = form.elements["phrases." + key].value;
+    $("#view-" + key).textContent = phrase ? `${t("You'll hear")}: “${sample(phrase, key)}”` : t("Nothing is said.");
+  }
+}
+
+// ---- Pronunciation: in the settings each one is "word=how it sounds". ----
+function setPronunciation() {
+  const row = (text, i) => {
+    const [word, ...rest] = text.split("=");
+    const a = el("input", { value: word.trim(), "aria-label": t("When it says"), placeholder: "gg" });
+    const b = el("input", { value: rest.join("=").trim(), "aria-label": `${t("Read as")}: ${word}`, placeholder: "yi yi" });
+    const added = i === config.pronunciation.length;
+    const change = () => {
+      if (!a.value.trim() || !b.value.trim()) return;
+      config.pronunciation[i] = `${a.value.trim()}=${b.value.trim()}`;
+      attempt(save);
+      if (added) { setPronunciation(); $("#pronunciation tbody tr:last-child input").focus(); }
+    };
+    if (!added) a.onchange = b.onchange = change;
+    const ready = added ? buttonWith("add", "Add", change) : buttonFor("Remove", word, () => remove(word, () => config.pronunciation.splice(i, 1)));
+    if (added) { onEnter(a, ready); onEnter(b, ready); }
+    return el("tr", {}, el("td", {}, a), el("td", {}, b), el("td", { className: "actions" }, buttonFor("Listen", word, () => say(b.value)), " ", ready));
+  };
+  $("#pronunciation tbody").replaceChildren(...config.pronunciation.map(row), row("", config.pronunciation.length));
+}
+
+// ---- Gifts. The built-in list is requested when the section opens, and drawn in parts. ----
+const PER_PART = 25;
+let table = null, howMany = PER_PART;
+async function loadGifts() {
+  table ??= (await request("/gifts")).split("\n").filter(Boolean).map(l => l.split("\t"));
+  $("#gifts-list").replaceChildren(...table.map(([original, first]) => new Option(first, original)));
+  $("#gifts-note").textContent = table.length ? "" : t("No list for this language: the original name is read.");
+  setGifts();
+}
+const mine = original => config.gifts.find(r => simple(r.original) === simple(original));
+/** [original, one, many] from the built-in list. */
+const byDefault = original => table.find(f => simple(f[0]) === simple(original));
+const unnamed = () => (panel?.unnamed_gifts ?? []).filter(n => !mine(n));
+
+function setGifts() {
+  if (!table) return;
+  const filter = $("#gift-filter").value || "everyone", pending = unnamed();
+  const options = [["everyone", "All"], ["unnamed", "Unnamed"], ["changed", "Changed by you"]];
+  const total = { everyone: "", unnamed: ` (${pending.length})`, changed: ` (${config.gifts.length})` };
+  $("#gift-filter").replaceChildren(...options.map(([v, n]) => new Option(t(n) + total[v], v)));
+  $("#gift-filter").value = filter;
+
+  const own = config.gifts.map(r => [r.original, r.one, r.many]);
+  let rows = filter === "changed" ? own : pending.map(n => [n, "", ""]);
+  if (filter === "everyone") rows = [...rows, ...own.filter(f => !byDefault(f[0])), ...[...table].sort((a, b) => /^\d/.test(a[0]) - /^\d/.test(b[0])).map(f => { const m = mine(f[0]); return m ? [f[0], m.one, m.many] : f; })];
+  const seeks = simple($("#gift-search").value);
+  if (seeks) {
+    rows = rows.filter(f => f.some(c => simple(c).includes(seeks)));
+    // Searching for "rosa", first «una Rosa», then «una Rosa Eterna» and at the end «una Caja de Rosas».
+    const similar = f => Math.max(...[f[0], f[1].split(" ").slice(1).join(" ")].map(simple).map(c => c === seeks ? 2 : c.startsWith(seeks) ? 1 : 0));
+    rows.sort((a, b) => similar(b) - similar(a));
+  }
+  const visible = rows.slice(0, howMany);
+  $("#gifts-table tbody").replaceChildren(...visible.map(f => giftRow(f)));
+  $("#gifts-table").hidden = !visible.length;
+  $("#more-gifts").hidden = visible.length === rows.length;
+  $("#gifts-count").textContent = rows.length ? `${t("Showing")} ${visible.length} / ${number(rows.length)}`
+    : seeks ? t("No results.") : t(filter === "unnamed" ? "Every gift that has arrived has a name." : "You haven't changed any yet.");
+}
+
+function giftRow([original, first, many], added = false) {
+  const name = added ? el("input", { value: original, "aria-label": t("Name on TikTok"), placeholder: "Rose" }) : null;
+  const which = () => (name ? name.value : original).trim();
+  const singleField = el("input", { value: first, "aria-label": `${t("When one arrives")}: ${original}`, placeholder: config.language === "es" ? "una Rosa" : "Rose" });
+  const manyField = el("input", { value: many, "aria-label": `${t("When several arrive")}: ${original}`, placeholder: config.language === "es" ? "Rosas" : "Roses" });
+  const state = el("span", { className: "note" }), actions = el("td", { className: "actions" });
+  const said = () => {
+    const u = singleField.value.trim() || which(), v = manyField.value.trim();
+    return [u, v || !u ? `3 ${v}` : config.language === "es" ? `3 veces ${u}` : `3 ${u}`];
+  };
+  const restore = buttonFor("Restore", original, () => {
+    config.gifts = config.gifts.filter(r => r !== mine(original));
+    [, singleField.value, manyField.value] = byDefault(original) ?? [original, "", ""];
+    refresh();
+    attempt(save);
+  });
+  const refresh = () => {
+    // Without a plural it says "3 veces un Te Quiero": the field itself shows it.
+    if (!added) manyField.placeholder = said()[1].slice(2);
+    const changed = !!mine(original);
+    restore.hidden = !changed || added;
+    state.textContent = changed ? t("Changed by you") : byDefault(original) || added ? "" : t("Unnamed: read as it is");
+  };
+  const saveRow = () => {
+    const r = { original: which(), one: singleField.value.trim(), many: manyField.value.trim() };
+    if (!r.original) return name.focus(), notify(t("Type the gift's name as it appears on TikTok."), { error: true });
+    if (!r.one && !added && byDefault(original)) return restore.click(); // emptying it is going back to the one in the list
+    if (!r.one) return added && singleField.focus(), notify(t("Type how to say one of them, for example “a Rose”."), { error: true });
+    const f = byDefault(r.original), extra = f && f[1] === r.one && f[2] === r.many;
+    config.gifts = config.gifts.filter(x => x !== mine(r.original));
+    if (!extra) config.gifts.push(r);
+    refresh();
+    attempt(save);
+    return true;
+  };
+  singleField.oninput = manyField.oninput = refresh;
+  actions.append(buttonFor("Listen", original, () => say(said().join(", "))), " ");
+  if (added) {
+    const ready = button(t("Save"), () => { if (saveRow()) { $("#gift-search").value = which(); $("#gift-filter").value = "everyone"; setGifts(); } }, { className: "primary" });
+    for (const c of [name, singleField, manyField]) onEnter(c, ready);
+    actions.append(ready, " ", button(t("Cancel"), setGifts));
+  } else {
+    singleField.onchange = manyField.onchange = saveRow;
+    actions.append(restore);
+  }
+  refresh();
+  return el("tr", {}, el("th", { scope: "row" }, name ?? original, el("div", {}, state)), el("td", {}, singleField), el("td", {}, el("div", { className: "row joined" }, "3", el("span", { className: "grows" }, manyField))), actions);
+}
+let typing = 0;
+$("#gift-search").oninput = () => { clearTimeout(typing); typing = setTimeout(() => { howMany = PER_PART; setGifts(); }, 150); };
+onEnter($("#gift-search"), { click: setGifts });
+$("#gift-filter").onchange = () => { howMany = PER_PART; setGifts(); };
+$("#more-gifts").onclick = () => {
+  const before = howMany;
+  howMany += PER_PART * 2;
+  setGifts();
+  $("#gifts-table tbody").children[before]?.querySelector("input").focus();
+};
+$("#new-gift").onclick = () => {
+  $("#gifts-table").hidden = false;
+  $("#gifts-table tbody").prepend(giftRow([$("#gift-search").value.trim(), "", ""], true));
+  $("#gifts-table tbody input").focus();
+};
+
+// ---- Files ----
+/** Browsers read any audio format; the app, only WAV. */
+async function toWav(file) {
+  const RATE = 32000, MAX_SECONDS = 60;
+  let audio;
+  try { audio = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(await file.arrayBuffer()); }
+  catch { throw new Error(t("That sound could not be read.")); }
+  const samples = Math.min(audio.length, RATE * MAX_SECONDS);
+  const context = new OfflineAudioContext(1, samples, RATE);
+  const font = context.createBufferSource();
+  font.buffer = audio;
+  font.connect(context.destination);
+  font.start();
+  const data = (await context.startRendering()).getChannelData(0);
+  const v = new DataView(new ArrayBuffer(44 + samples * 2));
+  const text = (i, s) => [...s].forEach((c, k) => v.setUint8(i + k, c.charCodeAt(0)));
+  text(0, "RIFF"); v.setUint32(4, 36 + samples * 2, true); text(8, "WAVEfmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, RATE, true);
+  v.setUint32(28, RATE * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); text(36, "data"); v.setUint32(40, samples * 2, true);
+  data.forEach((m, i) => v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, m)) * 32767, true));
+  return new Blob([v]);
+}
+$("#upload-button").onclick = () => $("#upload").click();
+$("#upload").onchange = e => attempt(async () => {
+  const chosenOnes = [...e.target.files];
+  e.target.value = ""; // if something fails, let the same one be chosen again
+  for (const a of chosenOnes) {
+    const audio = a.type.startsWith("audio/");
+    // Without accents or spaces: the app only accepts plain letters, numbers and hyphens.
+    const base = a.name.replace(/\.[^.]*$/, "").normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/gi, "-");
+    const ready = audio ? await toWav(a) : a;
+    if (ready.size > 20 * 1024 * 1024) throw new Error(`${a.name}: ${t("is over 20 MB.")}`);
+    await send(`/file?name=${base}.${audio ? "wav" : a.type.slice(6)}`, ready);
+  }
+  await load();
+});
+function setFiles() {
+  $("#files").replaceChildren(...files.map(a => el("li", {}, el("span", { textContent: fileName(a) }),
+    isSound(a) ? buttonFor("Listen", fileName(a), () => new Audio("/files/" + a).play()) : buttonFor("View", fileName(a), () => open("/files/" + a, "_blank")),
+    buttonFor("Delete", fileName(a), () => {
+      const used = [config.avatar_closed, config.avatar_open, ...config.rules.flatMap(r => [r.sound, r.image])].includes(a);
+      if (confirm(`${t("Delete from this computer?")} ${fileName(a)}${used ? "\n" + t("⚠ It is being used in your rules or your avatar.") : ""}`)) attempt(async () => { await send("/file-delete", { name: a }); await load(); });
+    }))));
+  for (const s of document.querySelectorAll("select[data-files]")) fillFiles(s, t(s.dataset.empty));
+}
+function fillFiles(selector, empty, value = selector.value) {
+  const changed = files.filter(a => isSound(a) === (selector.dataset.files === "sound"));
+  if (value && !changed.includes(value)) changed.push(value);
+  selector.replaceChildren(new Option(empty, ""), ...changed.map(a => new Option(fileName(a), a)));
+  selector.value = value;
+}
+
+// ---- Rules ----
+const WHEN = { gift: "Gift", follow: "Follower", subscription: "Subscription", likes: "Likes", share: "Share", chat: "Chat message", join: "Join", goal: "Goal reached" };
+const IN_OBS = { scene: "Switch scene", show: "Show source", hide: "Hide source", mute: "Mute audio", clip: "Save clip" };
+/** Which list each choice comes from. */
+const OBS_LIST = { scene: ["Scene", "scenes"], show: ["Source", "sources"], hide: ["Source", "sources"], mute: ["Audio", "audios"] };
+/**
+ * What a rule can do besides happening. `empty`: how it looks when it is not used; `first`: what it starts
+ * with when added. The last ones are conditions.
+ */
+const ACTIONS = {
+  sound: { name: "Sound", empty: { sound: "" } },
+  screen: { name: "Alert on screen", empty: { seconds: 0, image: "" }, first: { seconds: 5 } },
+  phrase: { name: "Phrase", empty: { phrase: "" } },
+  wheel: { name: "Spin the wheel", empty: { wheel: false }, first: { wheel: true }, available: () => config.wheel.length },
+  obs: { name: "OBS", empty: { obs: "", obs_target: "", obs_seconds: 0 }, first: { obs: "scene", obs_seconds: 10 }, available: () => config.obs },
+  vts: { name: "VTube Studio", empty: { vts: "" }, available: () => !environment.no_speakers },
+  keys: { name: "Press keys", empty: { keys: "", keys_ms: 0 }, available: () => environment.windows && !environment.no_speakers },
+  minecraft: { name: "Minecraft", empty: { minecraft: "" }, available: () => !environment.no_speakers },
+  webhook: { name: "Webhook", empty: { webhook: "" } },
+  wait: { name: "Wait before repeating", empty: { wait: 0 } },
+  cost: { name: "Price in points", empty: { cost: 0 }, first: { cost: 100 }, available: r => config.points.enabled && r.when === "chat" },
+};
+const uses = (r, action) => Object.entries(ACTIONS[action].empty).some(([k, empty]) => r[k] !== empty);
+/** The rules that are open, with the actions just added to each one even if they are still empty. */
+const openOnes = new Map();
+/** The name of each key as the app knows it; letters and digits are their own name. */
+const KEYS = {
+  Space: "space", Enter: "enter", NumpadEnter: "enter", Escape: "esc", Backspace: "backspace", Delete: "delete", Insert: "insert", Home: "home", End: "end", PageUp: "pageup", PageDown: "pagedown",
+  ArrowLeft: "left", ArrowUp: "up", ArrowRight: "right", ArrowDown: "down", Minus: "-", Equal: "=", Comma: ",", Period: ".", Slash: "/", Semicolon: ";", BracketLeft: "[", BracketRight: "]",
+};
+/** "ctrl+f5" from what was just pressed; empty if it is a key that can't be used. */
+function keysOf(e) {
+  const held = [e.ctrlKey && "ctrl", e.altKey && "alt", e.shiftKey && "shift"].filter(Boolean);
+  if (["Control", "Alt", "Shift"].includes(e.key)) return held.join("+");
+  // The letter and not the position: on some keyboards they are not the same.
+  const key = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : /^F\d+$/.test(e.code) ? e.code.toLowerCase() : /^(Digit|Numpad)\d$/.test(e.code) ? e.code.at(-1) : KEYS[e.code];
+  return key ? [...held, key].join("+") : "";
+}
+const summary = r => [t(WHEN[r.when] ?? r.when), r.filter, r.min > 0 && "≥ " + r.min].filter(Boolean).join(" · ");
+function setRules() {
+  $("#rules").replaceChildren(...config.rules.map((r, i) => {
+    const title = el("b", { textContent: summary(r) });
+    const field = (key, text, control = el("input"), extra = {}) => {
+      Object.assign(control, extra);
+      control.dataset.key = key;
+      control.value = r[key];
+      control.addEventListener("change", () => {
+        r[key] = control.type === "number" ? Math.max(0, Math.round(Number(control.value) || 0)) : control.value;
+        title.textContent = summary(r);
+        if (key === "obs") {
+          if (OBS_LIST[r.obs]?.[1] !== $(`#rules > :nth-child(${i + 1}) [data-obs]`)?.dataset.obs) r.obs_target = ""; // a scene is not a source
+        }
+        // Each case has different fields. They are drawn afterwards: a control already removed from the page
+        // would not be saved.
+        if (key === "when" || key === "obs") setTimeout(() => { setRules(); $(`#rules > :nth-child(${i + 1}) [data-key=${key}]`)?.focus(); });
+      });
+      return el("label", {}, t(text) + " ", control);
+    };
+    const fromFile = (key, text, kind, empty) => {
+      const s = el("select");
+      s.dataset.files = kind;
+      s.dataset.empty = empty;
+      fillFiles(s, t(empty), r[key]);
+      return field(key, text, s);
+    };
+    const withList = (control, list) => { control.setAttribute("list", list); return control; };
+    const numeric = { type: "number", min: 0 };
+    const redraw = where => setTimeout(() => { setRules(); $(`#rules > :nth-child(${i + 1}) ${where}`)?.focus(); });
+    const wide = label => Object.assign(label, { className: "wide" });
+    const draw = {
+      sound: () => [fromFile("sound", "Sound", "sound", "None")],
+      screen: () => [fromFile("image", "Image", "image", "No image"), field("seconds", "Seconds on screen", undefined, { ...numeric, max: 60 })],
+      phrase: () => [wide(field("phrase", "Phrase", undefined, { placeholder: t("empty = the usual one") }))],
+      wheel: () => [el("span", { textContent: t("Spin the wheel") })],
+      obs() {
+        const on = OBS_LIST[r.obs], s = el("select");
+        const what = field("obs", "OBS", el("select", {}, ...Object.entries(IN_OBS).map(([v, n]) => new Option(t(n), v))));
+        if (!on) return [what];
+        s.dataset.obs = on[1];
+        fillFromOBS(s, r.obs_target);
+        return [what, field("obs_target", on[0], s), field("obs_seconds", "For (s)", undefined, { type: "number", min: 0, max: 3600 })];
+      },
+      vts: () => [field("vts", "VTube Studio hotkey", withList(el("input"), "vts-list"))],
+      keys() {
+        const keys = el("input", { placeholder: t("Press them here"), autocomplete: "off" });
+        keys.addEventListener("keydown", e => {
+          // Tab leaves the field, as everywhere. On-screen keyboards don't say which key it is: then it is typed.
+          const pressed = e.key === "Tab" || e.repeat ? "" : keysOf(e);
+          if (!pressed) return;
+          e.preventDefault();
+          keys.value = pressed;
+          keys.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+        return [field("keys", "Keys", keys), field("keys_ms", "Held for (ms)", undefined, { ...numeric, max: 10000, step: 50 })];
+      },
+      minecraft: () => [wide(field("minecraft", "Minecraft command", undefined, { placeholder: "effect give Steve speed 10" }))],
+      webhook: () => [wide(field("webhook", "Notify this address (webhook)", undefined, { type: "url", placeholder: "https://" }))],
+      wait: () => [field("wait", "Wait before repeating (s)", undefined, numeric)],
+      cost: () => [field("cost", "Price in points", undefined, numeric)],
+    };
+    const recent = openOnes.get(r) ?? new Set();
+    const shown = Object.keys(ACTIONS).filter(a => recent.has(a) || uses(r, a));
+    const missing = Object.keys(ACTIONS).filter(a => !shown.includes(a) && (ACTIONS[a].available?.(r) ?? true));
+    const change = (action, values, focus) => {
+      Object.assign(r, values);
+      openOnes.set(r, recent);
+      redraw(focus);
+      attempt(save);
+    };
+    const rows = shown.map(a => el("div", { className: "action", "data-action": a }, el("div", { className: "fields" }, ...draw[a]()),
+      buttonFor("Remove", t(ACTIONS[a].name), () => { recent.delete(a); change(a, ACTIONS[a].empty, ".more summary"); })));
+    const more = el("details", { className: "more", hidden: !missing.length }, el("summary", { textContent: t("Add action") }),
+      el("div", { className: "row", style: "margin-top: 8px" }, ...missing.map(a => buttonWith("add", ACTIONS[a].name,
+        () => { recent.add(a); change(a, ACTIONS[a].first, `[data-action=${a}] :is(input, select, button)`); }, { className: "small", "data-add": a }))));
+
+    const when = el("select", {}, ...Object.entries(WHEN).map(([v, n]) => new Option(t(n), v)));
+    const filters = {
+      gift: [field("filter", "Gift", withList(el("input", { placeholder: t("empty = any") }), "gifts-list")), field("min", "Minimum diamonds", undefined, numeric)],
+      chat: [field("filter", "Command", undefined, { placeholder: "!dance" })],
+      likes: [field("min", "Minimum likes", undefined, numeric)],
+    }[r.when] ?? [];
+    const box = el("details", { className: "box", open: openOnes.has(r) }, el("summary", {}, title),
+      el("div", { className: "fields" }, field("when", "When", when), ...filters), ...rows, more,
+      el("div", { className: "row" }, buttonWith("try-it", "Test", () => attempt(() => testRule(r))),
+        buttonWith("erase", "Delete", () => remove(`${t("Rule")} «${summary(r)}»`, () => config.rules.splice(i, 1)))));
+    box.ontoggle = () => { if (box.open) openOnes.set(r, recent); else openOnes.delete(r); };
+    return box;
+  }));
+}
+const testRule = r => r.when === "goal" ? send("/test-goal")
+  : send("/simulate", { kind: r.when, message: r.filter + " " + $("#test").value, gift: r.filter || "Rose", count: r.when === "likes" ? r.min : 1, diamonds: r.min });
+$("#new-rule").onclick = () => {
+  const r = Object.assign({ when: "gift", filter: "", min: 0 }, ...Object.values(ACTIONS).map(a => a.empty), ACTIONS.screen.first);
+  config.rules.push(r);
+  openOnes.set(r, new Set(["sound", "phrase"]));
+  setRules();
+  $("#rules > :last-child select").focus();
+  attempt(save);
+};
+
+// ---- Activities ----
+$("#raffle-open").onclick = () => attempt(() => send("/raffle", { word: $("#raffle-word").value })).then(() => now.hurry());
+onEnter($("#raffle-word"), $("#raffle-open"));
+const MAX_OPTIONS = 9;
+function anotherOption() {
+  const n = $("#poll-options").childElementCount + 1;
+  const field = el("input");
+  $("#poll-options").append(el("label", {}, `${t("Option")} ${n} `, field));
+  $("#poll-another").hidden = n >= MAX_OPTIONS;
+  return field;
+}
+anotherOption(); anotherOption();
+$("#poll-another").onclick = () => anotherOption().focus();
+$("#poll-open").onclick = () => attempt(() => send("/poll", { question: $("#poll-question").value, options: [...$("#poll-options").querySelectorAll("input")].map(c => c.value) })).then(() => now.hurry());
+
+$("#minecraft-connect").onclick = () => attempt(async () => {
+  await send("/minecraft-connect", { address: form.elements.minecraft_address.value, password: $("#minecraft-password").value });
+  $("#minecraft-password").value = "";
+  await load();
+  flash(t("Connected"));
+});
+onEnter($("#minecraft-password"), $("#minecraft-connect"));
+
+// ---- Points ----
+async function showPoints() {
+  if (!$("#points-people").open || !config.points?.enabled) return;
+  const people = await request("/points?q=" + encodeURIComponent($("#points-search").value));
+  const give = (p, sign) => attempt(async () => {
+    await send("/points", { id: p.id, give: sign * Math.max(1, Number($("#points-amount").value) || 1) });
+    await showPoints();
+    $(`[data-points="${sign}${p.id}"]`)?.focus();
+  });
+  const change = (p, sign, drawing, text) => {
+    const b = button("", () => give(p, sign), { className: "icon", title: t(text), "aria-label": `${t(text)}: ${p.nick}`, "data-points": sign + p.id });
+    b.append(icon(drawing));
+    return b;
+  };
+  $("#points-list").replaceChildren(...people.map(p => el("li", {}, el("span", { textContent: `${p.nick}: ${number(p.value)}` }),
+    el("span", { className: "row" }, change(p, -1, "less", "Take away"), change(p, 1, "add", "Give")))));
+}
+$("#points-people").ontoggle = () => attempt(showPoints);
+let searching = 0;
+$("#points-search").oninput = () => { clearTimeout(searching); searching = setTimeout(() => attempt(showPoints), 250); };
+
+// ---- Reminders ----
+function setReminders() {
+  $("#reminders").replaceChildren(...config.reminders.map((r, i) => {
+    const bound = (key, control, text) => {
+      if (control.type === "checkbox") control.checked = r[key]; else control.value = r[key];
+      control.addEventListener("change", () => { r[key] = control.type === "checkbox" ? control.checked : control.type === "number" ? Math.min(1440, Math.max(1, Math.round(Number(control.value) || 1))) : control.value; });
+      return el("label", {}, ...control.type === "checkbox" ? [control, t(text)] : [t(text) + " ", control]);
+    };
+    const message = bound("text", el("input"), "Message"), minutes = bound("minutes", el("input", { type: "number", min: 1, max: 1440 }), "Every (min)");
+    message.className = "grows";
+    minutes.style.width = "7em";
+    return el("div", { className: "row", style: "align-items: end; margin-bottom: 12px" }, message, minutes, bound("read", el("input", { type: "checkbox" }), "Read"), bound("show", el("input", { type: "checkbox" }), "Show"),
+      buttonFor("Delete", r.text, () => remove(`${t("Reminder")} «${r.text}»`, () => config.reminders.splice(i, 1))));
+  }));
+}
+$("#new-reminder").onclick = () => {
+  config.reminders.push({ text: "", minutes: 15, read: true, show: true }); // it is saved once it says something
+  setReminders();
+  $("#reminders > :last-child input").focus();
+};
+
+// ---- Backup ----
+$("#backup").onclick = () => el("a", { href: "/backup", download: `cenzontle-live-${new Date().toISOString().slice(0, 10)}.json` }).click();
+$("#restore").onclick = () => $("#restore-file").click();
+$("#restore-file").onchange = e => attempt(async () => {
+  const [file] = e.target.files;
+  if (!file) return;
+  const copy = await file.text().then(JSON.parse).catch(() => { throw new Error(t("That file is not a copy made by this app.")); });
+  e.target.value = "";
+  if (!confirm(t("Replace the current settings and points with those of the copy?"))) return;
+  await send("/restore", copy);
+  await load();
+  flash(t("Restored ✓"));
+});
+
+// ---- Overlays ----
+const copyText = text => attempt(async () => {
+  // Browsers only offer the modern clipboard with HTTPS or on this same computer.
+  if (!await navigator.clipboard?.writeText(text).then(() => true, () => false)) {
+    const field = el("textarea", { value: text });
+    document.body.append(field);
+    field.select();
+    const ok = document.execCommand("copy");
+    field.remove();
+    if (!ok) throw new Error(`${t("Copy this link")}: ${text}`);
+  }
+  flash(t("Copied ✓"));
+});
+/** Link of an overlay. With a password, the app may be viewed from any address. */
+const link = (m, extra = "") => `${environment.overlay_key ? location.origin : "http://127.0.0.1:" + location.port}/overlay?m=${m}${extra}${environment.overlay_key ? "&k=" + environment.overlay_key : ""}`;
+/** LIVE Studio says that a link with an IP is not valid. nip.io is a public name that gives back the IP it carries. */
+const WITH_IP = /^(https?:\/\/\d+\.\d+\.\d+\.\d+)(?=[:/])/;
+const forProgram = url => $("#program").value === "studio" ? url.replace(WITH_IP, "$1.nip.io") : url;
+$("#program").value = localStorage.program ?? "studio";
+$("#program").onchange = e => localStorage.program = e.target.value;
+$("#renew-links").onclick = () => {
+  if (confirm(t("The current links will stop working and you'll have to enter the password again. Change them?")))
+    attempt(async () => { await send("/renew-links"); location.reload(); });
+};
+$("#quit").onclick = () => confirm(t("Close Cenzontle Live? It will stop reading.")) && attempt(async () => { await send("/quit"); window.close(); });
+$("#open-listening").onclick = () => open(link("audio", "&listen"), "_blank");
+/** The same as in config.rs. */
+const CENTRED = ["duel", "auction", "alerts", "raffle", "timer", "viewers", "subtitles"];
+const AS_IT_COMES = { size: 100, own_colors: false, seconds: 0, newest_first: false, hide: [], title: true, rows: 5 };
+const KINDS = {
+  feed: { chat: "Chat", gift: "Gifts", follow: "New followers", subscription: "Subscriptions", share: "Shares", likes: "Likes", join: "Joins", notice: "Goals, songs and reminders" },
+  last: { follow: "Latest follower", gift: "Latest gift", biggest: "Biggest gift" },
+};
+let editing = null;
+/** Before painting the fields: the app only keeps what is different. */
+function fillOverlay() {
+  const general = config.style, mine = general.overlays[editing] ?? {};
+  const colors = mine.own_colors ? {} : Object.fromEntries(["text_color", "nick_color", "accent_color", "background"].map(k => [k, general[k]]));
+  general.overlays[editing] = {
+    ...AS_IT_COMES, ...mine, ...colors, hide: [...mine.hide ?? []],
+    side: mine.side || (CENTRED.includes(editing) ? "center" : "left"), height: mine.height || (editing === "feed" ? "bottom" : "top"),
+  };
+  for (const c of document.querySelectorAll("[data-kind]")) c.checked = !general.overlays[editing].hide.includes(c.dataset.kind);
+}
+/** The settings of an overlay, under its row. Only one at a time, and none while nobody asks. */
+function editOverlay(m) {
+  const close = editing === m;
+  $("#urls .editor")?.remove();
+  $("#urls [aria-expanded=true]")?.setAttribute("aria-expanded", false);
+  editing = close ? null : m;
+  if (close) return;
+  const row = $("#overlay-" + m), name = k => `style.overlays.${m}.${k}`;
+  const field = (text, k, type, more = {}) => el("label", {}, t(text) + " ", el("input", { name: name(k), type, required: type === "number", ...more }));
+  const check = (text, k) => el("label", {}, el("input", { name: name(k), type: "checkbox" }), t(text));
+  const range = (text, k, min, max, step) => el("label", {}, t(text) + ": ", el("output"), " ", el("input", { name: name(k), type: "range", min, max, step }));
+  const choose = (text, k, options) => el("label", {}, t(text) + " ", el("select", { name: name(k) }, ...options.map(o => new Option(t(o), o.toLowerCase()))));
+  const parts = [el("div", { className: "fields" }, range("Size", "size", 50, 500, 10), choose("Side", "side", ["Left", "Center", "Right"]), choose("Height", "height", ["Top", "Middle", "Bottom"]),
+    ...m === "feed" ? [el("label", {}, t("Chat lines") + " ", el("input", { name: "style.lines", type: "number", min: 1, max: 30, required: true }))] : [],
+    ...["gifters", "likes", "points"].includes(m) ? [field("People", "rows", "number", { min: 1, max: 5 })] : [])];
+  if (m === "feed") {
+    const box = el("input", { type: "checkbox" }), text = t("Messages disappear after (seconds)"), seconds = el("input", { name: name("seconds"), type: "number", min: 1, max: 3600, required: true });
+    box.dataset.limit = 30;
+    seconds.setAttribute("aria-label", text);
+    parts.push(el("div", { className: "limit" }, el("label", {}, box, text), seconds, el("small", { className: "bad", role: "alert", hidden: true })), check("Newest on top", "newest_first"));
+  }
+  if (["gifters", "likes", "points"].includes(m)) parts.push(check("Show the title", "title"));
+  if (KINDS[m]) parts.push(el("fieldset", {}, el("legend", { textContent: t("Show") }), ...Object.entries(KINDS[m]).map(([kind, text]) => {
+    const c = el("input", { type: "checkbox" });
+    c.dataset.kind = kind;
+    c.onchange = () => {
+      const o = config.style.overlays[m];
+      o.hide = c.checked ? o.hide.filter(k => k !== kind) : [...o.hide, kind];
+      attempt(save);
+    };
+    return el("label", {}, c, t(text));
+  })));
+  const colors = el("div", { className: "fields own-colors" }, range("Background", "background", 0, 100, 1), field("Text", "text_color", "color"), field("Names", "nick_color", "color"), field("Bars", "accent_color", "color"));
+  parts.push(check("Its own colors", "own_colors"), colors, button(t("Restore"), () => {
+    config.style.overlays[m] = {};
+    paint();
+    attempt(save);
+  }));
+  row.append(el("div", { className: "editor" }, ...parts));
+  row.querySelector("[aria-expanded]").setAttribute("aria-expanded", true);
+  paint();
+}
+const OVERLAYS = {
+  feed: "Chat and events", alerts: "Alerts", audio: "Audio", subtitles: "Captions", avatar: "Avatar", gifters: "Top gifters", likes: "Top likers",
+  last: "Latest and biggest gift", goals: "Goals", viewers: "Viewers", timer: "Timer", raffle: "Giveaway", poll: "Poll", song: "Song",
+  wheel: "Wheel", duel: "Duel", auction: "Auction", points: "Most points",
+};
+for (const [m, name] of Object.entries(OVERLAYS)) {
+  // `r` changes with every copy: when a different link is pasted, LIVE Studio reloads the overlay.
+  const url = () => link(m, `${$("#green").checked ? "&background=green" : ""}&r=${Date.now().toString(36)}`);
+  // These already fill their source, or show nothing.
+  const own = ["audio", "avatar", "wheel"].includes(m) ? [] : [buttonFor("Settings", t(name), () => editOverlay(m))];
+  for (const b of own) b.setAttribute("aria-expanded", false);
+  $("#urls").append(el("li", { id: "overlay-" + m }, el("b", { textContent: t(name) }), ...own,
+    buttonFor("View", t(name), () => open(url() + "&view", "_blank")), buttonFor("Copy link", t(name), async () => {
+    await copyText(forProgram(url()));
+    begun();
+    if (m === "audio" && !config.audio_in_overlay && !environment.no_speakers) notify(t("The voice plays on this computer."), {
+      button: t("Move it to the overlay"), action() { config.audio_in_overlay = true; paint(); attempt(save); },
+    });
+  })));
+}
+
+// ---- OBS ----
+const showOBS = obsControl($("#obs-control"), (command, data) => attempt(() => send(command, data)));
+const OBS_PHASES = { waiting: ["highlight", "Waiting for OBS…"], connected: ["ok", "Connected"], password: ["bad", "Wrong password"], kicked: ["bad", "OBS closed the connection"] };
+let obsLists = {};
+async function loadOBS() {
+  obsLists = await request("/obs");
+  for (const s of document.querySelectorAll("select[data-obs]")) fillFromOBS(s, s.value);
+}
+function fillFromOBS(selector, value) {
+  const names = [...(selector.dataset.obs === "scenes" ? panel?.obs?.scenes : obsLists[selector.dataset.obs]) ?? []];
+  if (!names.includes(value)) names.unshift(value); // OBS is closed, or it was deleted: the choice is kept
+  selector.replaceChildren(...names.map(n => new Option(n, n)));
+  selector.value = value;
+}
+/**
+ * With everything in order, the button disconnects; if another password is typed or the connection failed, it
+ * tries again.
+ */
+const stopOBS = () => config.obs && !$("#obs-password").value && !["password", "kicked"].includes(panel?.obs?.phase);
+function showOBSConnection() {
+  write("#obs-connect span", t(stopOBS() ? "Disconnect" : "Connect"));
+  const [className, text] = OBS_PHASES[panel?.obs?.phase] ?? ["", ""];
+  write("#obs-state", text && t(text));
+  $("#obs-state").className = className;
+  $("#obs-state").title = fromApp(panel?.obs?.reason ?? "");
+}
+$("#obs-password").oninput = showOBSConnection;
+onEnter($("#obs-password"), $("#obs-connect"));
+$("#obs-connect").onclick = () => attempt(async () => {
+  await send(stopOBS() ? "/obs-disconnect" : "/obs-connect", { address: form.elements.obs_address.value, password: $("#obs-password").value });
+  $("#obs-password").value = "";
+  await load();
+  showOBSConnection();
+}).then(() => now.hurry());
+
+// ---- History ----
+async function showHistory() {
+  const rows = await request("/history");
+  if (!rows.length) return void ($("#history").textContent = t("No streams saved yet."));
+  const columns = ["Date", "Minutes", "Diamonds", "Likes", "Followers", "Messages", "Peak viewers"];
+  $("#history").replaceChildren(el("table", {}, el("thead", {}, el("tr", {}, ...columns.map(c => el("th", { scope: "col", textContent: t(c) })))),
+    el("tbody", {}, ...rows.map(f => el("tr", {}, ...[`${new Date(f.start * 1000).toLocaleString(uiLanguage, { dateStyle: "short", timeStyle: "short" })} @${f.username}`,
+      number(Math.round((f.end - f.start) / 60)), number(f.diamonds), number(f.likes), number(f.followers), number(f.messages), number(f.max_viewers)].map(c => el("td", { textContent: c })))))));
+}
+
+// ---- Live state ----
+/** Only touches the page if something changed: that way it does not bother screen readers every second. */
+function write(selector, text) {
+  const e = $(selector);
+  if (e.textContent !== text) e.textContent = text;
+}
+async function refresh(d) {
+  const lists = panel?.obs?.lists, wasDownloading = panel?.download, wereMissing = panel?.unnamed_gifts.length;
+  panel = d;
+  panel.arrived = performance.now();
+  const following = d.username !== null;
+  write("#connection", t(!following ? "Connect" : d.waiting ? "Stop waiting" : "Disconnect"));
+  $("#connection").className = following ? "" : "primary";
+  write("#state", d.connected ? `${t("Live now")}: @${d.username}` : d.waiting ? `${t("Not live")}: @${d.username}` : t(following ? "Connecting…" : "Disconnected"));
+  $("#state").dataset.phase = d.connected ? "now" : d.waiting ? "off" : following ? "wait" : "";
+  $("#state").title = d.waiting ? t("It connects by itself when the live starts") : "";
+  $("#robot").hidden = !d.robot || !environment.can_visit;
+  $("[data-command=pause]").setAttribute("aria-pressed", d.paused);
+  $("[data-command=mute]").setAttribute("aria-pressed", d.muted);
+  write("[data-command=clear] span", t("Clear queue") + (d.pending ? ` (${d.pending})` : ""));
+  write("#resources", d.ram ? `${t("The app uses")} ${d.ram} MB RAM${d.voice_ram ? ` + ${d.voice_ram} MB ${t("the voice")}` : ""}` : "");
+
+  const c = d.stats;
+  $("#stats").replaceChildren(...[["Viewers", c.viewers], ["Diamonds", c.diamonds], ["Likes", c.likes], ["Followers", c.followers], ["Messages", c.messages]]
+    .map(([n, v]) => el("div", {}, el("dt", { textContent: t(n) }), el("dd", { textContent: number(v) }))));
+
+  write("#clock", clock(d.timer.remaining));
+  $("#clock-button path").setAttribute("d", ICONS[d.timer.running ? "pause" : "try-it"]);
+  write("#clock-button span", t(d.timer.running ? "Pause" : d.timer.remaining ? "Resume" : "Start"));
+  const s = d.raffle;
+  write("#raffle-state", s.word && `«${s.word}» · ${t("Participants")}: ${s.participants}`);
+  write("#raffle-winner", s.winner && `${t("Winner")}: ${s.winner}`);
+  $("#raffle-new").hidden = !!s.word;
+  $("#raffle-buttons").hidden = !s.word;
+  $("[data-command=winner]").disabled = !s.participants;
+  const available = d.poll.options.length > 0;
+  $("#poll-new").hidden = available;
+  $("#poll-buttons").hidden = !available;
+  $("[data-command=poll-close]").disabled = !d.poll.open;
+  $("#poll-state").replaceChildren(...available ? [el("b", { textContent: d.poll.question })] : [], ...d.poll.options.map((o, i) => el("div", { textContent: `${i + 1}. ${o.text}: ${o.votes}` })));
+  write("#poll-closed", available && !d.poll.open ? t("Voting closed") : "");
+
+  setSongs(d.songs);
+  setGames(d);
+  write("#vts-hotkeys", d.vts.length ? `${t("Hotkeys")}: ${d.vts.join(", ")}` : "");
+  if ($("#vts-list").childElementCount !== d.vts.length) $("#vts-list").replaceChildren(...d.vts.map(a => new Option(a, a)));
+
+  const obs = d.obs?.phase === "connected";
+  $("#obs-control").hidden = !obs;
+  if (obs) showOBS(d.obs);
+  showOBSConnection();
+  if (obs && d.obs.lists !== lists && !$("[data-page=alerts]").hidden) await attempt(loadOBS);
+
+  const pending = config.gifts ? unnamed().length : 0, bubble = $("nav b");
+  if (Number(bubble.textContent) !== pending) {
+    bubble.hidden = !pending;
+    bubble.textContent = pending || "";
+    bubble.title = `${pending} ${t("without a name in your language")}`;
+    // Without taking the field from whoever is typing.
+    if (wereMissing !== d.unnamed_gifts.length && !$("#gifts-table").contains(document.activeElement)) setGifts();
+  }
+
+  $("#download").hidden = !d.download;
+  if (d.download) {
+    const { what, received, total } = d.download;
+    $("#download-text").textContent = `${t("Downloading")} ${what}: ${(received / 1e6).toFixed(1)} / ${(total / 1e6).toFixed(1)} MB`;
+    $("#download-bar").value = total ? received / total : 0;
+  }
+  if (!!wasDownloading !== !!d.download) updateDownloads();
+
+  const feed = $("#feed");
+  const atBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 30;
+  for (const l of sync(feed, d)) {
+    const e = fromSomeone(el("div", { className: l.kind }), l);
+    if (l.kind === "chat") e.append(el("b", { textContent: l.nick }), ": ");
+    e.append(["system", "failure"].includes(l.kind) ? fromApp(l.text) : l.text);
+    feed.append(e);
+  }
+  reportErrors(d);
+  last = d.counter;
+  while (feed.childElementCount > 200) feed.firstChild.remove();
+  if (atBottom) feed.scrollTop = feed.scrollHeight;
+
+  const only = f => f().catch(e => notify(e.message, { error: true }));
+  if (wasDownloading && !d.download) await only(downloadFinished);
+  // Something was changed from another device. Without taking the field from whoever is typing.
+  if (unsaved && !saving) await attempt(save);
+  else if (version !== undefined && d.config !== version && !saving && !document.activeElement?.matches("input:not([type=checkbox], [type=range]), select, textarea")) await only(load);
+}
+withMenu($("#feed"));
+prepareVoices();
+openIt();
+attempt(load).then(() => { if (["#gifts", "#alerts", "#songs", "#activities"].includes(location.hash)) attempt(loadGifts); });
+const now = follow(v => `/panel?v=${v}&from=${last}`, refresh, {
+  min: 150, pauseHidden: true,
+  onFail() { write("#state", t("The app is not responding. Was it closed?")); $("#state").dataset.phase = ""; },
+});
+setInterval(() => panel?.timer.running && write("#clock", clock(Math.max(0, panel.timer.remaining - (performance.now() - panel.arrived)))), 250);
+</script>

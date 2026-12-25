@@ -1,0 +1,151 @@
+name: Release
+# Pushing a tag such as v0.3.0 publishes that version. By hand (Actions > Release > Run workflow) it is
+# a rehearsal: it builds and tests everything the same, and leaves it to download on the run's page.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+concurrency:
+  group: release
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: version
+        env:
+          KEY: ${{ secrets.ANDROID_KEY_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          [ "$GITHUB_EVENT_NAME" = push ] || exit 0
+          [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "::error::The tag is $GITHUB_REF_NAME, but Cargo.toml says $version."; exit 1; }
+          # With a throwaway key, nobody could update the Android app.
+          [ -n "$KEY" ] && [ -n "$PASSWORD" ] || { echo "::error::The secrets of the Android key are missing. See “Releasing” in CONTRIBUTING.md."; exit 1; }
+
+  tests:
+    needs: check
+    uses: ./.github/workflows/tests.yml
+    permissions:
+      contents: read
+    with:
+      save_image: true
+
+  android:
+    needs: check
+    uses: ./.github/workflows/android.yml
+    permissions:
+      contents: read
+    secrets:
+      ANDROID_KEY_BASE64: ${{ secrets.ANDROID_KEY_BASE64 }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+  # What gets published is exactly what was tested: nothing is compiled from here on.
+  gather:
+    needs: [check, tests, android]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: {}
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: all
+      - name: Files with fixed names, so the README's links always work
+        run: |
+          mkdir -p release/files
+          for system in windows-x64 linux-x64 linux-arm64; do mv "all/$system"/cenzontle-live-* release/files; done
+          mv all/cenzontle-live-android/cenzontle-live.apk release/files/cenzontle-live-android.apk
+          cd release/files
+          sha256sum -- * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Release notes
+        run: |
+          link=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/v$VERSION
+          cat > release/notes.md <<END
+          | For | Download |
+          |---|---|
+          | Windows 10 or 11 | [cenzontle-live-windows-x64.exe]($link/cenzontle-live-windows-x64.exe) |
+          | Android 6 or later | [cenzontle-live-android.apk]($link/cenzontle-live-android.apk) |
+          | 64-bit Linux: Ubuntu 22.04, Debian 12 or later | [cenzontle-live-linux-x64.tar.gz]($link/cenzontle-live-linux-x64.tar.gz) |
+          | 64-bit ARM Linux, such as a Raspberry Pi | [cenzontle-live-linux-arm64.tar.gz]($link/cenzontle-live-linux-arm64.tar.gz) |
+          | Your own server with containers | \`ghcr.io/${GITHUB_REPOSITORY,,}:$VERSION\` |
+
+          - **Windows** will warn that the publisher is unknown, because the program is not signed. Open it with “More info” and “Run anyway”.
+          - **Android** will ask for permission to install apps from your browser.
+          - \`SHA256SUMS.txt\` is there to check that the download arrived intact.
+
+          Free and with its code in the open, under the Apache 2.0 + Commons Clause licence: you can use it, change it and share it, also in lives you earn money with. What you can't do is sell it.
+
+          ---
+
+          **En español.** Windows avisará de que el editor es desconocido, porque el programa no está firmado: se abre con «Más información» y «Ejecutar de todas formas». Android pedirá permiso para instalar apps desde tu navegador. Es gratis y puedes usarlo en directos con los que ganas dinero; lo que no se puede es venderlo.
+          END
+          cat release/notes.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: release
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push'
+    needs: [check, gather]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write # create the release
+      packages: write # upload the image
+      id-token: write # sign where each file comes from
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: all
+      - name: Upload the container image
+        id: image
+        run: |
+          image=ghcr.io/${GITHUB_REPOSITORY,,}
+          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+          for system in x64 arm64; do
+            docker load -i "all/image-$system/image.tar.gz"
+            docker tag tts:test "$image:$VERSION-$system"
+            docker push "$image:$VERSION-$system"
+          done
+          tags=(-t "$image:$VERSION")
+          # A trial version, such as 0.3.0-beta, must not reach whoever uses “latest”.
+          [[ $VERSION == *-* ]] || tags+=(-t "$image:latest")
+          docker buildx imagetools create "${tags[@]}" "$image:$VERSION-x64" "$image:$VERSION-arm64"
+          echo "name=$image" >> "$GITHUB_OUTPUT"
+          echo "digest=$(docker buildx imagetools inspect "$image:$VERSION" --format '{{.Manifest.Digest}}')" >> "$GITHUB_OUTPUT"
+      # Proves they came out of this repository: gh attestation verify <file> -R <repository>.
+      # Private repositories need a paid plan for it.
+      - if: ${{ !github.event.repository.private }}
+        uses: actions/attest@v4
+        with:
+          subject-path: all/release/files/*
+      - if: ${{ !github.event.repository.private }}
+        uses: actions/attest@v4
+        with:
+          subject-name: ${{ steps.image.outputs.name }}
+          subject-digest: ${{ steps.image.outputs.digest }}
+      # No draft: pushing the tag already is the decision to publish, everything passed the tests and the
+      # rehearsal is there to check it beforehand. gh does not make it visible until every file is up.
+      - name: Create the release
+        run: |
+          trial=()
+          [[ $VERSION != *-* ]] || trial=(--prerelease)
+          gh release create "$GITHUB_REF_NAME" all/release/files/* --verify-tag --title "$VERSION" --notes-file all/release/notes.md "${trial[@]}"

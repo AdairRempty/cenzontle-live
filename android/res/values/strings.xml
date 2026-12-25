@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app" translatable="false">Cenzontle Live</string>
+  <string name="channel">Live voice</string>
+  <string name="disconnected">Not connected</string>
+  <string name="connecting">Connecting to @%s…</string>
+  <string name="waiting">@%s: waiting for the live to start</string>
+  <string name="live">Live: @%s</string>
+  <string name="pause">Pause</string>
+  <string name="resume">Resume</string>
+  <string name="skip">Skip</string>
+  <string name="close">Close</string>
+  <string name="no_voice">This phone has no text-to-speech engine.</string>
+  <string name="no_language">This phone has no voice for “%s”.</string>
+  <string name="does_not_open">The app could not start: %s</string>
+  <string name="visit">If TikTok asks for something, do it here. This closes by itself, and you don\'t need to sign in.</string>
+</resources>

@@ -1,0 +1,218 @@
+ar_JO-SA_dii-high	no	CC BY-NC-SA 4.0
+ar_JO-SA_miro-high	no	CC BY-NC-SA 4.0
+ar_JO-SA_miro_V2-high	no	CC BY-NC-SA 4.0
+ar_JO-kareem-low	base	
+ar_JO-kareem-medium	base	
+bg_BG-dimitar-medium	yes	CC0
+ca_ES-upc_ona-medium	base	CC BY-SA 3.0
+ca_ES-upc_ona-x_low	credit	CC BY-SA 3.0 ES (FestCat, Universitat Politècnica de Catalunya, collectivat.cat/asr), adapted
+ca_ES-upc_ona_v2-medium	credit	CC BY-SA 3.0 ES (FestCat, Universitat Politècnica de Catalunya, collectivat.cat/asr) and CC BY 4.0 (Hi-Fi TTS, NVIDIA, openslr.org/109), adapted
+ca_ES-upc_pau-x_low	credit	CC BY-SA 3.0 ES (FestCat, Universitat Politècnica de Catalunya, collectivat.cat/asr), adapted
+cs_CZ-jirka-low	base	CC0
+cs_CZ-jirka-medium	base	CC0
+cs_CZ-jirka_v2-medium	credit	CC0 and CC BY 4.0 (Hi-Fi TTS, NVIDIA, openslr.org/109), adapted
+cy_GB-bu_tts-medium	base	CC BY 4.0
+cy_GB-gwryw_gogleddol-medium	base	
+da_DK-talesyntese-medium	base	CC0
+de_DE-dii-high	no	CC BY-NC-SA 4.0
+de_DE-eva_k-x_low	yes	M-AILABS (BSD style)
+de_DE-glados-high	no	Valve character, no published permission
+de_DE-glados-low	no	Valve character, no published permission
+de_DE-glados-medium	no	Valve character, no published permission
+de_DE-glados_turret-high	no	Valve character, no published permission
+de_DE-glados_turret-low	no	Valve character, no published permission
+de_DE-glados_turret-medium	no	Valve character, no published permission
+de_DE-karlsson-low	base	M-AILABS (BSD style)
+de_DE-kerstin-low	base	CC0
+de_DE-kerstin-medium	credit	CC0 and CC BY 4.0 (Hi-Fi TTS, NVIDIA, openslr.org/109), adapted
+de_DE-miro-high	no	CC BY-NC-SA 4.0
+de_DE-pavoque-low	no	CC BY-NC-SA 4.0
+de_DE-ramona-low	yes	M-AILABS (BSD style)
+de_DE-thorsten-high	base	CC0
+de_DE-thorsten-low	base	CC0
+de_DE-thorsten-medium	base	CC0
+de_DE-thorsten_emotional-medium	base	CC0
+de_DE-thorsten_v2-medium	yes	CC0
+el_GR-rapunzelina-low	base	CC0
+el_GR-rapunzelina-medium	credit	CC0 and CC BY 4.0 (Hi-Fi TTS, NVIDIA, openslr.org/109), adapted
+en_GB-alan-low	base	
+en_GB-alan-medium	base	
+en_GB-alba-medium	base	CC BY 4.0
+en_GB-aru-medium	base	CC BY 4.0
+en_GB-cori-high	yes	Public domain
+en_GB-cori-medium	yes	Public domain
+en_GB-dii-high	no	CC BY-NC-SA 4.0
+en_GB-jenny_dioco-medium	base	Jenny (Dioco)
+en_GB-miro-high	no	CC BY-NC-SA 4.0
+en_GB-northern_english_male-medium	base	CC BY-SA 4.0
+en_GB-semaine-medium	no	CC BY-NC-SA 4.0
+en_GB-southern_english_female-low	base	CC BY-SA 4.0
+en_GB-southern_english_female-medium	doubt	
+en_GB-southern_english_female_medium	doubt	
+en_GB-southern_english_male-medium	doubt	
+en_GB-sweetbbak-amy	doubt	
+en_GB-vctk-medium	base	CC BY 4.0
+en_US-amy-low	base	
+en_US-amy-medium	base	
+en_US-arctic-medium	base	CMU ARCTIC (BSD style)
+en_US-bryce-medium	doubt	Public domain
+en_US-danny-low	base	
+en_US-glados	no	Valve character, no published permission
+en_US-glados-high	no	Valve character, no published permission
+en_US-hfc_female-medium	no	CC BY-NC-SA 4.0
+en_US-hfc_male-medium	no	CC BY-NC-SA 4.0
+en_US-joe-medium	base	CC0
+en_US-john-medium	yes	Public domain
+en_US-kathleen-low	base	CC0
+en_US-kristin-medium	yes	Public domain
+en_US-kusal-medium	base	
+en_US-l2arctic-medium	no	CC BY-NC 4.0
+en_US-lessac-high	no	Research only (Blizzard 2013)
+en_US-lessac-low	no	Research only (Blizzard 2013)
+en_US-lessac-medium	no	Research only (Blizzard 2013)
+en_US-libritts-high	credit	CC BY 4.0 (LibriTTS, H. Zen and others, openslr.org/60), adapted
+en_US-libritts_r-medium	base	CC BY 4.0
+en_US-ljspeech-high	yes	Public domain
+en_US-ljspeech-medium	yes	Public domain
+en_US-miro-high	no	CC BY-NC-SA 4.0
+en_US-norman-medium	yes	Public domain
+en_US-reza_ibrahim-medium	base	CC0
+en_US-ryan-high	no	CC BY-NC-SA 4.0
+en_US-ryan-low	no	CC BY-NC-SA 4.0
+en_US-ryan-medium	no	CC BY-NC-SA 4.0
+en_US-sam-medium	base	Apache 2.0
+es_AR-daniela-high	credit_base	CC BY-SA 4.0 (Crowdsourced Argentinian Spanish, Google, openslr.org/61), voice by larcanio, adapted
+es_ES-carlfm-medium	yes	Public domain and CC0
+es_ES-carlfm-x_low	yes	Public domain
+es_ES-carlfm_seseo-medium	yes	Public domain and CC0
+es_ES-davefx-medium	base	CC0
+es_ES-davefx_v2-medium	yes	CC0
+es_ES-davefx_v2_seseo-medium	yes	CC0
+es_ES-glados-medium	no	Valve character, no published permission
+es_ES-miro-high	no	CC BY-NC-SA 4.0
+es_ES-sharvard-medium	base	CC BY 3.0
+es_ES-sharvard_hombre-medium	credit	CC BY 3.0 (corpus Sharvard, V. Aubanel, M. L. García Lecumberri and M. Cooke, doi.org/10.7488/ds/75) and CC BY 4.0 (Hi-Fi TTS, NVIDIA, openslr.org/109), adapted
+es_ES-sharvard_hombre_seseo-medium	credit	CC BY 3.0 (corpus Sharvard, V. Aubanel, M. L. García Lecumberri and M. Cooke, doi.org/10.7488/ds/75) and CC BY 4.0 (Hi-Fi TTS, NVIDIA, openslr.org/109), adapted
+es_ES-sharvard_mujer-medium	credit	CC BY 3.0 (corpus Sharvard, V. Aubanel, M. L. García Lecumberri and M. Cooke, doi.org/10.7488/ds/75) and CC BY 4.0 (Hi-Fi TTS, NVIDIA, openslr.org/109), adapted
+es_ES-sharvard_mujer_seseo-medium	credit	CC BY 3.0 (corpus Sharvard, V. Aubanel, M. L. García Lecumberri and M. Cooke, doi.org/10.7488/ds/75) and CC BY 4.0 (Hi-Fi TTS, NVIDIA, openslr.org/109), adapted
+es_MX-ald-medium	credit_base	Unlicense (Ald Mexican Spanish speech dataset, rmcpantoja, huggingface.co/datasets/rmcpantoja/Ald_Mexican_Spanish_speech_dataset)
+es_MX-ald_v2-medium	credit	Unlicense (Ald Mexican Spanish speech dataset, rmcpantoja, huggingface.co/datasets/rmcpantoja/Ald_Mexican_Spanish_speech_dataset), adapted
+es_MX-claude-high	yes_doubt	Apache 2.0
+eu_ES-antton-medium	base	CC BY 4.0
+eu_ES-antton_v2-medium	credit	CC BY 4.0 (synthetic voice, Itzune and HiTZ, huggingface.co/datasets/itzune/antton-dataset), adaptada
+eu_ES-maider-medium	base	CC BY 4.0
+eu_ES-maider_v2-medium	credit	CC BY 4.0 (synthetic voice, Itzune and HiTZ, huggingface.co/datasets/itzune/maider-dataset) and CC BY 4.0 (Hi-Fi TTS, NVIDIA, openslr.org/109), adapted
+fa_IR-amir-medium	base	CC0
+fa_IR-ganji-medium	base	CC0
+fa_IR-ganji_adabi-medium	base	CC0
+fa_IR-gyro-medium	doubt	
+fa_IR-reza_ibrahim-medium	base	CC0
+fi_FI-harri-low	base	CC0
+fi_FI-harri-medium	base	CC0
+fi_FI-harri_v2-medium	yes	CC0
+fr_FR-gilles-low	base	CC0
+fr_FR-miro-high	no	CC BY-NC-SA 4.0
+fr_FR-siwis-low	base	CC BY 4.0
+fr_FR-siwis-medium	base	CC BY 4.0
+fr_FR-siwis_v2-medium	credit	CC BY 4.0 (SIWIS, P.-E. Honnet, A. Lazaridis, P. N. Garner and J. Yamagishi, datashare.ed.ac.uk/handle/10283/2353) and CC BY 4.0 (Hi-Fi TTS, NVIDIA, openslr.org/109), adapted
+fr_FR-tjiho-model1	doubt	AGPL 3.0
+fr_FR-tjiho-model2	doubt	AGPL 3.0
+fr_FR-tjiho-model3	doubt	AGPL 3.0
+fr_FR-tom-medium	doubt	AGPL 3.0
+fr_FR-upmc-medium	base	CC BY-SA 4.0
+hi_IN-pratham-medium	no	CC BY-NC-SA 4.0
+hi_IN-priyamvada-medium	no	CC BY-NC-SA 4.0
+hi_IN-rohan-medium	base	IIT Madras
+hu_HU-anna-medium	base	CC0
+hu_HU-anna_v2-medium	credit	CC0 and CC BY 4.0 (Hi-Fi TTS, NVIDIA, openslr.org/109), adapted
+hu_HU-berta-medium	base	CC0
+hu_HU-imre-medium	base	CC0
+hu_HU-imre_v2-medium	yes	CC0
+id_ID-news_tts-medium	base	
+is_IS-bui-medium	credit	CC BY 4.0 (Talrómur, Reykjavik University, hdl.handle.net/20.500.12537/104), adapted
+is_IS-salka-medium	credit	CC BY 4.0 (Talrómur, Reykjavik University, hdl.handle.net/20.500.12537/104), adapted
+is_IS-steinn-medium	credit	CC BY 4.0 (Talrómur, Reykjavik University, hdl.handle.net/20.500.12537/104), adapted
+is_IS-ugla-medium	credit	CC BY 4.0 (Talrómur, Reykjavik University, hdl.handle.net/20.500.12537/104), adapted
+it_IT-dii-high	no	CC BY-NC-SA 4.0
+it_IT-miro-high	no	CC BY-NC-SA 4.0
+it_IT-paola-medium	base	CC0
+it_IT-paola_v2-medium	credit	CC0 and CC BY 4.0 (Hi-Fi TTS, NVIDIA, openslr.org/109), adapted
+it_IT-riccardo-x_low	yes	M-AILABS (BSD style)
+ka_GE-natia-medium	no	Personal use only (RHVoice)
+kk_KZ-iseke-x_low	credit	CC BY 4.0 (KazakhTTS, ISSAI, github.com/IS2AI/Kazakh_TTS), adapted
+kk_KZ-issai-high	credit	CC BY 4.0 (KazakhTTS, ISSAI, github.com/IS2AI/Kazakh_TTS), adapted
+kk_KZ-raya-x_low	credit	CC BY 4.0 (KazakhTTS, ISSAI, github.com/IS2AI/Kazakh_TTS), adapted
+ku_TR-berfin_renas-medium	no	CC BY-NC 4.0
+lb_LU-marylux-medium	no	CC BY-NC-SA 4.0
+lt_LT-ingute-medium	base	NewGenLTU Open RAIL-D
+lt_LT-reginute1-medium	base	CC BY 4.0
+lv_LV-aivars-medium	doubt	CC0
+ml_IN-arjun-medium	base	
+ml_IN-meera-medium	base	
+ne_NP-chitwan-medium	base	CC0
+ne_NP-google-medium	base	CC BY-SA 4.0
+ne_NP-google-x_low	credit	CC BY-SA 4.0 (Google, openslr.org/43), adapted
+nl_BE-nathalie-medium	base	CC0
+nl_BE-nathalie-x_low	yes	CC0
+nl_BE-rdh-medium	yes	CC0
+nl_BE-rdh-x_low	yes	CC0
+nl_NL-alex-medium	yes	CC0
+nl_NL-dii-high	no	CC BY-NC-SA 4.0
+nl_NL-miro-high	no	CC BY-NC-SA 4.0
+nl_NL-pim-medium	base	CC0
+nl_NL-ronnie-medium	base	CC0
+no_NO-talesyntese-medium	base	CC0
+no_NO-talesyntese_v2-medium	yes	CC0
+pl_PL-darkman-medium	base	CC0
+pl_PL-darkman_v2-medium	yes	CC0
+pl_PL-gosia-medium	base	CC0
+pl_PL-gosia_v2-medium	credit	CC0 and CC BY 4.0 (Hi-Fi TTS, NVIDIA, openslr.org/109), adapted
+pl_PL-jarvis_wg_glos-medium	base	MIT
+pl_PL-justyna_wg_glos-medium	base	MIT
+pl_PL-mc_speech-medium	base	CC0
+pl_PL-mc_speech_v2-medium	yes	CC0
+pl_PL-meski_wg_glos-medium	base	MIT
+pl_PL-zenski_wg_glos-medium	base	MIT
+pt_BR-cadu-medium	base	CC0
+pt_BR-cadu_v2-medium	yes	CC0
+pt_BR-dii-high	no	CC BY-NC-SA 4.0
+pt_BR-edresson-low	base	CC BY 4.0
+pt_BR-faber-medium	base	CC0
+pt_BR-faber_v2-medium	credit	CC0 and CC BY 4.0 (Hi-Fi TTS, NVIDIA, openslr.org/109), adapted
+pt_BR-jeff-medium	base	CC0
+pt_BR-miro-high	no	CC BY-NC-SA 4.0
+pt_PT-dii-high	no	CC BY-NC-SA 4.0
+pt_PT-miro-high	no	CC BY-NC-SA 4.0
+pt_PT-tugao-medium	base	CC0
+pt_PT-tugao_v2-medium	credit	CC0 and CC BY 4.0 (Hi-Fi TTS, NVIDIA, openslr.org/109), adapted
+ro_RO-mihai-medium	base	CC0
+ro_RO-mihai_v2-medium	yes	CC0
+ru_RU-denis-medium	base	CC0
+ru_RU-denis_v2-medium	yes	CC0
+ru_RU-dmitri-medium	base	CC0
+ru_RU-dmitri_v2-medium	credit	CC0 and CC BY 4.0 (Hi-Fi TTS, NVIDIA, openslr.org/109), adapted
+ru_RU-irina-medium	base	
+ru_RU-ruslan-medium	no	CC BY-NC-SA 4.0
+sk_SK-lili-medium	base	CC0
+sk_SK-lili_v2-medium	credit	CC0 and CC BY 4.0 (Hi-Fi TTS, NVIDIA, openslr.org/109), adapted
+sl_SI-artur-medium	doubt	CC BY 4.0
+sq_AL-edon-medium	base	CC0
+sr_RS-serbski_institut-medium	no	CC BY-NC-SA 4.0
+sv_SE-alma-medium	doubt	CC BY 4.0
+sv_SE-lisa-medium	base	
+sv_SE-nst-medium	yes	CC0
+sw_CD-lanfrica-medium	base	
+tr_TR-dfki-medium	no	CC BY-NC-SA 4.0
+tr_TR-fahrettin-medium	base	CC0
+tr_TR-fettah-medium	base	CC0
+uk_UA-lada-medium	credit	Apache 2.0 (Lada, huggingface.co/datasets/speech-uk/opentts-lada) and CC BY 4.0 (Hi-Fi TTS, NVIDIA, openslr.org/109), adapted
+uk_UA-lada-x_low	yes	Apache 2.0
+uk_UA-ukrainian_tts-medium	yes	CC0
+ur_PK-fasih-medium	base	MIT
+vi_VN-25hours_single-low	base	CC BY 4.0
+vi_VN-vais1000-medium	base	CC BY 4.0
+vi_VN-vais1000_v2-medium	credit	CC BY 4.0 (VAIS-1000, VAIS, ieee-dataport.org/documents/vais-1000-vietnamese-speech-synthesis-corpus) and CC BY 4.0 (Hi-Fi TTS, NVIDIA, openslr.org/109), adapted
+vi_VN-vivos-x_low	no	CC BY-NC-SA 4.0
+zh_CN-chaowen-medium	no	Non-commercial (Data Baker)
+zh_CN-huayan-medium	base	
+zh_CN-xiao_ya-medium	no	Non-commercial (Data Baker)

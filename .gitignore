@@ -1,0 +1,7 @@
+/target
+__pycache__/
+.env
+# Keys to sign the Android app: they must never be committed.
+android-key*
+*.p12
+*.jks

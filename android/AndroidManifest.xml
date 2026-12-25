@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The versions are set by build.sh. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.cenzontlelive">
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+  <!-- The page vibrates when a control is touched. -->
+  <uses-permission android:name="android.permission.VIBRATE" />
+  <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+  <!-- Without this, Android 11 and later say there is no voice at all. -->
+  <queries>
+    <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+  </queries>
+
+  <application
+      android:label="@string/app"
+      android:icon="@drawable/icon"
+      android:theme="@style/Theme"
+      android:allowBackup="false"
+      android:extractNativeLibs="false"
+      android:enableOnBackInvokedCallback="true"
+      android:networkSecurityConfig="@xml/network">
+    <!-- The WebView opens our own pages and, when a person asks for it, TikTok's: Google does not check them and no statistics are sent. -->
+    <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false" />
+    <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
+
+    <activity
+        android:name=".Panel"
+        android:exported="true"
+        android:launchMode="singleTask"
+        android:windowSoftInputMode="adjustResize"
+        android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+    <service android:name=".LiveService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+  </application>
+</manifest>

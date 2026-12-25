@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Overlay</title>
+<meta name="viewport" content="width=device-width">
+<style>
+  .test-only { background: #16171b; }
+  .test-only > div:empty::before { content: attr(data-empty); font-weight: 400; opacity: .75; }
+  :root { --size: 22px; --text: #fff; --nick: #7fe9e4; --accent: #ff4d79; --background: 0; }
+  body { display: flex; flex-direction: column; box-sizing: border-box; height: 100vh; margin: 0; padding: 12px; overflow: hidden; font: 600 var(--size)/1.3 "Segoe UI", Ubuntu, "Noto Sans", sans-serif; color: var(--text);
+         text-shadow: 0 0 3px #000, 0 1px 3px #000, 0 0 6px #000; }
+  /* Sharp outline: a soft shadow would leave a halo when removing the green. */
+  .green { background: #0f0; text-shadow: 1px 1px #000, -1px 1px #000, 1px -1px #000, -1px -1px #000; }
+  .green * { animation: none !important; }
+  body > div { flex: none; }
+  .center { text-align: center; align-self: center; }
+  .right { text-align: right; align-self: flex-end; }
+  .top { margin-block: 0 auto; }
+  .middle { margin-block: auto; }
+  .bottom { margin-block: auto 0; }
+  #feed { display: flex; flex-direction: column; align-items: flex-start; }
+  #feed.center { align-items: center; }
+  #feed.right { align-items: flex-end; }
+  #feed.newest { flex-direction: column-reverse; }
+  .leaving { opacity: 0; transition: opacity .4s; }
+  .line, .row, .box { background: rgb(0 0 0 / calc(var(--background) * 1%)); border-radius: 8px; padding: calc(var(--filler, 0) * 1px) calc(var(--filler, 0) * 2px); }
+  .line { width: fit-content; margin-top: 6px; overflow-wrap: anywhere; animation: login .25s ease-out; }
+  .nick { color: var(--nick); }
+  .gift, .goal { color: #cbb5ff; }
+  .follow, .subscription { color: #ff9db8; }
+  h2 { margin: 0 0 6px; font-size: .95em; }
+  .photo { width: 1.5em; height: 1.5em; margin-right: .35em; border-radius: 50%; object-fit: cover; vertical-align: middle; }
+  .drawing { width: 1.5em; height: 1.5em; margin-left: .3em; object-fit: contain; vertical-align: middle; }
+  .row { display: flex; gap: .5em; margin-top: .2em; align-items: center; text-align: left; }
+  .row .photo { margin: 0; }
+  .row .nick { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* As wide as their longest line: at the full width of the source, the number would be far from its name. */
+  #gifters, #likes, #points, #last { width: fit-content; max-width: 100%; }
+  #duel { width: min(100%, 22em); }
+  #goals, #poll, #auction, #alerts, #raffle, #timer, #viewers, #subtitles, #feed, #wheel { width: 100%; }
+  .bar { height: .8em; margin: 4px 0 12px; border: 2px solid var(--text); border-radius: 1em; overflow: hidden; background: #0008; }
+  .bar div { height: 100%; background: var(--accent); transition: width .4s; }
+  .big { font-size: 2.4em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  #alerts .alert { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 1.4em; animation: skip .4s cubic-bezier(.2, 1.6, .5, 1); }
+  #alerts.left .alert { align-items: flex-start; }
+  #alerts.right .alert { align-items: flex-end; }
+  #alerts .own { max-width: 100%; max-height: 60vh; }
+  #alerts .drawing { width: auto; height: 5em; margin: 0; }
+  #alerts .photo { width: 1.8em; height: 1.8em; }
+  #last { display: grid; gap: .6em; }
+  #last .row { margin: 0; }
+  #last .photo, #last .drawing { width: 2.4em; height: 2.4em; }
+  #last .row > div { min-width: 0; overflow-wrap: anywhere; }
+  #last .what { font-size: .75em; opacity: .85; }
+  #avatar { position: fixed; inset: 0; display: grid; place-items: end center; }
+  #avatar .body { max-width: 100%; max-height: 100vh; }
+  #avatar .body[hidden] { display: none; }
+  #avatar.speaking .body { transform: translateY(-1.5%); }
+  #notice { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 16px; background: #000c; text-align: center; font-size: 17px; }
+  #notice button, #notice select { font: inherit; color: #fff; background: #26262b; border: 1px solid #8a8a94; border-radius: 8px; padding: 10px 16px; max-width: 90vw; }
+  #notice button { background: #ff6b93; border-color: #ff6b93; color: #1a0a10; font-size: 20px; padding: 14px 24px; cursor: pointer; }
+  #notice button[data-list] { background: #1f4d36; border-color: #6ee7a0; color: #fff; }
+  #notice [hidden] { display: none; }
+  #notice div { max-width: 34ch; font-weight: 400; }
+  #song { display: flex; gap: 12px; align-items: center; width: min(100%, 24em); text-align: left; }
+  #song:not(:empty) { background: rgb(0 0 0 / calc(var(--background) * 1%)); border-radius: 8px; padding: calc(var(--filler, 0) * 1px); }
+  #song img { width: 4.6em; height: 4.6em; object-fit: contain; border-radius: 4px; }
+  #song .data { flex: 1; min-width: 0; }
+  #song .data > div { overflow-wrap: anywhere; }
+  #song .title { font-size: 1.1em; }
+  #song .smaller { font-size: .8em; }
+  #song .smaller svg { width: 21px; height: 21px; fill: #fff; background: #000; border-radius: 50%; vertical-align: -5px; margin-right: 5px; }
+  #song .bar { height: 4px; margin: 6px 0; border: 0; }
+  #song .bar div { transform-origin: left; transition: none; }
+  .wheel { display: block; margin: auto; width: min(100%, 78vh); }
+  .wheel text { font-weight: 700; text-shadow: none; }
+  .what { font-size: .75em; }
+  .versus { display: flex; justify-content: center; align-items: start; gap: 1em; }
+  .versus .team { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .versus .won { color: var(--accent); }
+  #duel .bar { background: var(--nick); }
+  #auction .row { max-width: 20em; margin-inline: auto; }
+  #auction.left .row { margin-inline: 0; }
+  #auction.right .row { margin-right: 0; }
+  @keyframes login { from { opacity: 0; transform: translateX(-20px); } }
+  @keyframes skip { from { opacity: 0; transform: scale(.5); } }
+</style>
+<body>
+<script src="/common.js"></script>
+<script>
+// ?m=<module>. The modules are the keys of `paint`, below. &k=<key>: the app asks for it if it has a password.
+// &only=follow|gift|biggest: in `last`, only that one. &listen: opened on purpose so that this device provides
+// the voice. &view: opened from the panel to see how it looks. &background=green: to capture the window and
+// remove the colour, if it can't be loaded by link.
+const module = options.get("m") || "feed";
+if (options.get("background") === "green") document.body.classList.add("green");
+
+let language, texts = {}, style = { lines: 8 };
+const t = k => texts[k] ?? "";
+const number = n => n.toLocaleString(language);
+
+// Everything goes in with textContent: anyone can write the nicks and messages.
+function el(className, text, ...children) {
+  const e = document.createElement("div");
+  e.className = className;
+  e.textContent = text;
+  e.append(...children);
+  return e;
+}
+function withNick(nick, text) {
+  const n = document.createElement("span");
+  n.className = "nick";
+  n.textContent = nick;
+  // The phrase can have the nick anywhere, or not have it.
+  const i = nick ? text.indexOf(nick) : -1;
+  return i < 0 ? [text] : [text.slice(0, i), n, text.slice(i + nick.length)];
+}
+
+/** An image from TikTok, loaded by this browser. They expire: if it fails, as if there was none. */
+function fromTikTok(className, address) {
+  if (!address) return [];
+  const img = document.createElement("img");
+  img.className = className;
+  img.alt = "";
+  img.referrerPolicy = "no-referrer";
+  img.onerror = () => img.remove();
+  img.src = address;
+  return [img];
+}
+
+const box = el("", "");
+box.id = module;
+if (options.has("view")) document.body.classList.add("test-only");
+document.body.append(box);
+
+let last = null;
+/** The elements not seen before. `n` always grows, unless the app restarts. */
+function fresh(list, showPrevious) {
+  const end = list.length ? list[list.length - 1].n : 0;
+  if (last === null) last = showPrevious ? 0 : end;
+  if (end < last) last = 0;
+  const r = list.filter(x => x.n > last);
+  last = end;
+  return r;
+}
+
+function top5(title, rows) {
+  const h = document.createElement("h2");
+  h.textContent = title;
+  box.replaceChildren(...style.title ? [h] : [], ...rows.slice(0, style.rows).map((f, i) =>
+    el("row", "", el("", i + 1 + "."), ...fromTikTok("photo", f.photo), el("nick", f.nick), el("", number(f.value)))));
+}
+function bar(text, part) {
+  const full = el("", "");
+  full.style.width = Math.min(100, 100 * part) + "%";
+  return [el("", text), el("bar", "", full)];
+}
+
+const queue = [];
+let showing = null, change = 0;
+function nextAlert() {
+  const a = showing = queue.shift();
+  if (!a) return box.replaceChildren();
+  const children = [];
+  if (a.image) {
+    const img = document.createElement("img");
+    img.src = withKey("/files/" + a.image);
+    img.alt = "";
+    img.className = "own";
+    children.push(img);
+  } else children.push(...fromTikTok("drawing", a.drawing));
+  children.push(el("box", "", ...fromTikTok("photo", a.photo), ...withNick(a.nick, a.text)));
+  box.replaceChildren(el("alert", "", ...children));
+  change = setTimeout(nextAlert, a.seconds * 1000);
+}
+
+const FACE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 190" width="400">
+  <path d="M30 60 40 12l40 24M170 60 160 12l-40 24" fill="#ff8fb0" stroke="#2b2030" stroke-width="6" stroke-linejoin="round"/>
+  <ellipse cx="100" cy="105" rx="82" ry="74" fill="#ffb3c9" stroke="#2b2030" stroke-width="6"/>
+  <g fill="#2b2030"><ellipse cx="68" cy="95" rx="9" ry="13"/><ellipse cx="132" cy="95" rx="9" ry="13"/></g>
+  <g fill="#fff"><circle cx="71" cy="90" r="3.5"/><circle cx="135" cy="90" r="3.5"/></g>
+  <g fill="#ff6f98" opacity=".6"><ellipse cx="46" cy="122" rx="12" ry="7"/><ellipse cx="154" cy="122" rx="12" ry="7"/></g>
+  MOUTH</svg>`;
+const MOUTHS = [`<path d="M86 124q7 9 14 0q7 9 14 0" fill="none" stroke="#2b2030" stroke-width="5" stroke-linecap="round"/>`,
+  `<ellipse cx="100" cy="133" rx="16" ry="15" fill="#8c2440" stroke="#2b2030" stroke-width="5"/>`];
+const bodies = [];
+let photos = null, animating = 0;
+function avatar(d) {
+  const empty = [d.closed, d.open || d.closed].map((f, i) => f ? withKey("/files/" + f) : "data:image/svg+xml," + encodeURIComponent(FACE.replace("MOUTH", MOUTHS[i])));
+  if (JSON.stringify(empty) !== photos) {
+    photos = JSON.stringify(empty);
+    // Both stay loaded: changing src on every syllable flickers.
+    bodies.splice(0, 2, ...empty.map((src, i) => Object.assign(document.createElement("img"), { src, alt: "", className: "body", hidden: i === 1 })));
+    box.replaceChildren(...bodies);
+  }
+  const mouth = open => {
+    bodies[0].hidden = open;
+    bodies[1].hidden = !open;
+    box.classList.toggle("speaking", open);
+  };
+  clearInterval(animating);
+  mouth(false);
+  if (!d.speech) return;
+  const start = performance.now() - d.speech.t;
+  animating = setInterval(() => {
+    const i = Math.floor((performance.now() - start) / 50), level = d.speech.level; // 20 levels per second
+    if (!level) return mouth(i % 5 < 3); // another device reads it: the volume is unknown
+    if (i >= level.length) clearInterval(animating);
+    mouth(level[i] > 25);
+  }, 50);
+}
+
+const audio = d => play(d, language, {
+  onEnd(n) { said = n; now.hurry(); }, // notify now, without waiting for the next request
+  onBlock: askForTap,
+});
+
+/** Outside OBS and LIVE Studio, browsers ask for a tap before letting anything play. */
+function askForTap() {
+  if (document.getElementById("notice")) return;
+  const a = el("", ""), button = document.createElement("button"), voices = document.createElement("select"), note = el("", t("keep_open"));
+  a.id = "notice";
+  a.setAttribute("role", "main");
+  button.textContent = t("sound");
+  voices.setAttribute("aria-label", t("voice"));
+  const fill = () => {
+    const v = window.speechSynthesis ? usefulVoices(language) : [];
+    voices.replaceChildren(...v.map(x => new Option(x.name, x.voiceURI, false, x.voiceURI === localStorage.voice)));
+    voices.hidden = v.length < 2;
+  };
+  fill();
+  window.speechSynthesis?.addEventListener?.("voiceschanged", fill);
+  const greet = () => readHere(t("ready"), language);
+  voices.onchange = () => { localStorage.voice = voices.value; greet(); };
+  button.onclick = () => {
+    if (!button.dataset.list) greet(); // the tap that allows it has to say something
+    button.dataset.list = 1;
+    button.textContent = t("ready");
+    // With the screen off, the browser stops reading.
+    navigator.wakeLock?.request("screen").catch(() => {});
+  };
+  a.append(button, voices, note);
+  document.body.append(a);
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && document.querySelector("#notice [data-list]")) navigator.wakeLock?.request("screen").catch(() => {});
+});
+
+let advancing = 0;
+/** What is playing, with its bar; in the manual list, only the current one. */
+function song(d) {
+  clearInterval(advancing);
+  if (!d) return box.replaceChildren();
+  const parts = [], data = el("data", "", el("title", d.title));
+  if (d.cover) parts.push(Object.assign(document.createElement("img"), { src: d.cover, alt: "", referrerPolicy: "no-referrer" }));
+  if (d.artist) data.append(el("", d.artist));
+  if (d.duration) {
+    const full = el("", ""), arrived = performance.now() - d.t;
+    // This page keeps it: once per second, without asking anyone.
+    const advance = () => full.style.transform = `scaleX(${Math.min(1, (performance.now() - arrived) / d.duration)})`;
+    advance();
+    advancing = setInterval(advance, 1000);
+    data.append(el("bar", "", full));
+  }
+  if (d.nick) data.append(el("smaller", t("requested_by") + " ", Object.assign(document.createElement("span"), { className: "nick", textContent: d.nick })));
+  if (d.url) data.append(el("smaller", "", icon("spotify"), "Spotify"));
+  box.replaceChildren(...parts, data);
+}
+
+/** Time left, kept by this page. */
+function countdown(d, className) {
+  const e = el(className, ""), arrived = performance.now();
+  const show = () => {
+    const s = Math.ceil(Math.max(0, d.t - (performance.now() - arrived)) / 1000), text = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    if (e.textContent !== text) e.textContent = text;
+  };
+  show();
+  advancing = setInterval(show, 250);
+  return e;
+}
+
+const SPIN_MS = 5000; // the same as in games.rs
+const COLOURS = ["#ff4d79", "#7a5cff", "#1f9e98", "#c2602a", "#3d6fd6", "#9b3fa5"];
+function svg(tag, attributes, ...children) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const k in attributes) e.setAttribute(k, attributes[k]);
+  e.append(...children);
+  return e;
+}
+/** Turns until the one drawn by lot is under the arrow, at the top. */
+function wheel(d) {
+  clearTimeout(advancing);
+  if (!d) return box.replaceChildren();
+  const n = d.options.length, part = 2 * Math.PI / n, at = a => `${(100 * Math.sin(a)).toFixed(2)} ${(-100 * Math.cos(a)).toFixed(2)}`;
+  const slices = d.options.map((text, i) => {
+    // The last one must not match the first one next to it.
+    const fill = COLOURS[i === n - 1 && i % COLOURS.length === 0 && n > 1 ? 1 : i % COLOURS.length], middle = (i + .5) * part;
+    const shape = n === 1 ? svg("circle", { r: 100, fill }) : svg("path", { d: `M0 0L${at(i * part)}A100 100 0 ${part > Math.PI ? 1 : 0} 1 ${at((i + 1) * part)}Z`, fill, stroke: "#fff", "stroke-width": 1.5 });
+    const short = text.length > 16 ? text.slice(0, 15) + "…" : text;
+    return svg("g", {}, shape, svg("text", { transform: `rotate(${middle * 180 / Math.PI - 90}) translate(85 0)`, "text-anchor": "end", "dominant-baseline": "central", "font-size": Math.min(11, 150 / n + 3, 112 / short.length), fill: "#fff" }, short));
+  });
+  const turning = svg("g", {}, ...slices), end = 5 * 360 + 360 - (d.result + .5) * 360 / n;
+  const result = el("box", "", ...d.nick ? [el("nick", d.nick)] : [], el("big", d.options[d.result]));
+  result.style.visibility = "hidden";
+  box.replaceChildren(svg("svg", { viewBox: "-104 -112 208 216", class: "wheel" }, turning, svg("circle", { r: 9, fill: "#fff" }), svg("path", { d: "M-9 -111H9L0 -90Z", fill: "#fff", stroke: "#2b2030", "stroke-width": 1.5 })), result);
+  const turn = turning.animate([{ transform: "rotate(0deg)" }, { transform: `rotate(${end}deg)` }], { duration: SPIN_MS, easing: "cubic-bezier(.12, .7, .1, 1)", fill: "forwards" });
+  turn.currentTime = Math.min(d.t, SPIN_MS);
+  advancing = setTimeout(() => { result.style.visibility = ""; }, SPIN_MS - d.t);
+}
+
+const paint = {
+  song,
+  wheel,
+  duel(d) {
+    clearInterval(advancing);
+    if (!d) return box.replaceChildren();
+    const [a, b] = d.teams, total = a.total + b.total, share = el("", "");
+    share.style.width = (total ? 100 * a.total / total : 50) + "%";
+    const team = e => el("team" + (!d.open && e.total > (e === a ? b : a).total ? " won" : ""), "", el("nick", e.name), el("big", number(e.total)), ...d.open && e.gift ? [el("what", e.gift)] : []);
+    box.replaceChildren(el("versus", "", team(a), d.open ? countdown(d, "box") : el("", t("versus")), team(b)), el("bar", "", share), ...d.open ? [el("what", t("type_team"))] : []);
+  },
+  auction(d) {
+    clearInterval(advancing);
+    if (!d) return box.replaceChildren();
+    const top = d.top.slice(0, 3).map((p, i) => el("row", "", el("", i + 1 + "."), ...fromTikTok("photo", p.photo), el("nick", p.nick), el("", number(p.value))));
+    box.replaceChildren(el("big", d.item), d.open ? countdown(d, "box") : el("box", t("ends")), ...top.length ? top : [el("", t("nobody"))], ...d.open ? [el("what", t("bid"))] : []);
+  },
+  points: d => d ? top5(t("points"), d) : box.replaceChildren(),
+  // What is blocked disappears, and if it is undone it returns to its place.
+  feed(d) {
+    const visible = d.slice(-style.lines), stillThere = new Set(visible.map(l => String(l.n)));
+    for (const e of [...box.children]) {
+      if (stillThere.has(e.dataset.n) || e.className.includes("leaving")) continue;
+      if (!style.fades) { e.remove(); continue; }
+      e.classList.add("leaving");
+      setTimeout(() => e.remove(), 400);
+    }
+    let spot = box.firstChild;
+    for (const l of visible) {
+      while (spot?.classList.contains("leaving")) spot = spot.nextSibling;
+      if (spot?.dataset.n === String(l.n)) { spot = spot.nextSibling; continue; }
+      const nick = el("nick", l.nick + ": ");
+      nick.style.display = "inline";
+      const e = el("line " + l.kind, "", ...fromTikTok("photo", l.photo), ...(l.kind === "chat" ? [nick, l.text] : withNick(l.nick, l.text)), ...fromTikTok("drawing", l.drawing));
+      e.dataset.n = l.n;
+      box.insertBefore(e, spot);
+    }
+  },
+  alerts(d) {
+    const outside = new Set(d.filter(a => a.hidden).map(a => a.n));
+    queue.push(...fresh(d, false));
+    queue.splice(0, queue.length, ...queue.filter(a => !outside.has(a.n)));
+    queue.splice(0, queue.length - 10); // better to lose alerts than to show them minutes late
+    if (showing && !outside.has(showing.n)) return;
+    clearTimeout(change);
+    if (showing || queue.length) nextAlert();
+  },
+  last(d) {
+    const only = options.get("only");
+    box.replaceChildren(...d.filter(u => !only || u.what === only).map(u => el("row", "", ...fromTikTok("photo", u.photo),
+      el("", "", el("what", t("last_" + u.what)), el("nick", u.nick), ...u.text ? [el("", u.text)] : []), ...fromTikTok("drawing", u.drawing))));
+  },
+  gifters: d => top5(t("gifters"), d),
+  likes: d => top5(t("top_likes"), d),
+  goals: d => box.replaceChildren(...d.filter(m => m.goal > 0).flatMap(m => bar(`${t(m.what)}: ${number(m.current)} / ${number(m.goal)}`, m.current / m.goal))),
+  viewers: d => box.replaceChildren(el("box", "👁 " + number(d) + " " + t("watching"))),
+  timer(d) {
+    const s = Math.ceil(d.remaining / 1000), two = n => String(n).padStart(2, "0");
+    box.replaceChildren(el("box big", `${two(Math.floor(s / 3600))}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`));
+  },
+  raffle(d) {
+    const children = d.winner && !d.open ? [el("", t("winner")), el("big nick", d.winner)]
+      : d.open ? [el("", t("raffle")), el("big nick", d.word), el("", number(d.participants) + " " + t("joined"))] : [];
+    box.replaceChildren(...children);
+  },
+  poll(d) {
+    const total = d.options.reduce((s, o) => s + o.votes, 0) || 1;
+    const h = document.createElement("h2");
+    h.textContent = d.question;
+    box.replaceChildren(h, ...d.options.flatMap((o, i) => bar(`${i + 1}. ${o.text}: ${Math.round(100 * o.votes / total)} % (${number(o.votes)})`, o.votes / total)));
+  },
+  subtitles: d => box.replaceChildren(...(d.speech?.text ? [el("box", d.speech.text)] : [])),
+  avatar,
+  audio,
+};
+
+const own = document.createElement("style");
+document.head.append(own);
+function stylize(e) {
+  style = e;
+  const s = document.documentElement.style;
+  s.setProperty("--size", e.size + "px");
+  box.className = `${e.side} ${e.height}${e.newest_first ? " newest" : ""}`;
+  s.setProperty("--text", e.text_color);
+  s.setProperty("--nick", e.nick_color);
+  s.setProperty("--accent", e.accent_color);
+  s.setProperty("--background", e.background);
+  s.setProperty("--filler", e.background ? 6 : 0);
+  document.body.style.fontFamily = e.font ? `"${e.font}", "Segoe UI", Ubuntu, sans-serif` : "";
+  own.textContent = e.css;
+}
+
+// What goes along with the voice needs to know before the rest.
+const IN_VOICE = ["avatar", "audio", "subtitles"].includes(module);
+let before = {}, said = "", now;
+async function receive(d) {
+  said = "";
+  if (d.language !== language) {
+    texts = await (await fetch("/language.json?l=" + d.language)).json();
+    language = d.language;
+  }
+  const look = JSON.stringify([d.style, d.language]);
+  // `t` advances by itself: it does not count as a change.
+  const data = JSON.stringify(d.data, (k, v) => k === "t" ? undefined : v);
+  if (look !== before.look) {
+    stylize(d.style);
+  }
+  box.dataset.empty = t("empty");
+  if (look !== before.look && !["audio", "avatar"].includes(module) || data !== before.data) paint[module](d.data);
+  if (!before.data && options.has("listen")) askForTap();
+  before = { look, data };
+}
+if (paint[module]) now = follow(v => withKey(`/state?m=${module}&v=${IN_VOICE ? v : ""}&said=${said}`), receive, IN_VOICE ? {} : { min: 700 });
+</script>

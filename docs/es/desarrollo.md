@@ -1,0 +1,123 @@
+# Contribuir
+
+[English](../../CONTRIBUTING.md)
+
+Las ideas, los avisos de errores y los cambios son bienvenidos. Una regla va antes que las demás: **la app tiene que seguir
+siendo diminuta**. Una función entra si no sube la RAM ni la CPU de quien no la usa.
+
+## Cómo entra un cambio
+
+Cualquiera puede proponer un cambio. **Nada entra hasta que lo revisa quien lleva el proyecto,
+[@AdairRempty](https://github.com/AdairRempty)**, por pequeño que sea.
+
+1. Si es grande o cambia cómo funciona algo, abre antes un [aviso](https://github.com/AdairRempty/cenzontle-live/issues), para
+   que nadie trabaje en balde. Para arreglar algo pequeño, pasa directo al siguiente paso.
+2. Haz tu propia copia con **Fork**, y en ella una rama con un solo cambio.
+3. Pruébalo como se explica [abajo](#pruebas) y abre un **pull request**. El formulario pide lo necesario.
+4. GitHub lo prueba en Windows, Linux y Android. La primera vez que contribuyes, quien lleva el proyecto tiene que permitir
+   que empiece.
+5. Quien lleva el proyecto lo revisa. Puede pedir cambios, o decir que no si no encaja: no es nada personal.
+6. Con la aprobación y las pruebas en verde, quien lleva el proyecto lo fusiona, como un solo commit con tu nombre. Sale en
+   la siguiente versión.
+
+Puedes escribir en español o en inglés. Puedes usar una IA, pero respondes por lo que mandas: entiéndelo y pruébalo. Trata
+bien a los demás.
+
+**Un problema de seguridad** no se cuenta en público: mira [SEGURIDAD.md](SEGURIDAD.md).
+
+## Compilar
+
+Con [Rust](https://rustup.rs): `cargo build --release`. En Linux hacen falta además `libssl-dev` y `pkg-config`. La app de
+Android se compila con `android/build.sh`, que dice qué le falta.
+
+## Probar sin un directo
+
+```
+python3 tests/fake_tiktok.py
+TTS_TEST_SERVER=127.0.0.1:9000 cenzontle-live prueba
+```
+
+La primera línea se queda abierta: usa otra terminal para la segunda. El directo de `apagado` nunca empieza, y el de `short`
+termina a los pocos segundos. Con `python3 tests/fake_tiktok.py 9000 2 demo robot`, TikTok pide antes su comprobación. Para
+Spotify, `python3 tests/fake_spotify.py` y `TTS_TEST_SPOTIFY=127.0.0.1:9001`.
+
+En PowerShell: `$env:TTS_TEST_SERVER="127.0.0.1:9000"` antes de abrir la app.
+
+## Pruebas
+
+| Prueba | Qué comprueba |
+|---|---|
+| `cargo test` | La lógica: regalos, frases, colas, protocolo, reglas, dinámicas, idiomas |
+| `python3 tests/smoke.py <programa>` | La app entera contra el directo de mentira, su RAM, y que exista la API documentada |
+| `python3 tests/security.py <programa>` | Contraseñas, inyecciones, páginas ajenas, direcciones internas |
+| `python3 tests/songs.py <programa>` | Las canciones, contra un TikTok y un Spotify de mentira |
+| `python3 tests/obs.py <programa>` | El control de OBS, contra `fake_obs.py` |
+| `python3 tests/visit.py [programa]` | TikTok quiere comprobar que hay una persona: su ventana se abre, da la cookie y no deja nada. En Linux necesita Chrome |
+| `python3 tests/load.py <programa>` | Un directo enorme: 300,000 eventos en 30 segundos de 200,000 personas, con límites de RAM y CPU. Solo en Linux |
+| `node tests/pages.js [programa]` | Todas las páginas en un navegador, en los dos idiomas. Necesita Playwright |
+| `bash tests/container.sh` | La imagen del contenedor, sola y con HTTPS |
+| `python3 android/test.py [apk]` | La app de Android en un emulador |
+| `node tests/screenshots.js` | Hace otra vez las imágenes del README |
+
+`python3 tools/icon.py` dibuja otra vez el icono para cada sistema.
+
+Todas menos la de carga y la de las imágenes corren solas en GitHub con cada cambio, en Windows, Linux x64 y Linux ARM, junto
+con el formato, `clippy`, la documentación del código y la lista de licencias. OBS, las páginas y el contenedor se prueban
+solo en Linux.
+
+Antes de mandar un cambio:
+
+```
+cargo fmt && cargo clippy --all-targets -- -D warnings && cargo test
+```
+
+Si cambian las dependencias, `python3 tools/licenses.py` hace otra vez `THIRD-PARTY-LICENSES.txt`.
+
+## Estilo
+
+- El código, los comentarios y los commits, en inglés. Los comentarios dicen **por qué**, o lo que no se ve en el código.
+- Cada módulo empieza con un `//!` que dice para qué sirve; lo público que no es obvio lleva un `///`.
+  `cargo doc --document-private-items --open` lo muestra todo junto.
+- Sin motor asíncrono, sin framework en las páginas, sin dependencias para lo que cabe en unas líneas.
+- Todo lo que crece con el público tiene un límite con nombre (`MAX_…`).
+- Lo que la gente escribe en el chat es hostil hasta que se demuestre lo contrario: en las páginas entra con `textContent`.
+- Poco texto en pantalla. Las explicaciones van en la ayuda, en todos los idiomas.
+
+## Agregar cosas
+
+- **Un idioma sin compilar nada:** pon su archivo JSON, como `fr.json`, en la carpeta `languages` dentro de la
+  [carpeta de ajustes](ARQUITECTURA.md#7-despliegue). Va antes que el que trae la app. Es la forma más fácil de probarlo.
+- **Un idioma:** copia `src/web/languages/pt.json` con su código como nombre, tradúcelo y agrégalo a `BUILT_IN`, en
+  `src/languages.rs`. Las pruebas dicen qué falta. Sin el grupo `texts`, solo lo habla el directo y los menús quedan en inglés.
+- **Nombres de regalos:** `src/gifts_es.tsv` en español: nombre original, uno con su artículo, y varios. Para otro idioma,
+  agrega su tabla en `table`, en `src/gifts.rs`.
+- **Una versión ligera de una voz:** `tools/quantize.py` la hace y escribe la línea para `src/voices.tsv`.
+- **Qué permite la licencia de una voz:** `src/licenses.tsv`, con la fuente.
+- **Un overlay:** sus datos en `State::public`, su dibujo en `paint`, en `src/web/overlay.html`, y su nombre en `OVERLAYS`, en
+  `src/web/panel.html`.
+
+Los textos de la app se escriben en inglés y se traducen en `src/web/languages/es.json`: si falta alguno, las pruebas lo dicen.
+
+## Publicar una versión
+
+Para quien mantiene el proyecto:
+
+1. Escribe qué cambió en `CHANGELOG.md` y en `docs/es/CAMBIOS.md`, cambia `version` en `Cargo.toml` y ejecuta
+   `cargo check`, que actualiza `Cargo.lock`.
+2. Ensaya: Actions > Release > Run workflow. Compila y prueba todo igual, sin publicar.
+3. Sube el cambio y una etiqueta con la misma versión y una `v` delante, como `v0.3.0`. Aparece en Releases al terminar, con
+   los programas, la app de Android, la imagen del contenedor y `SHA256SUMS.txt`. Se publica exactamente lo que se probó. Una
+   versión con guion, como `0.3.0-beta`, queda marcada como de prueba y no sustituye a la última.
+
+Para Microsoft Store, cada ejecución en GitHub deja un paquete `microsoft-store` sin firmar, hecho por `windows/package.ps1` y
+ya probado ahí: súbelo en Partner Center y la tienda lo firma. Acepta versiones desde la 1.0. Quién lo publica va en las
+variables del repositorio `STORE_NAME`, `STORE_PUBLISHER` y `STORE_PUBLISHER_NAME`, tal como las da Partner Center; sin ellas,
+el paquete es solo para probar.
+
+La app de Android se firma con una clave guardada en dos secretos del repositorio, `ANDROID_KEY_BASE64` (un archivo PKCS12 cuya
+clave se llama `app`) y `ANDROID_KEY_PASSWORD`. Si se pierde, nadie que tenga la app podrá actualizarla. Cada copia del
+proyecto (fork) necesita una propia.
+
+Cómo funciona por dentro está en [ARQUITECTURA.md](ARQUITECTURA.md).
+
+Al mandar un cambio aceptas que se publique con la [licencia](../../LICENSE) del proyecto.

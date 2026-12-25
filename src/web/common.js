@@ -1,0 +1,123 @@
+// What the panel, the phone view and the overlays share.
+const options = new URLSearchParams(location.search);
+/** The overlay links carry the key in `k`, and use it to request everything else. */
+const withKey = url => options.has("k") ? url + (url.includes("?") ? "&" : "?") + "k=" + encodeURIComponent(options.get("k")) : url;
+
+/**
+ *  * Requests `path(version)` again and again and passes each response to `onArrive`. The app answers when
+ *  there is something new, or after 20 s: that way news arrives instantly without asking in vain. `min`: ms
+ *  between responses, so as not to paint hundreds of times per second.
+ */
+function follow(path, onArrive, { min = 0, onFail, pauseHidden } = {}) {
+  let version = "", cut, interrupted = false, finishedOne = false;
+  async function callback() {
+    cut = new AbortController();
+    interrupted = false;
+    // Without a time limit, a single hung request would freeze the page forever.
+    const deadline = setTimeout(() => cut.abort(), 30000);
+    const start = performance.now();
+    let wait = Math.max(min, 150);
+    try {
+      const r = await fetch(path(version), { signal: cut.signal });
+      if (r.status === 401 && location.pathname !== "/overlay") location.reload(); // the session was closed: ask for the password
+      if (!r.ok) throw new Error(await r.text());
+      const d = await r.json();
+      // Browsers slow down the timers of a tab in the background: after a long answer there is no need for one.
+      if (d.v !== version || performance.now() - start > 1000) wait = min;
+      version = d.v;
+      await onArrive(d);
+    } catch (e) {
+      if (interrupted) wait = 0;
+      else {
+        version = ""; // the app is closed or there is no network: it keeps trying
+        wait = 1000;
+        onFail?.(e);
+      }
+    }
+    clearTimeout(deadline);
+    if (finishedOne) return;
+    if (pauseHidden && document.hidden) await new Promise(r => document.addEventListener("visibilitychange", r, { once: true }));
+    if (wait) setTimeout(callback, wait);
+    else callback();
+  }
+  callback();
+  return {
+    /** Ask again now, without waiting for the app to answer. */
+    hurry() { interrupted = true; cut.abort(); },
+    stop() { finishedOne = interrupted = true; cut.abort(); },
+  };
+}
+
+// ---- Voice ----
+let playing = null, readingNow = 0, playedOne;
+/** What the app sends in the "audio" module: a sound already made, or a text to read here. */
+function play(d, language, { onEnd, onBlock } = {}) {
+  // The volume or something else changed halfway through a message: it does not start again.
+  if (d.speech && d.speech.n === playedOne) return;
+  playedOne = d.speech?.n;
+  // With two devices listening, the first one to end must not cut the last word of the other.
+  if (d.speech || !(playing?.duration - playing?.currentTime < 1)) playing?.pause();
+  playing = null;
+  if (readingNow && readingNow !== d.speech?.n) speechSynthesis.cancel();
+  readingNow = 0;
+  if (!d.speech) return;
+  const { n, read } = d.speech;
+  if (!read) {
+    if (!d.play) return;
+    playing = new Audio(withKey("/audio/" + n + ".wav"));
+    playing.onended = playing.onerror = () => onEnd(n);
+    playing.play().catch(e => e.name === "NotAllowedError" && onBlock());
+    return;
+  }
+  readingNow = n;
+  const end = () => {
+    if (readingNow !== n) return;
+    readingNow = 0;
+    onEnd(n);
+  };
+  readHere(read.text, language, { rate: read.speed, pitch: read.pitch, volume: d.volume / 100, onend: end, onerror(e) { if (e.error === "not-allowed") onBlock(); end(); } });
+}
+/** With this device's voice: the phone's accessibility one or the browser's. */
+function readHere(text, language, extra = {}) {
+  if (!window.speechSynthesis) return extra.onend?.();
+  const u = new SpeechSynthesisUtterance(text), voices = usefulVoices(language), voice = voices.find(v => v.voiceURI === localStorage.voice) ?? voices[0];
+  if (voice) u.voice = voice;
+  speechSynthesis.speak(Object.assign(u, { lang: voice?.lang ?? language }, extra));
+}
+/** First the ones that don't need internet. */
+const usefulVoices = language => !window.speechSynthesis ? []
+  : speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith(language)).sort((a, b) => b.localService - a.localService);
+
+// ---- Icons: 24×24 strokes that take the colour of the text. ----
+const ICONS = {
+  pause: "M8 5v14M16 5v14", "try-it": "M7 4l13 8-13 8z", skip: "M5 4l10 8-10 8zM19 5v14", silence: "M11 5L6 9H3v6h3l5 4zM16 9l6 6M22 9l-6 6",
+  listen: "M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13", clear: "M4 6h16M4 12h8M4 18h6M15 14l6 6M21 14l-6 6",
+  erase: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5", restore: "M4 4v6h6M4.6 10a8 8 0 1 1-.4 5", copyText: "M9 9h11v11H9zM5 15H4V4h11v1", view: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+  block: "M5.6 5.6l12.8 12.8M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18", upload: "M12 16V4M7 9l5-5 5 5M5 20h14", ready: "M5 12.5l4.5 4.5L19 7", winner: "M8 4h8v6a4 4 0 0 1-8 0zM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 14v5M8 20h8", connect: "M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4", download: "M12 4v11M7 11l5 5 5-5M5 20h14", add: "M12 5v14M5 12h14", more: "M5 12h.01M12 12h.01M19 12h.01", remove: "M6 6l12 12M18 6L6 18",
+  adjust: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4",
+  help: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.1.9-1.1 1.7M12 16.5v.2",
+  now: "M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14", read: "M4 5h16v11H9l-5 4z", voice: "M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4",
+  phrases: "M4 20l1-4L16 5l3 3L8 19zM14 7l3 3", gifts: "M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7S10 3 8 3.5 7 7 12 7zM12 7s2-4 4-3.5S17 7 12 7z", alerts: "M6 16v-6a6 6 0 0 1 12 0v6l2 2H4zM10 21h4", activities: "M12 7a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 10v4l2 2M10 3h4M12 3v3",
+  obs: "M3 6h13v12H3zM16 10l5-3v10l-5-3", clip: "M5 4v16M19 4v16M5 8h14M5 16h14M9 8v8M15 8v8", record: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z", stop: "M6 6h12v12H6z",
+  less: "M5 12h14", quit: "M12 3v9M6.6 6.6a7.6 7.6 0 1 0 10.8 0", wheel: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4",
+  songs: "M9 18V6l11-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM20 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z",
+  // Its logo, which its rules require next to all of its data. Registered trademark of Spotify AB. It is
+  // filled, not stroked.
+  spotify: "M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z",
+  overlays: "M12 3l9 5-9 5-9-5zM3 13l9 5 9-5", vtuber: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8.5 14a4 4 0 0 0 7 0M9 9.5v.5M15 9.5v.5", "history-page": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
+};
+function icon(name) {
+  const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"), stroke = document.createElementNS(NS, "path");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  stroke.setAttribute("d", ICONS[name]);
+  svg.append(stroke);
+  return svg;
+}
+
+/** TikTok's own page, when it wants to check that a person is there. The Android app catches that address and shows it itself. */
+async function visitTikTok() {
+  if (environment.android) return void (location.href = "/visit-tiktok");
+  await send("/visit-tiktok");
+  if (!["127.0.0.1", "localhost"].includes(location.hostname)) notify(t("It opened on the computer that runs the app."));
+}

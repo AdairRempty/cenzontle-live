@@ -1,0 +1,14 @@
+# Added to the real compose.yml to test it without a domain or a live. See container.sh.
+services:
+  app:
+    image: tts:test
+    pull_policy: never
+    environment:
+      TTS_TEST_SERVER: 127.0.0.1:9000
+  tiktok:
+    image: python:3-alpine
+    network_mode: service:app
+    volumes: ["./tests:/tests:ro"]
+    command: python /tests/fake_tiktok.py
+  caddy:
+    ports: !override ["127.0.0.1:8813:443"]

@@ -1,0 +1,95 @@
+// The images in the README, taken from the real app with the simulated live:
+//   cargo build --release && node tests/screenshots.js
+// In English they go to docs/ and in Spanish to docs/es/. Each language is a run of its own: `screenshots.js es`.
+const { spawn } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
+const { chromium } = require('playwright');
+if (!['en', 'es'].includes(process.argv[2])) {
+  const runs = ['en', 'es'].map(l => spawn(process.execPath, [__filename, l, ...process.argv.slice(2)], { stdio: 'inherit' }));
+  Promise.all(runs.map(r => new Promise(done => r.on('exit', done)))).then(codes => process.exit(Math.max(...codes)));
+  return;
+}
+const LANGUAGE = process.argv[2], EN = LANGUAGE === 'en', say = (en, es) => EN ? en : es;
+const ROOT = path.join(__dirname, '..'), DOCS = path.join(ROOT, 'docs', EN ? '' : 'es'), PORT = EN ? 8790 : 8789, SIMULATED = EN ? 9190 : 9189, U = `http://127.0.0.1:${PORT}`;
+const sleepFor = ms => new Promise(r => setTimeout(r, ms));
+const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'screenshots-'));
+const children = [
+  spawn('python3', [path.join(ROOT, 'tests/fake_tiktok.py'), SIMULATED, 5, 'demo', LANGUAGE], { stdio: 'ignore' }),
+  spawn(process.argv[3] ?? path.join(ROOT, 'target/release/cenzontle-live'), ['--port', PORT], { stdio: 'ignore', env: { ...process.env, XDG_CONFIG_HOME: folder, TTS_TEST_SERVER: '127.0.0.1:' + SIMULATED } }),
+];
+const closeIt = () => children.forEach(h => h.kill());
+
+/** Phone frame around a screenshot or a document. */
+const phone = (inside, wide, high) => `<div style="width:${wide}px;height:${high}px;border:9px solid #05060a;outline:2px solid #4a4e5c;border-radius:38px;overflow:hidden;box-shadow:0 24px 70px #000b;position:relative;flex:none;background:#16171b">${inside}</div>`;
+const image = (png, style) => `<img src="data:image/png;base64,${png.toString('base64')}" style="display:block;${style}">`;
+const BACKGROUND = 'margin:0;height:100vh;font:16px Inter,Ubuntu,sans-serif;color:#fff;background:radial-gradient(90% 120% at 15% 0,#4a2440,transparent 60%),radial-gradient(80% 120% at 95% 100%,#163f49,transparent 60%),#121318';
+
+(async () => {
+  const b = await chromium.launch(), convert = await b.newPage();
+  await sleepFor(1200);
+  const send = (path, data) => fetch(U + path, { method: 'POST', headers: { 'X-Panel': '1' }, body: JSON.stringify(data ?? {}) }).then(async r => { if (!r.ok) throw new Error(path + ': ' + await r.text()); return r.json(); });
+  const { config } = await fetch(U + '/config').then(r => r.json());
+  Object.assign(config, { username: say('your_username', 'tu_usuario'), language: LANGUAGE, points: { ...config.points, enabled: true }, wheel: say(['Sing a song', 'Dance', '10 push-ups', 'Tell a joke', 'Truth or dare', 'Spin again'], ['Cantar', 'Bailar', '10 lagartijas', 'Contar un chiste', 'Verdad o reto', 'Gira otra vez']), voice: 'device', diamond_goal: 5000, like_goal: 3000, follower_goal: 50, max_nick_length: 20 });
+  config.rules = [{ when: 'gift', filter: 'Galaxy', min: 0, sound: '', image: '', phrase: '', seconds: 5, vts: '', webhook: '', wait: 0 }];
+  await send('/config', config);
+  await send('/connect');
+  await sleepFor(500);
+  await send('/timer');
+  await send('/poll', { question: say('What do we play today?', '¿Qué jugamos hoy?'), options: ['Minecraft', 'Mario Kart'] });
+  await send('/duel', { teams: [{ name: say('Red', 'Rojo'), gift: 'Rose' }, { name: say('Blue', 'Azul'), gift: 'Finger Heart' }], minutes: 5 });
+  await send('/auction', { item: say('A drawing', 'Un dibujo'), minutes: 5 });
+  await sleepFor(9000);
+
+  /** Saves as WebP, which weighs a tenth. */
+  async function save(name, png) {
+    const data = await convert.evaluate(async url => {
+      const i = new Image(); i.src = url; await i.decode();
+      const c = Object.assign(document.createElement('canvas'), { width: i.width, height: i.height });
+      c.getContext('2d').drawImage(i, 0, 0);
+      return c.toDataURL('image/webp', .88);
+    }, 'data:image/png;base64,' + png.toString('base64'));
+    fs.writeFileSync(path.join(DOCS, name), Buffer.from(data.split(',')[1], 'base64'));
+    console.log(name, Math.round(fs.statSync(path.join(DOCS, name)).size / 1024), 'KB');
+  }
+  async function capture(path, wide, high, before) {
+    const c = await b.newContext({ viewport: { width: wide, height: high }, deviceScaleFactor: 2, locale: say('en-US', 'es-MX'), hasTouch: wide < 500 }), p = await c.newPage();
+    await p.goto(U + path);
+    await sleepFor(1200);
+    await before?.(p);
+    await sleepFor(400);
+    const png = await p.screenshot();
+    await c.close();
+    return png;
+  }
+  async function compose(name, wide, high, html) {
+    const c = await b.newContext({ viewport: { width: wide, height: high }, deviceScaleFactor: 2 }), p = await c.newPage();
+    await p.goto(U + '/overlay?m=audio'); // from the same origin, the browser allows embedding the overlays
+    await p.setContent(`<!doctype html><body style="${BACKGROUND}">${html}`);
+    await sleepFor(4500);
+    await save(name, await p.screenshot());
+    await c.close();
+  }
+
+  const live = await capture('/mobile', 390, 800), desktop = await capture('/#voice', 1280, 760);
+  await compose('cover.webp', 1280, 720, `<div style="position:absolute;left:50px;top:60px;border-radius:12px;overflow:hidden;outline:1px solid #4a4e5c;box-shadow:0 24px 70px #000a">${image(desktop, 'width:1010px')}</div>
+    <div style="position:absolute;right:46px;top:88px">${phone(image(live, 'width:100%'), 270, 552)}</div>`);
+
+  const gifts = await capture('/#gifts', 1280, 760, p => p.fill('#gift-search', say('rose', 'rosa')));
+  await save('gifts.webp', gifts);
+
+  const screens = [live, await capture('/mobile#voice', 390, 800), await capture('/mobile#activities', 390, 800), await capture('/mobile#more', 390, 800)];
+  await compose('phone.webp', 1280, 640, `<div style="display:flex;justify-content:center;gap:34px;padding-top:38px">${screens.map(x => phone(image(x, 'width:100%'), 268, 548)).join('')}</div>`);
+
+  // The real overlays, placed over a drawn live.
+  const layer = (m, style) => `<iframe src="${U}/overlay?m=${m}" style="position:absolute;border:0;${style}"></iframe>`;
+  const person = `<svg viewBox="0 0 330 640" style="position:absolute;inset:0;width:100%;height:100%"><defs><linearGradient id="a" x2="0" y2="1"><stop stop-color="#3b2a6b"/><stop offset="1" stop-color="#b2456e"/></linearGradient></defs><rect width="330" height="640" fill="url(#a)"/><circle cx="60" cy="110" r="70" fill="#ffffff12"/><circle cx="290" cy="220" r="95" fill="#ffffff10"/><path d="M45 640c0-150 40-215 120-215s120 65 120 215z" fill="#241a3d"/><circle cx="165" cy="330" r="66" fill="#f0b795"/><path d="M95 335c-8-75 25-105 70-105s80 30 70 105c-12-45-35-58-70-58s-58 13-70 58z" fill="#2b1b33"/><path d="M98 322a67 67 0 0 1 134 0" fill="none" stroke="#e8e8f0" stroke-width="9"/><rect x="88" y="315" width="20" height="38" rx="9" fill="#e8e8f0"/><rect x="222" y="315" width="20" height="38" rx="9" fill="#e8e8f0"/></svg>`;
+  await compose('overlays.webp', 1280, 720, `<div style="display:flex;gap:44px;align-items:center;padding:36px 60px">
+    ${phone(person + layer('goals', 'left:0;top:14px;width:100%;height:230px;zoom:.62') + layer('alerts', 'left:0;top:150px;width:100%;height:200px;zoom:.8') + layer('feed', 'left:0;bottom:0;width:100%;height:330px;zoom:.72'), 330, 640)}
+    <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:18px">${[['gifters', say('Top gifters', 'Top de donadores')], ['poll', say('Poll', 'Encuesta')], ['timer', say('Timer', 'Temporizador')], ['avatar', 'Avatar']].map(([m, n]) => `<div style="position:relative;height:290px;border:1px solid #ffffff22;border-radius:16px;background:#0007;overflow:hidden"><div style="padding:14px 18px;font-weight:600;color:#cfd2dc">${n}</div>${layer(m, 'left:8px;right:0;top:48px;width:calc(100% - 8px);height:235px')}</div>`).join('')}</div></div>`);
+
+  await send('/wheel');
+  await sleepFor(1500);
+  const card = (m, name, style) => `<div style="position:relative;border:1px solid #ffffff22;border-radius:16px;background:#0007;overflow:hidden;${style}"><div style="padding:14px 18px;font-weight:600;color:#cfd2dc">${name}</div>${layer(m, 'left:8px;right:0;top:46px;width:calc(100% - 16px);height:calc(100% - 52px)')}</div>`;
+  await compose('games.webp', 1280, 640, `<div style="display:grid;grid-template-columns:470px 1fr 1fr;grid-template-rows:1fr 1fr;gap:18px;padding:36px 60px;height:568px">
+    ${card('wheel', say('Wheel', 'Ruleta'), 'grid-row:1/3')}${card('duel', say('Duel', 'Duelo'), 'grid-column:2/4')}${card('auction', say('Auction', 'Subasta'), '')}${card('points', say('Points', 'Puntos'), '')}</div>`);
+  await b.close();
+})().then(closeIt, e => { closeIt(); console.error(e); process.exit(1); });

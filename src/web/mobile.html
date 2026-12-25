@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Cenzontle Live</title>
+<link rel="icon" href="/icon.svg">
+<link rel="manifest" href="/manifest.json" crossorigin="use-credentials">
+<meta name="theme-color" content="#16171b">
+<style>
+  :root { color-scheme: dark; --line: #31343d; --border: #747988; --soft: #abafbc; --accent: #ff6b92; --ok: #6fdc9c; --highlight: #cbb5ff; --bad: #ff9db0; --background: #16171b; --box: #202228; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  /* The page never scrolls: only the content does. The controls always stay under the thumb. */
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; height: 100dvh; background: var(--background); color: #eceef2; font: 16px/1.45 system-ui, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  h2 { font-size: 17px; }
+  #title { max-width: 100%; min-height: 40px; margin: -8px 0 -6px; padding: 8px 0 6px; border: 0; background: none; font-weight: inherit; }
+  #title span { overflow: hidden; text-overflow: ellipsis; }
+  #title svg { width: 15px; height: 15px; color: var(--soft); }
+  button, input, select { font: inherit; color: inherit; background: var(--box); border: 1px solid var(--border); border-radius: 10px; min-height: 48px; padding: 8px 14px; touch-action: manipulation; }
+  input:not([type=checkbox], [type=range]), select { width: 100%; }
+  ::placeholder { color: var(--soft); opacity: 1; }
+  button { display: inline-flex; gap: 8px; align-items: center; justify-content: center; cursor: pointer; user-select: none; }
+  button:disabled { opacity: .5; cursor: default; }
+  button:active:enabled { transform: scale(.96); background: #2d3039; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #1a0a10; font-weight: 600; }
+  button[aria-pressed=true] { background: var(--highlight); border-color: var(--highlight); color: #1d1333; font-weight: 600; }
+  svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  a { color: #8fd8ff; }
+  :focus-visible { outline: 3px solid #8fd8ff; outline-offset: 1px; }
+  .note { color: var(--soft); font-size: 14px; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > .grows { flex: 1; min-width: 0; }
+
+  header { display: flex; gap: 10px; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+  header > div { flex: 1; min-width: 0; }
+  #state { font-size: 13.5px; color: var(--soft); display: block; }
+  #state::before { content: "●"; margin-right: 5px; }
+  #state[data-phase=off]::before { content: "○"; }
+  #state[data-phase=now] { color: var(--ok); }
+  #state[data-phase=wait] { color: var(--highlight); }
+  #state[data-phase=down] { color: var(--bad); }
+  #connection { min-height: 44px; }
+
+  main { overflow-y: auto; overscroll-behavior: contain; }
+  section { padding: 14px; display: grid; gap: 14px; align-content: start; }
+  .box { border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 12px; }
+  .box label:not(.switchBox) { display: grid; gap: 5px; }
+
+  #live { height: 100%; padding: 0; gap: 0; grid-template-rows: auto auto minmax(0, 1fr); position: relative; }
+  #stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; padding: 8px 4px; text-align: center; border-bottom: 1px solid var(--line); }
+  #stats div { display: flex; flex-direction: column-reverse; min-width: 0; }
+  #stats dt { font-size: 11.5px; color: var(--soft); }
+  #stats dd { margin: 0; font-weight: 650; font-size: 17px; font-variant-numeric: tabular-nums; }
+  #live-alerts { padding: 10px 14px 0; display: grid; gap: 10px; }
+  #live-alerts:not(:has(> :not([hidden]))) { padding: 0; }
+  #feed { overflow-y: auto; overscroll-behavior: contain; padding: 10px 14px; overflow-wrap: anywhere; font-size: 17px; }
+  #feed:empty::before { content: attr(data-empty); color: var(--soft); }
+  #feed > div { padding: 3px 0; animation: login .18s ease-out; content-visibility: auto; contain-intrinsic-height: auto 30px; }
+  #feed b { color: #7fe9e4; font-weight: 600; }
+  #feed .system { color: var(--soft); font-size: 14px; }
+  #feed .failure { color: var(--bad); }
+  #feed .gift, #feed .goal { color: var(--highlight); font-weight: 600; }
+  #feed .follow, #feed .subscription { color: #ffb0c6; }
+  #at-end { position: absolute; bottom: 10px; left: 50%; translate: -50%; min-height: 40px; border-radius: 20px; background: #eceef2; color: #16171b; border: 0; font-weight: 600; box-shadow: 0 4px 16px #0008; }
+  @keyframes login { from { opacity: 0; transform: translateY(6px); } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+  #audience:has([name="audience.everyone"]:checked) .switchBox:not(:first-child, :last-child), #audience:not(:has([name="audience.club"]:checked)) #club-level { display: none; }
+  #club-level select { flex: none; width: 5.5em; }
+  #audience .switchBox:last-child { padding-block: 10px; }
+  .switchBox { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+  .switchBox span, .switchBox h2 { flex: 1; }
+  .switchBox + .switchBox { border-top: 1px solid var(--line); }
+  /* It depends on the one above: it hangs from it and only shows with it on. */
+  .switchBox + .switchBox.child { border-top: 0; margin-left: 8px; padding-left: 22px; position: relative; }
+  .child::before { content: ""; position: absolute; left: 0; top: -12px; width: 14px; height: 36px; border: solid var(--soft); border-width: 0 0 1px 1px; border-bottom-left-radius: 6px; }
+  .switchBox:has([name=read_joins]:not(:checked)) + .child { display: none; }
+  .list-inner { gap: 0; padding-block: 4px; }
+  .switchBox input { appearance: none; flex: none; width: 50px; height: 30px; min-height: 0; padding: 0; margin: 0; border-radius: 15px; background: #3b3e48; position: relative; transition: background .12s; }
+  .switchBox input::after { content: ""; position: absolute; inset: 3px auto auto 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: translate .12s; }
+  .switchBox input:checked { background: var(--accent); border-color: var(--accent); }
+  .switchBox input:checked::after { translate: 20px; background: #1a0a10; }
+  input[type=range] { width: 100%; padding: 0; margin: 0; accent-color: var(--accent); border: 0; background: none; min-height: 40px; }
+  output { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .large { font-size: 44px; font-weight: 650; text-align: center; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .three-columns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .three-columns button { padding: 8px 4px; white-space: nowrap; }
+  .two-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #raffle-state:empty, #raffle-winner:empty { display: none; }
+  #raffle-winner { font-size: 26px; font-weight: 650; text-align: center; color: var(--highlight); overflow-wrap: anywhere; }
+  .bar { height: 8px; border-radius: 4px; background: #3b3e48; margin-top: 4px; }
+  .bar div { height: 100%; border-radius: 4px; background: var(--accent); transition: width .2s; }
+  .links { gap: 0; padding: 0; }
+  .links a { display: flex; gap: 12px; align-items: center; min-height: 52px; padding: 8px 14px; color: inherit; text-decoration: none; }
+  .links a + a { border-top: 1px solid var(--line); }
+  .links a:active, nav a:active { background: var(--box); }
+  .links a svg { color: var(--accent); }
+
+  .scenes { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+  .scenes button { overflow-wrap: anywhere; line-height: 1.2; }
+  .clocks { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .ok { color: var(--ok); } .highlight { color: var(--highlight); } .bad { color: var(--bad); }
+  #obs-control { display: grid; gap: 14px; }
+  #obs-control .row { flex-wrap: wrap; }
+  #obs-control .obs-status > .grows { flex: 1 0 auto; }
+  #obs-control button.grows { flex: 1 0 100%; }
+  .smaller { flex: 1; }
+  nav a[data-phase=now] svg { color: var(--ok); }
+  nav a[data-phase=bad] svg { color: var(--bad); }
+
+  #buttonsBar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 8px 10px; border-top: 1px solid var(--line); }
+  #buttonsBar button { min-height: 54px; padding: 4px; font-size: 15px; }
+  nav { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: #1b1c21; }
+  nav a { display: grid; justify-items: center; gap: 2px; padding: 7px 0 6px; min-height: 54px; font-size: 12.5px; color: var(--soft); text-decoration: none; border-top: 3px solid transparent; }
+  nav a[aria-current] { color: #fff; border-color: var(--accent); font-weight: 600; }
+  nav a[aria-current] svg { color: var(--accent); }
+  nav a b { position: absolute; translate: 18px; background: var(--highlight); color: #1d1333; border-radius: 9px; padding: 0 6px; }
+  #notice { position: fixed; inset: auto 12px calc(132px + env(safe-area-inset-bottom)); z-index: 2; display: flex; gap: 10px; align-items: center; background: #343741; border: 1px solid var(--border); border-radius: 12px; padding: 10px 6px 10px 14px; box-shadow: 0 6px 24px #000a; }
+  #notice span { flex: 1; }
+  #notice button { border: 0; background: none; }
+  /* The panel's settings, on top of this view. */
+  #sheet { position: fixed; inset: env(safe-area-inset-top) 0 0; z-index: 3; width: 100%; height: calc(100% - env(safe-area-inset-top)); border: 0; background: var(--background); }
+  @media (forced-colors: active) {
+    .switchBox input { appearance: auto; width: 26px; height: 26px; }
+    .switchBox input::after { content: none; }
+    button[aria-pressed=true] { outline: 3px solid Highlight; outline-offset: -4px; }
+    .bar { border: 1px solid; }
+    .bar div { background: Highlight; forced-color-adjust: none; }
+  }
+  /* A phone with the page zoomed to 200%. */
+  @media (max-width: 340px) { #stats dt { font-size: 10.5px; } #buttonsBar { gap: 5px; padding-inline: 6px; } #buttonsBar button { gap: 5px; font-size: 14px; } nav a { font-size: 11.5px; } }
+  @media (max-width: 300px) {
+    header { padding-inline: 8px; }
+    #connection { font-size: 12px; padding: 8px; }
+    #stats dd { font-size: 12px; } #stats dt { font-size: 0; }
+    #buttonsBar span { font-size: 0; }
+    nav a { font-size: 10px; }
+    .two-columns, .three-columns { grid-template-columns: minmax(0, 1fr); }
+    .large { font-size: 30px; }
+  }
+  /* On its side there is little height: the controls move to one side. */
+  @media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
+    body { grid-template: "head head" auto "page controls" minmax(0, 1fr) "page nav" auto / minmax(0, 1fr) 250px; }
+    header { grid-area: head; padding-block: 4px; } main { grid-area: page; } nav { grid-area: nav; }
+    #buttonsBar { grid-area: controls; grid-template-columns: 1fr; align-content: center; border-top: 0; border-left: 1px solid var(--line); }
+    #notice { inset: auto 262px 12px 12px; }
+  }
+  /* Panel inside OBS: narrow and sometimes very short. */
+  @media (max-height: 430px) and (max-width: 559px) {
+    header { padding-block: 3px; } #connection { min-height: 36px; padding-block: 2px; }
+    #stats dt { display: none; } nav a { font-size: 0; align-content: center; } #stats { padding-block: 3px; }
+    #buttonsBar { padding-block: 5px; } #buttonsBar button { min-height: 40px; } nav a { min-height: 40px; }
+    #notice { bottom: 98px; } #obs h2 { display: none; } section { padding-block: 10px; }
+  }
+  /* On a tablet or computer, the width of a phone. */
+  @media (min-width: 721px) and (min-height: 521px) { body { max-width: 640px; margin: auto; border-inline: 1px solid var(--line); } }
+</style>
+<header>
+  <div><h1><button id="title" title="Change username"><img src="/icon.svg" alt="" width="24" height="24"><span>Cenzontle Live</span></button></h1><span id="state" role="status"></span></div>
+  <button id="connection" class="primary">Connect</button>
+</header>
+<main tabindex="-1">
+  <section id="live" aria-label="Live">
+    <dl id="stats"></dl>
+    <div id="live-alerts">
+      <form id="start" class="box" hidden>
+        <label>Your TikTok username <input name="username" placeholder="without @" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" required></label>
+        <button class="primary">Connect</button>
+      </form>
+      <button id="listen" class="primary" hidden></button>
+      <div id="robot" class="box" role="alert" hidden>
+        <p><b>TikTok wants to check that a person is there.</b></p>
+        <div class="row"><button type="button" id="visit" class="primary" style="white-space: nowrap">Open TikTok</button><span class="note">It closes by itself. You don't need to sign in.</span></div>
+      </div>
+    </div>
+    <div id="feed" tabindex="0" role="log" aria-live="off" aria-label="Chat and events" data-empty="Chat, gifts and events will show up here."></div>
+    <button id="at-end" hidden>See what's new</button>
+  </section>
+
+  <section id="obs" hidden>
+    <h2>OBS</h2>
+    <p id="without-obs" class="note">OBS is not connected.</p>
+    <div id="obs-control" hidden></div>
+  </section>
+
+  <section id="voice" hidden>
+    <h2>Voice</h2>
+    <div class="box list-inner" id="aqui"><label class="switchBox"><span>Voice on this phone</span><input type="checkbox" id="voice-here"></label></div>
+    <div class="box">
+      <label><span>Volume: <output></output></span> <input type="range" name="volume" min="0" max="100"></label>
+      <label><span>Speed: <output></output></span> <input type="range" name="speed" min="0.5" max="2" step="0.05"></label>
+      <label id="choose-voice">This phone's voice <select id="voice-local"></select></label>
+      <label>Stream language <select name="language"></select></label>
+    </div>
+    <form id="say" class="row"><input class="grows" aria-label="Say something" placeholder="Say something" enterkeyhint="send"><button data-icon="listen" aria-label="Say" title="Say"></button></form>
+    <h2>What is read aloud</h2>
+    <div class="box list-inner">
+      <label class="switchBox"><span>Chat</span><input type="checkbox" name="read_chat"></label>
+      <label class="switchBox"><span>Gifts</span><input type="checkbox" name="read_gifts"></label>
+      <label class="switchBox"><span>Followers</span><input type="checkbox" name="read_follows"></label>
+      <label class="switchBox"><span>Subscriptions</span><input type="checkbox" name="read_subscriptions"></label>
+      <label class="switchBox"><span>Likes</span><input type="checkbox" name="read_likes"></label>
+      <label class="switchBox"><span>Shares</span><input type="checkbox" name="read_shares"></label>
+      <label class="switchBox"><span>Joins</span><input type="checkbox" name="read_joins"></label>
+      <label class="switchBox child"><span>Only if they interact</span><input type="checkbox" name="joins_only_if_they_stay"></label>
+    </div>
+    <h2>Who to read</h2>
+    <div class="box list-inner" id="audience">
+      <label class="switchBox"><span>Everyone</span><input type="checkbox" name="audience.everyone"></label>
+      <label class="switchBox"><span>Followers</span><input type="checkbox" name="audience.followers"></label>
+      <label class="switchBox"><span>Subscribers</span><input type="checkbox" name="audience.subscribers"></label>
+      <label class="switchBox"><span>Moderators</span><input type="checkbox" name="audience.moderators"></label>
+      <label class="switchBox"><span>Anyone who has gifted</span><input type="checkbox" name="audience.gifters"></label>
+      <label class="switchBox"><span>Fan club</span><input type="checkbox" name="audience.club"></label>
+      <label class="switchBox" id="club-level"><span>From level</span><select name="audience.club_level"></select></label>
+      <label class="switchBox"><span>Moderators can type !skip, !mute and !block @user</span><input type="checkbox" name="mod_commands"></label>
+    </div>
+    <div class="box links"><a href="/#voice">All voices</a></div>
+  </section>
+
+  <section id="activities" hidden>
+    <h2>Games</h2>
+    <div class="box">
+      <label class="switchBox"><h2 id="songs-title">Songs</h2><input type="checkbox" id="songs-enabled" aria-labelledby="songs-title"></label>
+      <div id="songs-in-use" class="box" style="padding: 0; border: 0" hidden>
+        <p class="note">⚠ Copyrighted music can get your stream muted or cut.</p>
+        <div id="songs"></div>
+      </div>
+    </div>
+    <div class="box">
+      <h2>Timer</h2>
+      <div id="clock" class="large">00:00:00</div>
+      <button data-command="timer" id="clock-button" class="primary"></button>
+      <div id="timer-time"></div>
+      <button data-command="timer-reset" data-confirm="Set the timer back to its starting minutes?">Reset</button>
+    </div>
+    <div class="box">
+      <h2>Giveaway</h2>
+      <p id="raffle-state"></p>
+      <p id="raffle-winner" role="status"></p>
+      <form id="raffle" class="row"><input class="grows" aria-label="Word to enter" placeholder="Word to enter" enterkeyhint="go" required><button data-icon="try-it">Open</button></form>
+      <div class="two-columns" id="raffle-buttons" hidden><button data-command="winner" class="primary" data-icon="winner">Pick a winner</button><button data-command="raffle-remove" data-icon="erase" data-confirm="Remove the giveaway? The list of participants is lost.">Remove</button></div>
+    </div>
+    <div class="box">
+      <h2>Poll</h2>
+      <form id="poll" class="box" style="padding: 0; border: 0">
+        <label>Question <input name="question" enterkeyhint="next"></label>
+        <div id="options" class="two-columns"></div>
+        <div class="two-columns"><button type="button" id="another-option" data-icon="add">Add option</button><button class="primary" data-icon="try-it">Open</button></div>
+      </form>
+      <div id="results" hidden></div>
+      <p id="poll-closed" class="note" role="status"></p>
+      <div class="two-columns" id="poll-buttons" hidden><button data-command="poll-close" data-icon="ready">Close voting</button><button data-command="poll-remove" data-icon="erase" data-confirm="Remove the poll? The votes are lost.">Remove</button></div>
+    </div>
+    <div class="box" id="wheel" hidden><h2>Wheel</h2></div>
+    <div class="box" id="duel"><h2>Duel</h2></div>
+    <div class="box" id="auction"><h2>Auction</h2></div>
+    <div class="box links"><a href="/#songs">Song settings</a><a href="/#activities">Game settings</a></div>
+  </section>
+
+  <section id="more" hidden>
+    <h2>More settings</h2>
+    <div class="box links" id="links"></div>
+    <h2>Test without going live</h2>
+    <div class="three-columns" id="simulate"></div>
+    <div class="box">
+      <label>Language <select id="ui_language"></select></label>
+      <button id="install" data-icon="download" hidden>Install on this phone</button>
+      <p id="resources" class="note"></p>
+    </div>
+  </section>
+</main>
+<div id="buttonsBar" role="region" aria-label="Stream voice">
+  <button data-command="pause" aria-pressed="false" data-icon="pause" title="Messages wait"><span>Pause</span></button>
+  <button data-command="skip" data-icon="skip"><span>Skip</span></button>
+  <button data-command="mute" aria-pressed="false" data-icon="silence" title="Messages are dropped"><span>Mute</span></button>
+</div>
+<nav aria-label="Sections">
+  <a href="#live" data-icon="now">Live</a>
+  <a href="#obs" data-icon="obs" hidden>OBS</a>
+  <a href="#voice" data-icon="voice">Voice</a>
+  <a href="#activities" data-icon="activities">Games<b hidden data-to-approve></b></a>
+  <a href="#more" data-icon="more">More</a>
+</nav>
+<div id="notice" hidden><span role="alert"></span><button id="notice-button" hidden></button><button aria-label="Dismiss" data-icon="remove"></button></div>
+<script src="/language.js"></script>
+<script src="/common.js"></script>
+<script src="/pages.js"></script>
+<script src="/people.js"></script>
+<script src="/songs.js"></script>
+<script src="/games.js"></script>
+<script>
+translate();
+for (const e of document.querySelectorAll("[data-icon]")) e.prepend(icon(e.dataset.icon));
+const main = $("main"), feed = $("#feed");
+$("#title").append(icon("phrases"));
+let config = null, environment = {}, panel = null, last = 0, version;
+/** `down`: the app does not answer. `reloadPage`: what is seen may not be what was saved. */
+let down = false, reloadPage = false;
+
+function notify(text, { button, action } = {}) {
+  $("#notice").hidden = !text;
+  $("#notice span").textContent = text;
+  $("#notice-button").hidden = !button;
+  $("#notice-button").textContent = button ?? "";
+  $("#notice-button").onclick = action;
+}
+$("#notice [data-icon]").onclick = () => notify("");
+$("#visit").onclick = () => attempt(visitTikTok);
+async function attempt(f) {
+  try { await f(); return true; } catch (e) { notify(e.message); return false; }
+}
+function write(e, text) { if (e.textContent !== text) e.textContent = text; }
+
+// ---- Sections ----
+const sections = [...document.querySelectorAll("section")];
+function openIt() {
+  const which = sections.find(s => "#" + s.id === location.hash) ?? sections[0];
+  for (const s of sections) s.hidden = s !== which;
+  for (const a of document.querySelectorAll("nav a")) a.hash === "#" + which.id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+  main.scrollTop = 0;
+  if (which.id === "live") atEnd();
+}
+addEventListener("hashchange", openIt);
+// Without filling the history: the Back button leaves the app, it does not go through the sections.
+$("nav").onclick = e => { const a = e.target.closest("a"); if (a) { e.preventDefault(); location.replace(a.hash); } };
+
+// ---- Chat ----
+let following = true;
+function atEnd() { following = true; $("#at-end").hidden = true; feed.scrollTop = feed.scrollHeight; }
+feed.addEventListener("scroll", () => {
+  following = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 60;
+  if (following) $("#at-end").hidden = true;
+}, { passive: true });
+new ResizeObserver(() => following && atEnd()).observe(feed); // rotating the phone or opening the keyboard does not lose the latest
+$("#at-end").onclick = atEnd;
+withMenu(feed);
+function addToChat(lines) {
+  if (!lines.length) return;
+  feed.append(...lines.map(l => {
+    const e = fromSomeone(el("div", { className: l.kind }), l);
+    if (l.kind === "chat") e.append(el("b", { textContent: l.nick }), " ");
+    e.append(["system", "failure"].includes(l.kind) ? fromApp(l.text) : l.text);
+    return e;
+  }));
+  while (feed.childElementCount > 150) feed.firstChild.remove();
+  if (following) atEnd(); else $("#at-end").hidden = false;
+}
+
+// ---- What changes live ----
+const COUNTERS = { viewers: "Watching", diamonds: "Diamonds", likes: "Likes", followers: "Followers", messages: "Messages" };
+const figures = Object.fromEntries(Object.entries(COUNTERS).map(([k, name]) => {
+  const dd = el("dd", { textContent: "0" });
+  $("#stats").append(el("div", {}, el("dt", { textContent: t(name) }), dd));
+  return [k, dd];
+}));
+const compact = new Intl.NumberFormat(uiLanguage, { notation: "compact", maximumFractionDigits: 1 });
+const short = n => n < 10000 ? number(n) : compact.format(n);
+const draw = (b, drawing, text) => { if (b.dataset.drawing !== drawing + text) { b.dataset.drawing = drawing + text; b.replaceChildren(icon(drawing), t(text)); } };
+function receive(d) {
+  panel = d;
+  panel.arrived = performance.now();
+  if (down) { down = false; notify(""); setListening(); }
+  const enabled = d.username !== null;
+  reportErrors(d);
+  write($("#title span"), d.username || config?.username ? "@" + (d.username || config.username) : "Cenzontle Live");
+  write($("#connection"), t(!enabled ? "Connect" : d.waiting ? "Stop waiting" : "Disconnect"));
+  $("#connection").className = enabled ? "" : "primary";
+  write($("#state"), t(d.connected ? "Live now" : d.waiting ? "Not live" : enabled ? "Connecting…" : "Disconnected"));
+  $("#state").dataset.phase = d.connected ? "now" : d.waiting ? "off" : enabled ? "wait" : "";
+  $("#robot").hidden = !d.robot || !environment.can_visit;
+  $("[data-command=pause]").setAttribute("aria-pressed", d.paused);
+  $("[data-command=mute]").setAttribute("aria-pressed", d.muted);
+  write($("[data-command=skip] span"), t("Skip") + (d.pending ? ` (${d.pending})` : ""));
+  for (const k in figures) write(figures[k], short(d.stats[k]));
+  addToChat(sync(feed, d));
+  last = d.counter;
+
+  tick();
+  draw($("#clock-button"), d.timer.running ? "pause" : "try-it", d.timer.running ? "Pause" : d.timer.remaining ? "Resume" : "Start");
+  const s = d.raffle;
+  write($("#raffle-state"), s.word && `«${s.word}» · ${t("Participants")}: ${s.participants}`);
+  write($("#raffle-winner"), s.winner);
+  $("[data-command=winner]").disabled = !s.participants;
+  $("#raffle").hidden = !!s.word;
+  $("#raffle-buttons").hidden = !s.word;
+  const e = d.poll, available = e.options.length > 0, total = e.options.reduce((n, o) => n + o.votes, 0) || 1;
+  $("#poll").hidden = available;
+  $("#results").hidden = $("#poll-buttons").hidden = !available;
+  $("[data-command=poll-close]").disabled = !e.open;
+  write($("#poll-closed"), available && !e.open ? t("Voting closed") : "");
+  if (available) $("#results").replaceChildren(el("b", { textContent: e.question }), ...e.options.map((o, i) => {
+    const full = el("div");
+    full.style.width = 100 * o.votes / total + "%";
+    return el("div", { textContent: `${i + 1}. ${o.text}: ${o.votes}` }, el("div", { className: "bar" }, full));
+  }));
+  setGames(panel);
+  const o = d.obs, withOBS = o?.phase === "connected", tab = $("nav a[href='#obs']"), bad = withOBS && (o.reconnecting || o.missed > 2);
+  tab.hidden = !withOBS && location.hash !== "#obs"; // if it closes while in use, it does not disappear under the finger
+  tab.dataset.phase = bad ? "bad" : withOBS && o.live.active ? "now" : "";
+  $("#obs-control").hidden = !withOBS;
+  $("#without-obs").hidden = withOBS;
+  if (withOBS) showOBS(o);
+  if (withOBS && o.reconnecting !== cut) { cut = o.reconnecting; notify(cut ? t("Connection lost. Reconnecting…") : ""); }
+  setSongs(d.songs);
+  write($("#resources"), d.ram ? `${t("The app uses")} ${d.ram + (d.voice_ram ?? 0)} MB RAM` : "");
+  // Something was changed from another device.
+  const typing = saving || Object.keys(pending).length || document.activeElement?.matches("input:not([type=checkbox], [type=range]), select");
+  if (version !== undefined && (reloadPage || d.config !== version && !typing)) { reloadPage = false; attempt(load); }
+}
+let cut = false;
+const showOBS = obsControl($("#obs-control"), (command, data) => { navigator.vibrate?.(12); attempt(() => send(command, data)); });
+const tick = () => panel && write($("#clock"), clock(panel.timer.running ? Math.max(0, panel.timer.remaining - (performance.now() - panel.arrived)) : panel.timer.remaining));
+setInterval(tick, 250);
+const now = follow(v => `/panel?v=${v}&from=${last}`, receive, {
+  min: 200, pauseHidden: true,
+  onFail() {
+    write($("#state"), t("The app is not responding. Was it closed?"));
+    $("#state").dataset.phase = "down";
+    if (!down) { down = true; setListening(); }
+  },
+});
+
+// ---- Buttons: they respond when tapped and the app confirms it afterwards. ----
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-command]");
+  if (!b || b.dataset.confirm && !confirm(b.dataset.confirm)) return;
+  navigator.vibrate?.(12);
+  const before = b.getAttribute("aria-pressed");
+  if (before) b.setAttribute("aria-pressed", before !== "true");
+  attempt(() => send("/" + b.dataset.command)).then(ok => { if (!ok && before) b.setAttribute("aria-pressed", before); now.hurry(); });
+});
+const onSend = (f, job) => f.addEventListener("submit", e => { e.preventDefault(); document.activeElement?.blur(); attempt(job).then(() => now.hurry()); });
+$("#connection").onclick = () => {
+  if (!panel?.username && !config?.username) return askUsername(true);
+  attempt(() => send(panel?.username != null ? "/disconnect" : "/connect")).then(() => now.hurry());
+};
+onSend($("#start"), async () => {
+  await save({ username: onlyUsername($("#start input").value) });
+  await load();
+  await send("/connect");
+});
+/** While typing, the other connect button is not needed. */
+function askUsername(yes) {
+  $("#start").hidden = !yes;
+  $("#connection").hidden = yes && !config.username;
+  if (!yes) return;
+  location.replace("#live");
+  $("#start input").focus();
+}
+$("#title").onclick = () => askUsername($("#start").hidden);
+onSend($("#say"), async () => { const c = $("#say input"); if (c.value.trim()) await send("/say", { text: c.value }); c.value = ""; });
+onSend($("#raffle"), () => send("/raffle", { word: $("#raffle input").value }));
+onSend($("#poll"), () => send("/poll", { question: $("[name=question]").value, options: [...document.querySelectorAll("#options input")].map(c => c.value) }));
+function anotherOption() {
+  const n = $("#options").childElementCount + 1, field = el("input", { "aria-label": `${t("Option")} ${n}`, placeholder: `${t("Option")} ${n}` });
+  $("#options").append(field);
+  $("#another-option").hidden = n >= 9;
+  return field;
+}
+anotherOption(); anotherOption();
+$("#another-option").onclick = () => anotherOption().focus();
+for (const [kind, name] of [["chat", "Chat"], ["gift", "Gift"], ["follow", "Follower"]])
+  $("#simulate").append(button(t(name), () => attempt(() => send("/simulate", { kind, message: t("Voice on"), gift: "Rose", diamonds: 1, count: 1 })).then(() => location.replace("#live"))));
+
+// ---- Settings: they save themselves. ----
+let saving = 0, lastSave = Promise.resolve();
+/** Only what changed is sent: another device may have changed the rest. */
+async function save(changes) {
+  saving++;
+  Object.assign(config, changes);
+  // One at a time: two quick taps must not arrive the other way round.
+  const before = lastSave;
+  let done;
+  lastSave = new Promise(r => done = r);
+  await before;
+  try { version = (await send("/config", changes)).config; }
+  catch (e) { reloadPage = true; throw e; }
+  finally { saving--; done(); }
+  if (changes.language) await load(); // the phrases and the voice change with it
+}
+$("#club-level select").replaceChildren(...Array.from({ length: 50 }, (_, i) => new Option(i + 1)));
+const settings = document.querySelectorAll("#voice [name]");
+/** Where a setting is: "audience.everyone" is inside `audience`. */
+const within = c => { const [from, sub] = c.name.split("."); return sub ? [config[from], sub] : [config, from]; };
+const showValue = c => { if (c.type === "range") c.closest("label").querySelector("output").textContent = c.name === "volume" ? c.value + " %" : Number(c.value) + "×"; };
+let soon, pending = {};
+for (const c of settings) c.addEventListener("input", () => {
+  const [from, sub] = c.name.split("."), value = c.type === "checkbox" ? c.checked : typeof within(c)[0][sub ?? from] === "number" ? Number(c.value) : c.value;
+  if (sub) config[from][sub] = value;
+  pending[from] = sub ? config[from] : value;
+  showValue(c);
+  clearTimeout(soon);
+  soon = setTimeout(() => { const changes = pending; pending = {}; attempt(() => save(changes)); }, c.type === "range" ? 250 : 0);
+});
+async function load() {
+  environment = await fetchConfig();
+  ({ config, version } = environment);
+  const languages = [...new Set([...environment.catalog.map(([v]) => v.split("_")[0]), "ja", "ko", config.language])];
+  $("[name=language]").replaceChildren(...languages.map(i => new Option(languageName(i), i)).sort((a, b) => a.text.localeCompare(b.text)));
+  for (const c of settings) { const [place, key] = within(c); if (c.type === "checkbox") c.checked = place[key]; else c.value = place[key]; showValue(c); }
+  $("#start").hidden = !!config.username;
+  $("#connection").hidden = !config.username;
+  $("#start input").value = config.username;
+  if (panel) write($("#title span"), config.username ? "@" + (panel.username || config.username) : "Cenzontle Live");
+  setLinks();
+  setListening();
+}
+function setLinks() {
+  if ($("#links").childElementCount) return; // rebuilding them would take the focus from whoever comes back from one
+  const list = [["phrases", "Phrases"], ["gifts", "Gifts"], ["alerts", "Alerts"], ["read", "What is read aloud"], ...environment.android ? [] : [["overlays", "Overlays"], ["vtuber", "VTuber"]], ["history-page", "History"], ["help", "Help"]];
+  $("#links").replaceChildren(...list.map(([a, name]) => el("a", { href: a === "help" ? "/help#phone" : "/#" + a }, icon(a), t(name))));
+}
+
+/** They open on top: leaving this page would silence the voice in the middle of the live. */
+let sheet = null, openSince;
+document.addEventListener("click", e => {
+  const a = e.target.closest(".links a");
+  if (!a || e.ctrlKey || e.metaKey) return;
+  e.preventDefault();
+  history.pushState({ sheet: true }, "");
+  openSince = a;
+  for (const other of document.body.children) other.inert = true;
+  sheet = el("iframe", { id: "sheet", src: a.href, title: a.textContent, onload() { sheet.contentWindow.focus(); } });
+  document.body.append(sheet);
+});
+addEventListener("popstate", () => {
+  if (!sheet || history.state?.sheet) return;
+  sheet.remove();
+  sheet = null;
+  for (const other of document.body.children) other.inert = false;
+  requestAnimationFrame(() => openSince.focus()); // before this, the browser still takes it for inert and removes it
+});
+if (history.state?.sheet) history.replaceState(null, "");
+
+// ---- The voice on this phone ----
+let listens = null, said = "", blocked = false;
+const shouldPlay = () => environment.no_speakers || config?.voice === "device";
+function setListening() {
+  // On Android the app itself provides it, in the background too.
+  $("#aqui").hidden = !!environment.android;
+  $("#voice-here").checked = !!listens;
+  const b = $("#listen");
+  // On Android the app itself provides it; in an OBS panel it would be heard twice.
+  b.hidden = !config || !!environment.android || / OBS\//.test(navigator.userAgent) || listens && !blocked;
+  b.disabled = $("#voice-here").disabled = down;
+  draw(b, "listen", blocked ? "Tap to turn on sound" : "Play the voice here");
+  const voices = listens ? usefulVoices(config.language) : [];
+  $("#choose-voice").hidden = voices.length < 2;
+  $("#voice-local").replaceChildren(...voices.map(v => new Option(v.name, v.voiceURI, false, v.voiceURI === localStorage.voice)));
+}
+$("#voice-local").onchange = e => { localStorage.voice = e.target.value; readHere(t("Voice on"), config.language); };
+window.speechSynthesis?.addEventListener?.("voiceschanged", () => config && setListening());
+/** With the screen off, the browser stops reading. Without HTTPS it can't be avoided. */
+const awake = () => navigator.wakeLock ? navigator.wakeLock.request("screen").catch(() => {}) : notify(t("Keep the screen on: the voice stops without it."));
+document.addEventListener("visibilitychange", () => { if (!document.hidden && listens && navigator.wakeLock) awake(); });
+async function setVoice() {
+  blocked = false;
+  readHere(t("Voice on"), config.language); // the tap that gives permission has to say something
+  awake();
+  listens ??= follow(v => `/state?m=audio&v=${v}&said=${said}`, d => {
+    said = "";
+    play(d.data, d.language, { onEnd(n) { said = n; listens.hurry(); }, onBlock() { blocked = true; setListening(); } });
+  });
+  // If the voice was playing on the computer, it moves to the phone.
+  if (!shouldPlay()) {
+    localStorage.voiceBefore = config.voice;
+    await attempt(() => save({ voice: "device" }));
+  }
+  setListening();
+}
+async function removeVoice() {
+  listens.stop();
+  listens = null;
+  blocked = false;
+  play({});
+  // Goes back to the computer's, if it came from there.
+  if (config.voice === "device" && "voiceBefore" in localStorage) await attempt(() => save({ voice: localStorage.voiceBefore }));
+  setListening();
+}
+$("#listen").onclick = async () => { await setVoice(); feed.focus(); };
+$("#voice-here").onchange = e => e.target.checked ? setVoice() : removeVoice();
+
+let install;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); install = e; $("#install").hidden = false; });
+$("#install").onclick = () => { install.prompt(); $("#install").hidden = true; };
+openIt();
+attempt(load);
+</script>

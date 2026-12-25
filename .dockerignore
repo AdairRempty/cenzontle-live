@@ -1,0 +1,9 @@
+# Only what is needed to build goes into the container.
+*
+!Cargo.toml
+!Cargo.lock
+!LICENSE
+!TERMS.md
+!docs/es/CONDICIONES.md
+!THIRD-PARTY-LICENSES.txt
+!src

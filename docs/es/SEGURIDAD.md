@@ -1,0 +1,57 @@
+# Seguridad
+
+[English](../../SECURITY.md)
+
+## Avisar de un problema
+
+No abras un issue público. Usa **Security › Report a vulnerability** en este repositorio. Di qué versión usas, cómo se
+reproduce y qué se puede conseguir con ello. Solo se corrige la última versión.
+
+## De qué protege la app
+
+| Riesgo | Qué hace |
+|---|---|
+| El chat escribe HTML o scripts | Todo entra en las páginas como texto, nunca como HTML |
+| Otra página web manda órdenes a la app | Las órdenes necesitan la cabecera `X-Panel`, que los navegadores no dejan enviar a otros sitios, y se revisa la dirección pedida |
+| Alguien de la red abre el panel | De entrada solo escucha en la misma computadora. Con `--lan`, los demás solo pueden leer |
+| Alguien adivina la contraseña | Al menos 8 caracteres, y un minuto de espera tras 10 fallos desde la misma red. A un proxy se le cree por quién habla solo si está en la misma computadora, o con `TTS_BEHIND_PROXY=1` |
+| Se ve el enlace de un overlay en el directo | Su clave solo permite leer, y «Cambiar enlaces» la deja inservible |
+| Las reglas llegan a la red interna de un servidor | Con `--server`, los webhooks tienen que ser HTTPS, con un certificado válido, y no hay teclas, Minecraft ni VTube Studio |
+| El chat manda comandos a Minecraft | Lo que escribe la gente pierde todos los símbolos que significan algo para el juego |
+| Un regalo con un número enorme, o una avalancha de mensajes | Cada lista, cola y tamaño tiene un límite |
+| Alguien lee muy despacio para bloquear la app | Quien no recibe la respuesta al momento espera aparte de los demás |
+| Alguien llega al navegador por la ventana de TikTok | Esa ventana tiene un perfil temporal, vacío, que se borra después. Está más abajo |
+| Cambian una voz o su motor por el camino | Se descargan por HTTPS y se comparan con el SHA-256 escrito en la app |
+
+`tests/security.py` ataca el programa terminado en cada cambio, y `cargo test` comprueba lo demás.
+
+## La ventana de TikTok
+
+A veces TikTok quiere comprobar que hay una persona. Entonces la app ofrece abrir la página real de TikTok en una ventana
+pequeña:
+
+- Se abre solo si la persona lo pide, nunca sola.
+- **Nadie tiene que iniciar sesión.** La app solo lee `ttwid`, la cookie que TikTok da a cualquier visitante anónimo. No es
+  una sesión ni da acceso a ninguna cuenta.
+- Usa un perfil propio, aparte del navegador del usuario. Se borra al cerrar la ventana.
+- En Linux la app habla con ese navegador por un canal al que no llega ningún otro programa, y solo se queda con una cookie
+  de `tiktok.com`.
+- Si la app se cierra, la ventana se cierra con ella.
+- El valor se revisa antes de guardarlo: va en una cabecera, y no puede colarse nada raro.
+
+Quien decide si da la cookie es TikTok, y puede que sus reglas no permitan usarla para leer un directo desde un programa.
+
+## De qué no protege
+
+- Los programas que ya corren en tu computadora con tu usuario pueden usar la app: también pueden leer tus archivos.
+- Sin HTTPS delante, la contraseña viaja sin cifrar. En internet, usa siempre un proxy.
+- El CSS propio y las reglas se dan por buenos: recupera solo copias tuyas.
+- «Pulsar teclas» escribe en la ventana que esté delante.
+
+## Qué guarda
+
+Solo en tu dispositivo: ajustes, historial, puntos (número, nick y total) y los archivos que subas. Las contraseñas de OBS y
+Minecraft y los permisos de Spotify y VTube Studio están en archivos aparte, que en Linux solo puede leer tu usuario y que
+nunca van en la copia de seguridad. Tampoco van la cookie de visitante de TikTok ni el secreto del que salen los enlaces de
+los overlays. Dónde está cada archivo: [ARQUITECTURA.md](ARQUITECTURA.md#7-despliegue). La app nunca pide tu contraseña de
+TikTok ni tu clave de transmisión.

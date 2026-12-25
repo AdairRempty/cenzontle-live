@@ -1,0 +1,447 @@
+//! Decides what is read or shown for each event, and in which words.
+
+use crate::config::{Config, Rule};
+use crate::text::{clean, without_accents};
+use crate::tiktok::{Event, Kind, Person};
+use crate::{gifts, languages, people};
+use std::collections::HashMap;
+
+/// What to read for an event. `key`: what is compared to avoid reading repeats; None if it is important and
+/// never dropped.
+#[derive(Debug, PartialEq)]
+pub struct Reading {
+    pub text: String,
+    pub key: Option<String>,
+}
+
+/// Name used by the rules and the overlays.
+pub fn class(t: &Kind) -> &'static str {
+    match t {
+        Kind::Chat(_) => "chat",
+        Kind::Gift { .. } => "gift",
+        Kind::Likes(_) => "likes",
+        Kind::Follow => "follow",
+        Kind::Share => "share",
+        Kind::Join => "join",
+        Kind::Subscription(_) => "subscription",
+        Kind::Viewers(_) => "viewers",
+        Kind::End => "end",
+    }
+}
+
+/// An event's phrase with its data filled in. `template`: a rule's, or the normal one. `voice`: prepares nick
+/// and message for reading; otherwise they go as they are, for showing.
+pub fn phrase(e: &Event, c: &Config, template: Option<&str>, voice: bool) -> String {
+    let f = &c.phrases;
+    // Decided here so that every phrase, the user's included, says "1 like" and "2 likes" properly.
+    let number = |n: i64| if voice { gifts::spoken_count(n, false, &c.language) } else { n.to_string() };
+    let (normal, message, gift, count, diamonds, months) = match &e.kind {
+        Kind::Chat(t) => (&f.chat, without_prefix(t, &c.chat_prefix).unwrap_or(t), String::new(), 1, 0, 0),
+        Kind::Gift { name, count, diamonds, .. } => (&f.gift, "", gifts::name_gift(name, *count, &c.language, &c.gifts, voice), *count, *diamonds, 0),
+        Kind::Likes(n) => (&f.likes, "", String::new(), *n, 0, 0),
+        Kind::Follow => (&f.follow, "", String::new(), 1, 0, 0),
+        Kind::Share => (&f.share, "", String::new(), 1, 0, 0),
+        Kind::Join => (&f.join, "", String::new(), 1, 0, 0),
+        Kind::Subscription(m) => (&f.subscription, "", String::new(), 1, 0, *m),
+        Kind::Viewers(_) | Kind::End => return String::new(),
+    };
+    let nick = if voice { short_nick(&e.who.nick, c) } else { e.who.nick.clone() };
+    let template = template.unwrap_or(normal);
+    // "te envió a Rosie", but "gracias por Rosie".
+    let gift = match gift.split_once(' ') {
+        Some((a @ ("a" | "al"), name)) if c.language == "es" && comes_after(template, "gift", &["por", "de", "con"]) => {
+            if a == "al" {
+                format!("el {name}")
+            } else {
+                name.to_string()
+            }
+        }
+        _ => gift,
+    };
+    let prepare = |t: &str| if voice { clean(t) } else { t.to_string() };
+    fill_in(
+        template,
+        &[
+            ("nick", nick, 0),
+            ("message", prepare(message), 0),
+            ("gift", prepare(&gift), 0),
+            ("count", number(count), count),
+            ("diamonds", number(diamonds), diamonds),
+            ("months", number(months), months),
+        ],
+    )
+}
+
+/// Whether the variable comes right after one of those words.
+fn comes_after(template: &str, name: &str, words: &[&str]) -> bool {
+    template.match_indices('{').any(|(i, _)| {
+        let variable = template[i + 1..].split('}').next().and_then(languages::variable);
+        variable == Some(name) && template[..i].strip_suffix(' ').is_some_and(|t| words.contains(&t.rsplit(' ').next().unwrap_or(t)))
+    })
+}
+
+/// Fills in the data (name, text, value). {count|like|likes} picks the word from the value. The names can be in
+/// any language. In a single pass: a nick like "{message}" is not replaced again.
+fn fill_in(template: &str, data: &[(&str, String, i64)]) -> String {
+    let mut output = String::new();
+    let mut rest = template;
+    while let Some(i) = rest.find('{') {
+        output.push_str(&rest[..i]);
+        rest = &rest[i..];
+        let datum = || {
+            let (inside, continues) = rest[1..].split_once('}')?;
+            let (word, forms) = inside.split_once('|').map_or((inside, None), |(w, f)| (w, Some(f)));
+            let name = languages::variable(word)?;
+            let (_, text, value) = data.iter().find(|(n, ..)| *n == name)?;
+            let Some(forms) = forms else { return Some((text.as_str(), continues)) };
+            let (one, many) = forms.split_once('|')?;
+            Some((if *value == 1 { one } else { many }, continues))
+        };
+        if let Some((value, continues)) = datum() {
+            output.push_str(value);
+            rest = continues;
+        } else {
+            output.push('{');
+            rest = &rest[1..];
+        }
+    }
+    output + rest
+}
+
+/// The message without the command it starts with. None if it does not start like that.
+fn without_prefix<'a>(text: &'a str, prefix: &str) -> Option<&'a str> {
+    let text = text.trim_start();
+    if prefix.is_empty() {
+        return Some(text);
+    }
+    let n = prefix.chars().count();
+    let end = text.char_indices().nth(n).map_or(text.len(), |(i, _)| i);
+    let (start, rest) = text.split_at(end);
+    let complete = rest.is_empty() || rest.starts_with(char::is_whitespace);
+    (complete && start.to_lowercase() == prefix).then(|| rest.trim_start())
+}
+
+/// The person or what they wrote is blocked: it is neither read nor triggers rules.
+pub fn blocked(e: &Event, c: &Config) -> bool {
+    person_blocked(&e.who, c) || matches!(&e.kind, Kind::Chat(t) if has_blocked(t, c))
+}
+
+pub fn person_blocked(q: &Person, c: &Config) -> bool {
+    c.ignored_users.iter().any(|u| people::is(q, u)) || has_blocked(&q.nick, c)
+}
+
+fn has_blocked(text: &str, c: &Config) -> bool {
+    let has = |t: &str| {
+        let t = without_accents(t);
+        c.blocked_words.iter().any(|p| if p.is_ascii() { t.contains(p.as_str()) } else { t.contains(&without_accents(p)) })
+    };
+    // Also on the cleaned text: otherwise "𝓶𝓪𝓵𝓪" dodges the block on "mala".
+    c.filter.blocks(text) || !c.blocked_words.is_empty() && (has(text) || has(&clean(text)))
+}
+
+/// What to read for an event that is not blocked. A rule's phrase is always read; the normal one, only if that
+/// kind of notice is on.
+pub fn reading(e: &Event, c: &Config, rule: Option<&Rule>) -> Option<Reading> {
+    if let Some(r) = rule.filter(|r| !r.phrase.trim().is_empty()) {
+        return Some(Reading { text: phrase(e, c, Some(&r.phrase), true), key: None });
+    }
+    let read = match &e.kind {
+        Kind::Chat(_) => c.read_chat && people::is_read(e.who.roles, &c.audience),
+        Kind::Gift { diamonds, .. } => c.read_gifts && *diamonds >= c.min_diamonds,
+        Kind::Likes(_) => c.read_likes,
+        Kind::Follow => c.read_follows,
+        Kind::Share => c.read_shares,
+        Kind::Join => c.read_joins,
+        Kind::Subscription(_) => c.read_subscriptions,
+        Kind::Viewers(_) | Kind::End => false,
+    };
+    if !read {
+        return None;
+    }
+    let text = phrase(e, c, None, true);
+    let key = match &e.kind {
+        Kind::Chat(original) => {
+            let message = without_prefix(original, &c.chat_prefix)?;
+            let clean = clean(message);
+            let skip_it = clean.is_empty() || (c.max_length > 0 && clean.chars().count() > c.max_length) || (c.ignore_links && has_link(message));
+            if skip_it {
+                return None;
+            }
+            Some(clean)
+        }
+        Kind::Gift { .. } | Kind::Follow | Kind::Subscription(_) => None,
+        _ => Some(text.clone()),
+    };
+    Some(Reading { text, key })
+}
+
+/// The most specific rule that applies: first those asking for something concrete (a gift or a command) and,
+/// among equals, the one with the highest minimum.
+pub fn rule_for<'a>(e: &Event, c: &'a Config) -> Option<(usize, &'a Rule)> {
+    let value = match &e.kind {
+        Kind::Gift { diamonds, .. } => *diamonds,
+        Kind::Likes(n) => *n,
+        _ => i64::MAX,
+    };
+    let matches = |r: &Rule| match &e.kind {
+        // Without a command it would fire on every message.
+        Kind::Chat(t) => !r.filter.is_empty() && without_prefix(t, &r.filter).is_some(),
+        Kind::Gift { name, .. } => r.filter.is_empty() || gifts::matches(name, &r.filter, &c.language, &c.gifts),
+        _ => true,
+    };
+    let class = class(&e.kind);
+    c.rules.iter().enumerate().filter(|(_, r)| r.when == class && value >= r.min && matches(r)).max_by_key(|(_, r)| (!r.filter.is_empty(), r.min))
+}
+
+pub fn short_nick(nick: &str, c: &Config) -> String {
+    let clean = clean(nick);
+    match c.max_nick_length {
+        // Nick made only of emojis.
+        _ if clean.is_empty() => c.someone.clone(),
+        0 => clean,
+        n => clean.chars().take(n).collect::<String>().trim_end().into(),
+    }
+}
+
+fn has_link(text: &str) -> bool {
+    let t = text.to_lowercase();
+    ["http://", "https://", "www."].iter().any(|p| t.contains(p))
+}
+
+/// A table does not give back by itself what it took at the busiest moment.
+fn shrink<T>(table: &mut HashMap<i64, T>) {
+    table.shrink_to(table.len() * 2);
+}
+
+/// Joins not announced yet. TikTok does not say when someone leaves, so the only proof that they stayed is that
+/// they do something after a while.
+#[derive(Default)]
+pub struct Joins {
+    pending: HashMap<i64, u64>,
+    last_purge: u64,
+}
+
+impl Joins {
+    const STAY_MS: u64 = 15_000;
+    const EXPIRES_MS: u64 = 5 * 60_000;
+
+    pub fn register(&mut self, id: i64, now: u64) {
+        self.pending.entry(id).or_insert(now);
+        if now - self.last_purge > 30_000 {
+            self.last_purge = now;
+            self.pending.retain(|_, entered| now - *entered < Self::EXPIRES_MS);
+            shrink(&mut self.pending);
+        }
+    }
+
+    /// true only once per join.
+    pub fn confirm(&mut self, id: i64, now: u64) -> bool {
+        let stayed = self.pending.get(&id).is_some_and(|entered| now - entered >= Self::STAY_MS);
+        if stayed {
+            self.pending.remove(&id);
+        }
+        stayed
+    }
+}
+
+/// Groups each person's consecutive likes to read a single phrase when the streak ends.
+#[derive(Default)]
+pub struct Streaks(HashMap<i64, Streak>);
+
+struct Streak {
+    who: Person,
+    total: i64,
+    spoken: i64,
+    last: u64,
+    last_reading: u64,
+}
+
+impl Streaks {
+    const END_PAUSE_MS: u64 = 5_000;
+    /// A streak that never stops is read every so often.
+    const READING_EVERY_MS: u64 = 30_000;
+
+    pub fn add_up(&mut self, who: &Person, count: i64, now: u64) {
+        let r = self.0.entry(who.id).or_insert_with(|| Streak { who: who.clone(), total: 0, spoken: 0, last: 0, last_reading: now });
+        r.total = r.total.saturating_add(count);
+        r.last = now;
+    }
+
+    /// Streaks due to be read now, as events with the running total.
+    pub fn close(&mut self, now: u64) -> Vec<Event> {
+        let mut read = vec![];
+        self.0.retain(|_, r| {
+            let finished = now - r.last >= Self::END_PAUSE_MS;
+            if (finished || now - r.last_reading >= Self::READING_EVERY_MS) && r.total > r.spoken {
+                r.spoken = r.total;
+                r.last_reading = now;
+                read.push(Event { who: r.who.clone(), kind: Kind::Likes(r.total) });
+            }
+            !finished
+        });
+        shrink(&mut self.0);
+        read
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn who(id: i64, nick: &str) -> Person {
+        Person { id, nick: nick.into(), ..Default::default() }
+    }
+
+    fn ev(nick: &str, kind: Kind) -> Event {
+        Event { who: who(1, nick), kind }
+    }
+
+    fn gift(name: &str, count: i64, diamonds: i64) -> Kind {
+        Kind::Gift { gift: 0, name: name.into(), count, diamonds, image: String::new() }
+    }
+
+    fn read(e: &Event, c: &Config) -> Option<Reading> {
+        if blocked(e, c) { None } else { reading(e, c, rule_for(e, c).map(|(_, r)| r)) }
+    }
+
+    #[test]
+    fn chat_rules() {
+        let c = Config {
+            blocked_words: vec!["mala".into()],
+            ignored_users: vec!["troll".into()],
+            max_length: 30,
+            max_nick_length: 5,
+            ..Config::for_language("es")
+        };
+        let chat = |nick: &str, t: &str| read(&ev(nick, Kind::Chat(t.into())), &c);
+        let reading = |t: &str| Some(Reading { text: t.into(), key: Some("hola".into()) });
+        assert_eq!(chat("Anabelen", "hola 😀"), reading("Anabe: hola"));
+        assert_eq!(chat("🔥🔥", "hola"), reading("Alguien: hola"));
+        assert_eq!(chat("{message}", "hola"), reading("messa: hola"));
+        for (nick, t) in [
+            ("Ana", "palabra MALA"),
+            ("Ana", "𝓶𝓪𝓵𝓪"),
+            ("mala123", "hola"),
+            ("TROLL", "hola"),
+            ("Ana", "😀😀"),
+            ("Ana", "mira https://x.com"),
+            ("Ana", "un mensaje demasiado largo para leerlo"),
+        ] {
+            assert_eq!(chat(nick, t), None, "{nick}: {t}");
+        }
+    }
+
+    #[test]
+    fn the_people_filter_is_only_for_the_chat() {
+        let rule = Rule { when: "chat".into(), filter: "!hola".into(), phrase: "Hola, {nick}".into(), ..Rule::default() };
+        let mut c = Config { rules: vec![rule], ..Config::for_language("es") };
+        (c.audience.everyone, c.audience.followers) = (false, true);
+        let say_it = |t| read(&ev("Ana", t), &c).map(|l| l.text);
+        assert_eq!(say_it(Kind::Chat("buenas".into())), None);
+        assert_eq!(say_it(Kind::Chat("!hola".into())), Some("Hola, Ana".into()));
+        assert_eq!(say_it(Kind::Follow), Some("¡Ana te empezó a seguir!".into()));
+        let mut e = ev("Ana", Kind::Chat("buenas".into()));
+        e.who.roles.follow = true;
+        assert_eq!(read(&e, &c).map(|l| l.text), Some("Ana: buenas".into()));
+    }
+
+    #[test]
+    fn ignored_by_nick_or_username() {
+        let c = Config { ignored_users: vec!["@ana_1".into(), "@".into()], ..Config::for_language("es") };
+        let e = |username: &str| Event { who: Person { username: username.into(), ..who(1, "Ana") }, kind: Kind::Follow };
+        assert!(blocked(&e("Ana_1"), &c));
+        assert!(!blocked(&e("ana_2"), &c) && !blocked(&e(""), &c));
+    }
+
+    #[test]
+    fn only_with_command() {
+        let c = Config { chat_prefix: "!voz".into(), ..Config::for_language("es") };
+        let chat = |t: &str| read(&ev("Ana", Kind::Chat(t.into())), &c).map(|l| l.text);
+        assert_eq!(chat("!VOZ buenas"), Some("Ana: buenas".into()));
+        assert_eq!(chat("buenas"), None);
+        assert_eq!(chat("!vozarrón"), None);
+        assert_eq!(chat("!voz"), None);
+    }
+
+    #[test]
+    fn the_most_specific_rule_wins() {
+        let rule = |filter: &str, min| Rule { when: "gift".into(), filter: filter.into(), min, ..Rule::default() };
+        let c = Config { rules: vec![rule("", 0), rule("", 100), rule("pegaso", 0), rule("", 1000)], ..Config::for_language("es") };
+        let which = |t| rule_for(&ev("Ana", t), &c).map(|(i, _)| i);
+        assert_eq!(which(gift("Rose", 1, 1)), Some(0));
+        assert_eq!(which(gift("Rose", 1, 500)), Some(1));
+        assert_eq!(which(gift("Pegasus", 1, 5000)), Some(2));
+        assert_eq!(which(Kind::Follow), None);
+    }
+
+    #[test]
+    fn a_rule_phrase_is_read_even_if_that_notice_is_off() {
+        let rule = Rule { when: "chat".into(), filter: "!hola".into(), phrase: "Bienvenido, {nick}. {otra}".into(), ..Rule::default() };
+        let c = Config { read_chat: false, rules: vec![rule], ..Config::for_language("es") };
+        let chat = |t: &str| read(&ev("Ana", Kind::Chat(t.into())), &c).map(|l| l.text);
+        assert_eq!(chat("!hola a todos"), Some("Bienvenido, Ana. {otra}".into()));
+        assert_eq!(chat("hola"), None);
+    }
+
+    #[test]
+    fn singular_and_plural_in_phrases() {
+        let c = Config::for_language("es");
+        let say_it = |t, voice| phrase(&ev("Ana", t), &c, None, voice);
+        assert_eq!(say_it(Kind::Likes(1), true), "Ana dio un like");
+        assert_eq!(say_it(Kind::Likes(21), true), "Ana dio veintiún likes");
+        assert_eq!(say_it(Kind::Likes(21), false), "Ana dio 21 likes");
+        assert_eq!(say_it(Kind::Likes(50), true), "Ana dio 50 likes");
+        assert_eq!(say_it(gift("Rose", 200, 200), true), "¡Ana te envió doscientas Rosas!");
+        let own_one = |t, p| phrase(&ev("Ana", t), &c, Some(p), true);
+        assert_eq!(own_one(Kind::Subscription(1), "{months} {meses|mes|meses}"), "un mes");
+        assert_eq!(own_one(Kind::Subscription(3), "{meses} {meses|mes|meses} {meses|mal} {nick"), "3 meses {meses|mal} {nick");
+        assert_eq!(own_one(gift("Henry", 1, 1), "Gracias por {regalo}"), "Gracias por Henry");
+        assert_eq!(own_one(gift("King Leonardo", 1, 1), "Gracias por {regalo}"), "Gracias por el Rey Leonardo");
+        assert_eq!(own_one(gift("Henry", 1, 1), "Ana envió {regalo}"), "Ana envió a Henry");
+    }
+
+    /// The live's language decides the phrases; the variables work in any language.
+    #[test]
+    fn phrases_in_each_language() {
+        let e = ev("Ana", gift("Rose", 2, 2));
+        for (language, expected) in [("en", "Ana sent 2 Roses!"), ("es", "¡Ana te envió 2 Rosas!"), ("pt", "Ana enviou 2 Rose!")] {
+            let c = Config::for_language(language);
+            assert_eq!(phrase(&e, &c, None, false), expected);
+            for own_one in ["{gift} {count|x|y} {message}", "{regalo} {cantidad|x|y} {mensaje}", "{presente} {quantidade|x|y} {mensagem}"] {
+                assert_eq!(phrase(&e, &c, Some(own_one), false), format!("{} y ", gifts::name_gift("Rose", 2, language, &[], false)));
+            }
+        }
+    }
+
+    #[test]
+    fn min_diamonds() {
+        let c = Config { min_diamonds: 10, ..Config::for_language("es") };
+        assert_eq!(read(&ev("Ana", gift("Pegasus", 1, 9)), &c), None);
+        assert_eq!(read(&ev("Ana", gift("Pegasus", 1, 10)), &c), Some(Reading { text: "¡Ana te envió un Pegaso!".into(), key: None }));
+    }
+
+    #[test]
+    fn joins_confirmed_once() {
+        let mut e = Joins::default();
+        e.register(1, 0);
+        assert!(!e.confirm(1, 14_999));
+        assert!(e.confirm(1, 15_000));
+        assert!(!e.confirm(1, 20_000));
+    }
+
+    #[test]
+    fn like_streaks() {
+        let mut r = Streaks::default();
+        r.add_up(&who(1, "Ana"), 5, 0);
+        r.add_up(&who(1, "Ana"), 5, 3_000);
+        assert!(r.close(4_000).is_empty());
+        assert_eq!(r.close(8_000)[0].kind, Kind::Likes(10));
+        assert!(r.close(9_000).is_empty());
+        for t in 0..=30 {
+            r.add_up(&who(2, "Beto"), 1, 10_000 + t * 1000);
+        }
+        assert_eq!(r.close(40_000)[0].kind, Kind::Likes(31)); // partial
+        assert!(r.close(50_000).is_empty()); // without new likes it is not repeated
+        assert!(r.0.is_empty());
+    }
+}

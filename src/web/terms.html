@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Cenzontle Live</title>
+<link rel="icon" href="/icon.svg">
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0 auto; max-width: 720px; padding: 16px 16px 60px; background: #16171b; color: #eceef2; font: 16px/1.6 system-ui, "Segoe UI", Roboto, sans-serif; }
+  h1 { font-size: 24px; }
+  h2 { font-size: 18px; margin: 28px 0 8px; }
+  p, ul { margin: 0 0 14px; }
+  ul { padding-left: 20px; }
+  li { margin-bottom: 7px; }
+  a { color: #8fd8ff; }
+  :focus-visible { outline: 3px solid #8fd8ff; outline-offset: 2px; }
+</style>
+<main></main>
+<script src="/language.js"></script>
+<script>
+// Shows TERMS.md, which only uses titles, lists, bold text and links.
+const main = document.querySelector("main"), language = new URLSearchParams(location.search).get("l") ?? uiLanguage;
+document.documentElement.lang = language === "es" ? "es" : "en";
+const node = (tag, text) => {
+  const e = document.createElement(tag);
+  for (const part of text.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/)) {
+    const link = part.match(/^\[(.+)\]\((.+)\)$/);
+    if (link) {
+      const a = e.appendChild(document.createElement("a"));
+      a.textContent = link[1];
+      a.href = link[2].startsWith("https://") ? link[2] : "/terms?l=" + (language === "es" ? "en" : "es");
+      a.rel = "noreferrer";
+    } else if (part.startsWith("**")) e.appendChild(document.createElement("strong")).textContent = part.slice(2, -2);
+    else e.append(part);
+  }
+  return e;
+};
+fetch("/terms.txt?l=" + encodeURIComponent(language)).then(r => r.text()).then(text => {
+  for (const block of text.trim().split(/\r?\n\r?\n/)) {
+    const title = block.match(/^(#+) (.*)$/);
+    const flat = s => s.replace(/\s+/g, " ");
+    if (title) main.append(node("h" + title[1].length, title[2]));
+    else if (block.startsWith("- ")) {
+      const list = document.createElement("ul");
+      list.append(...block.slice(2).split(/\r?\n- /).map(i => node("li", flat(i))));
+      main.append(list);
+    } else main.append(node("p", flat(block)));
+  }
+  document.title = main.firstChild.textContent + " · Cenzontle Live";
+});
+</script>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="512" android:viewportHeight="512">
+  <path android:fillColor="@color/background" android:pathData="M112 0H400A112 112 0 0 1 512 112V400A112 112 0 0 1 400 512H112A112 112 0 0 1 0 400V112A112 112 0 0 1 112 0z" />
+  <group android:translateX="23" android:translateY="35" android:scaleX="0.79" android:scaleY="0.79">
+    <path android:fillColor="@color/accent" android:pathData="@string/bird" />
+    <path android:fillColor="@color/song" android:pathData="@string/wing" />
+    <path android:strokeColor="@color/song" android:strokeWidth="20" android:strokeLineCap="round" android:pathData="@string/song" />
+  </group>
+</vector>

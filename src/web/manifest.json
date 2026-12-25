@@ -1,0 +1,1 @@
+{"name": "Cenzontle Live", "short_name": "Cenzontle", "start_url": "/", "display": "standalone", "background_color": "#16171b", "theme_color": "#16171b", "icons": [{"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}]}

@@ -1,0 +1,74 @@
+name: Android
+on:
+  push:
+    branches: [main]
+  # Without the secrets, a proposal is signed with a key that is thrown away.
+  pull_request:
+  workflow_call:
+    secrets:
+      ANDROID_KEY_BASE64:
+        required: false
+      ANDROID_KEY_PASSWORD:
+        required: false
+concurrency:
+  # With the name of the calling workflow: otherwise, a release and a push would cancel each other.
+  group: android-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target/*-linux-android*/release
+          key: android-arm-${{ hashFiles('Cargo.lock', 'android/build.sh') }}
+      - run: android/build.sh
+        env:
+          ANDROID_KEY_BASE64: ${{ secrets.ANDROID_KEY_BASE64 }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cenzontle-live-android
+          path: target/android/cenzontle-live.apk
+          if-no-files-found: error
+
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target/*-linux-android*/release
+          key: android-x86-${{ hashFiles('Cargo.lock', 'android/build.sh') }}
+      - run: android/build.sh
+        env:
+          ABIS: x86_64
+          TEST: 1
+      - name: Allow the emulator's acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          # The images without Google bring no voice at all.
+          target: google_apis
+          arch: x86_64
+          ram-size: 3072M
+          script: python3 android/test.py
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-screenshots
+          path: target/android/capture-*.png
+          if-no-files-found: ignore

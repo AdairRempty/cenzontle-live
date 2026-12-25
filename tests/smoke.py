@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""Checks the compiled program from start to finish, without a real live.
+
+  python3 tests/smoke.py <path of the executable>
+
+It downloads a voice (20 MB), synthesises, connects to the simulated TikTok and checks that the voice engine gives back its RAM when idle. While it waits for that, it checks the web service.
+"""
+import atexit, json, os, re, subprocess, sys, tempfile, time, urllib.request, wave
+from pathlib import Path
+
+from server import verify
+
+exe = str(Path(sys.argv[1]).resolve())
+here = Path(__file__).parent
+# Folder with accents and spaces, like many people's username.
+house = Path(tempfile.mkdtemp()) / "José Núñez"
+house.mkdir()
+environment = dict(os.environ, XDG_CONFIG_HOME=str(house), XDG_DATA_HOME=str(house / "d"), APPDATA=str(house), LOCALAPPDATA=str(house / "d"))
+PORT, SERVICE_PORT, TIKTOK_PORT = "8810", "8811", "8812"
+environment["TTS_TEST_SERVER"] = "127.0.0.1:" + TIKTOK_PORT
+VOICE = "es_ES-carlfm-x_low-int8"
+# The usual is 7 MB on Linux and 13 on Windows, where the system's libraries count too.
+MAX_RAM = 18 if os.name == "nt" else 10
+
+
+def launch(*command, **options):
+    """Leaves it open until this test ends, well or badly."""
+    atexit.register(subprocess.Popen(command, **options).kill)
+
+
+def run_loop(*args, code=0, **variables):
+    r = subprocess.run([exe, *args], env={**environment, **variables}, capture_output=True, timeout=120)
+    output = (r.stdout + r.stderr).decode("utf-8", "replace").strip()
+    print(f"$ {' '.join(args)}\n{output}\n", flush=True)
+    assert r.returncode == code, f"ended with {r.returncode}"
+    return output
+
+
+def synthesize(*args):
+    file = house / "test.wav"
+    file.unlink(missing_ok=True)
+    run_loop("--test", "Hola a todos, hello everyone", "--save", str(file), *args)
+    with wave.open(str(file)) as w:
+        samples = w.readframes(w.getnframes())
+        assert w.getnframes() / w.getframerate() > 0.8, "audio too short"
+    assert max(samples) > 0, "silent audio"
+
+
+def request(path, data=None):
+    request = urllib.request.Request(f"http://127.0.0.1:{PORT}{path}", headers={"X-Panel": "1"}, data=data)
+    with urllib.request.urlopen(request, timeout=10) as r:
+        return json.load(r)
+
+
+def wait(what, condition, seconds):
+    limit = time.time() + seconds
+    while time.time() < limit:
+        if condition(request("/panel")):
+            return print("ok:", what, flush=True)
+        time.sleep(0.5)
+    raise SystemExit(f"FAILED: {what}\n{json.dumps(request('/panel'), ensure_ascii=False, indent=1)}")
+
+
+# First of all, so that it already answers when the app connects.
+launch(sys.executable, str(here / "fake_tiktok.py"), TIKTOK_PORT, "5", stdout=subprocess.DEVNULL)
+voices = run_loop("--voices").splitlines()
+if voices:
+    synthesize("--voice", voices[0], "--language", "en")
+if os.name == "nt":
+    assert any("Microsoft" in v for v in voices), "the Windows voices were not found"
+    icon = (here.parent / "src/icon.ico").read_bytes()
+    assert icon[-2000:] in Path(exe).read_bytes(), "the program has no icon"
+    assert b"vcruntime" not in Path(exe).read_bytes().lower(), "it needs a DLL that a freshly installed Windows may not have"
+run_loop("--download", VOICE)
+synthesize("--voice", "piper:" + VOICE)
+
+# A web service must not be able to open without a password.
+for bad in ["", "short"]:
+    assert "password" in run_loop("--server", code=1, PORT=SERVICE_PORT, TTS_PASSWORD=bad)
+
+key = "contraseña de prueba"
+offload = str(house / "service")
+launch(exe, "test", "--port", PORT, env=environment)
+launch(exe, "--server", env=dict(environment, PORT=SERVICE_PORT, TTS_PASSWORD=key, XDG_CONFIG_HOME=offload, APPDATA=offload))
+time.sleep(2)
+config = request("/config")["config"]
+# Without a sound card, the audio overlay lets the voice be tested all the same.
+config.update(voice="piper:" + VOICE, audio_in_overlay=True, hotkeys=True, username="test")
+request("/config", json.dumps(config).encode())
+wait("connected and with messages", lambda p: p["connected"] and p["stats"]["diamonds"] > 0, 20)
+sample = subprocess.Popen([sys.executable, str(here.parent / "examples/python/events.py"), f"http://127.0.0.1:{PORT}"], stdout=subprocess.PIPE)
+line = sample.stdout.readline().decode("utf-8", "replace")
+sample.kill()
+assert "@test" in line or "Waiting" in line, line
+print("ok: the Python example receives events", flush=True)
+wait("the voice speaks", lambda p: p["voice_ram"], 30)
+wait("reconnects after an outage", lambda p: p["connected"] and any("Trying again" in l["text"] for l in p["feed"]), 20)
+p = request("/panel")
+print(f"RAM: app {p['ram']} MB, voice {p['voice_ram']} MB", flush=True)
+assert p["ram"] <= MAX_RAM, "the app uses too much RAM"
+assert "already open" in run_loop("--port", PORT)
+assert f"127.0.0.1:{PORT}" in run_loop("--port", "8815"), "a second copy used the same settings"
+print("ok: opening it twice leads to the open one, also with another port", flush=True)
+
+
+def window_processes():
+    """MB of each process of the panel's window, which has a profile of its own."""
+    query = r"Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*cenzontle-live\window*' -and $_.Name -in 'msedge.exe','chrome.exe' } | ForEach-Object { [math]::Round($_.PrivatePageCount / 1MB) }"
+    r = subprocess.run(["powershell", "-NoProfile", "-Command", query], capture_output=True, text=True, errors="replace")
+    if r.stderr.strip():
+        print("window_processes:", r.stderr[:600], flush=True)
+    return [int(n) for n in r.stdout.split()]
+
+
+if os.name == "nt":
+    query = f"$v = (Get-Item '{exe}').VersionInfo; \"$($v.FileDescription)|$($v.CompanyName)|$($v.ProductVersion)\""
+    version = next(l for l in (here.parent / "Cargo.toml").read_text().splitlines() if l.startswith("version")).split('"')[1]
+    details = subprocess.run(["powershell", "-NoProfile", "-Command", query], capture_output=True, text=True).stdout.strip()
+    print("details of the file:", details, flush=True)
+    assert details == f"Cenzontle Live|AdairRempty|{version}", "the program does not say what it is"
+    said = []
+    limit = time.time() + 40
+    while not (mb := window_processes()) and time.time() < limit:
+        said += [l["text"] for l in request("/panel")["feed"] if l["kind"] == "failure" and l["text"] not in said]
+        time.sleep(1)
+    time.sleep(5)  # until it finishes loading
+    mb = window_processes()
+    print(f"RAM: the panel's window, {sum(mb)} MB in {len(mb)} processes", flush=True)
+    assert mb, f"the panel did not open in its own window: {said}"
+    request("/config", json.dumps({"panel_in_browser": True}).encode())
+    limit = time.time() + 30
+    while window_processes() and time.time() < limit:
+        time.sleep(1)
+    assert not window_processes(), "in browser mode its own window is still open"
+    print(f"RAM: in browser mode, only the app: {request('/panel')['ram']} MB", flush=True)
+for command in ["disconnect", "clear", "skip"]:
+    run_loop("--command", command, "--port", PORT)
+# The 45 s the voice takes to close leave time to check the web service.
+ram = verify("http://127.0.0.1:" + SERVICE_PORT, key)
+print(f"RAM: web service {ram} MB", flush=True)
+assert ram <= MAX_RAM, "the web service uses too much RAM"
+wait("the voice gives back its RAM when idle", lambda p: p["voice_ram"] is None, 70)
+
+# Deleting the voice in use, with its files open.
+request("/say", json.dumps({"text": "one, two, three, four, five, six"}).encode())
+wait("the voice to be deleted is open", lambda p: p["voice_ram"], 30)
+request("/voice-delete", json.dumps({"voice": VOICE}).encode())
+c = request("/config")
+assert "piper:" + VOICE not in c["voices"] and c["config"]["voice"] == "", "the deleted voice is still in the list"
+print("ok: a voice in use can be deleted")
+
+# What docs/openapi.yaml promises has to exist.
+missing = []
+for path, methods in re.findall(r"^  (/[\w-]+):\n((?:    .*\n)+)", (here.parent / "docs/openapi.yaml").read_text("utf-8"), re.M):
+    if path == "/quit":
+        continue  # the last one, below
+    for method in re.findall(r"^    (get|post):", methods, re.M):
+        address = f"http://127.0.0.1:{PORT}{path}" + ("?m=goals" if path == "/state" else "")
+        r = urllib.request.Request(address, data=b"{}" if method == "post" else None, headers={"X-Panel": "1"})
+        try:
+            urllib.request.urlopen(r, timeout=10).close()
+        except urllib.error.HTTPError as e:
+            missing += [f"{method} {path}"] if e.code in (404, 405) else []
+assert not missing, f"documented but not there: {missing}"
+print("ok: every documented path exists")
+
+run_loop("--command", "quit", "--port", PORT)
+time.sleep(3)
+try:
+    request("/panel")
+except OSError:
+    print("ok: it closes when asked")
+else:
+    raise SystemExit("FAILED: it is still open")
+if os.name == "nt":
+    assert not window_processes(), "the panel's window was left open"
+    print("ok: and its window gives back all its RAM")
+print("All good.")

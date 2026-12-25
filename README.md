@@ -1,0 +1,174 @@
+<p align="center"><img src="src/web/icon.svg" width="96" alt=""></p>
+
+# Cenzontle Live
+
+[Español](docs/es/README.md)
+
+Reads your TikTok live's chat and gifts aloud, and gives you overlays, alerts and games for your viewers.
+Made for modest laptops: **a single file of about 2.5 MB that uses around 7 MB of RAM on Linux and 17 on Windows**.
+
+Free, with its code in the open, no account and no ads. All it asks for is your username. For Windows, Linux, Android
+and your own server.
+
+![The panel on a computer and the phone view](docs/cover.webp)
+
+> Not a TikTok app, nor related to TikTok, TikTok LIVE or Spotify.
+
+## Where it comes from
+
+**This is a recreation made by Claude, Anthropic's AI, of a personal and private .NET app** that read the chat with
+Windows' accessibility voices. Claude wrote it again from scratch in Rust, at the request and under the supervision of
+that app's author, to use the least resources possible.
+
+It is published as a tool for creative freedom, not as a product. That is why it depends on as little as possible:
+everything runs on your own device, it collects no data, and it only connects to TikTok, to the download of the voices
+you choose and to the programs you set up.
+
+## Try it
+
+| System | Download |
+|---|---|
+| Windows 10 and 11 | [cenzontle-live-windows-x64.exe](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-windows-x64.exe) |
+| Android 6 or later | [cenzontle-live-android.apk](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-android.apk) |
+| Linux | [x64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-arm64.tar.gz) |
+| Your server | [Web service](docs/HOSTING.md) |
+
+Open it, type your username and press “Connect”. There is nothing to install. If Windows warns about an unknown publisher:
+“More info” and “Run anyway”. [Why it warns, and how to check your file](docs/MANUAL.md#warnings-when-installing-it).
+
+On Windows the panel has its own window, which takes about 130 MB while open. Close it and that memory comes back: the app
+keeps reading from its icon by the clock. On Linux the panel opens in your browser.
+
+The rest, step by step, is in the [manual](docs/MANUAL.md). **Something does not work?**
+[Look for what you see here](docs/MANUAL.md#something-does-not-work).
+
+**It is new, and testers are wanted.** If something fails or could be better in your live,
+[tell us](https://github.com/AdairRempty/cenzontle-live/issues/new/choose), in English or Spanish.
+
+## Overlays
+
+![Goals, alerts, chat, top gifters, poll, timer and avatar over a live](docs/overlays.webp)
+
+Copy each one's link in the panel and paste it in your program: a “Link” source in **TikTok LIVE Studio**, or a
+“Browser” source in **OBS**.
+
+There are eighteen: chat, alerts, audio, subtitles, avatar, top gifters, top likes, latest and biggest gift, goals,
+viewers, timer, giveaway, poll, song, wheel, duel, auction and points. You change colours, font and size, or everything
+with your own CSS.
+
+## Play with your viewers
+
+![Wheel, duel between two teams, auction and points](docs/games.webp)
+
+A gift can spin the wheel, give to a team, bid, add minutes to the timer, change the scene in OBS, press a key in your
+game or call a monster in Minecraft.
+
+## From your phone
+
+![Live, voice, games and settings on the phone](docs/phone.webp)
+
+The same app has a view made for the thumb. The voice can play on the phone, and from there you pause, skip messages or
+open a giveaway. On Android it also works on its own, without a computer.
+
+## Everything it does
+
+| | |
+|---|---|
+| **Read** | Chat, gifts, followers, subscriptions, likes, shares and joins, with phrases you can edit |
+| **Gifts, said properly** | “3 Roses”, and more than a thousand in Spanish with their plural and gender: «una Rosa», «veintiuna Rosas» |
+| **Try it without a live** | Pretend gifts, messages and commands from the panel, to see how everything sounds and looks |
+| **Moderate** | Word lists ready to use, by levels in each language, and yours. It sees through 𝓯𝓪𝓷𝓬𝔂 letters and disguises. One click blocks someone |
+| **Choose who is read** | Everyone, followers, subscribers, moderators, gifters or your fan club. Each person can have their own voice |
+| **Songs** | Viewers request them with `!song`, with limits or your approval. As a list or with your own Spotify |
+| **OBS** | Switch scenes, stream, record and save clips from the panel or the phone |
+| **Alerts** | By gift, diamonds, likes, follower, subscription, command or goal, with sound, image and phrase |
+| **Games** | Timer, goals, giveaway, poll, wheel, duel, auction, loyalty points and reminders |
+| **VTubers** | An avatar that moves its mouth with the voice, and VTube Studio hotkeys |
+| **Other programs** | [API](docs/API.md), webhooks, Minecraft, keys, Stream Deck and keyboard shortcuts |
+| **When it ends** | A summary of each live |
+| **Languages** | Menus in English or Spanish; lives in English, Spanish or Portuguese. Each chosen separately |
+
+![Finding a gift and changing how it is said](docs/gifts.webp)
+
+## How much it uses
+
+| Situation | RAM | CPU |
+|---|---|---|
+| Open, without a live | 6 MB | None |
+| Quiet live, with the panel and nine overlays | 7 MB | 0.3 % of one core |
+| Huge live: 10,000 events per second from 200,000 people | 21 MB at most | 38 % of one core |
+
+| What is added | RAM | When |
+|---|---|---|
+| Windows: its icon by the clock and the system's libraries | About 10 MB | Always |
+| Windows: the panel's own window | 120 to 140 MB | Only while it is open |
+| Robotic voice | Almost none | While it speaks |
+| Natural voice | 100 to 190 MB | While it speaks, and up to 45 s later |
+
+What you do not use is not loaded: OBS, songs, points or the games cost nothing while they are off. **To use the least:**
+close the panel once everything is ready, or tick “Open this panel in my browser” if you always have one open.
+
+These are approximate figures. The first table is from Linux x64 and comes out of `tests/load.py`; the second, from
+Windows 11 and from the tests on GitHub. The overlays also take what your streaming program needs to show them.
+
+## Voices
+
+| Voice | RAM while speaking |
+|---|---|
+| Robotic ([espeak-ng](https://github.com/espeak-ng/espeak-ng)) | Almost none |
+| Windows' or your phone's | Whatever your system uses |
+| Natural, to download from the panel: more than 300 in dozens of languages | 100 to 190 MB |
+
+They work offline. The voice engine closes by itself when nobody writes, and gives its RAM back.
+
+**Can you earn money with them?** It depends on the voice, and the panel says so next to each one. At first it only shows
+the ones that allow it.
+
+| Label | It means |
+|---|---|
+| ✔ You can make money | Public domain, or a licence without conditions |
+| ✔ If you give credit | Put the text of “Copy credit” in your profile or description |
+| ✔ With a note | Its licence allows it, but the note warns about something in its origin |
+| ⚠ Avoid it | It was built from a non-commercial voice, or nobody knows where it came from |
+| ✖ Doesn't allow it | Its licence forbids it |
+
+The labels come from each voice's card and from
+[Piper's list](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/COMMERCIAL_USE.md), and are in `src/licenses.tsv`.
+Windows' licence does not mention commercial use of its voices. This is a guide, not legal advice.
+
+## Spotify
+
+Viewers can add songs to your own queue. Spotify asks each person to create a free app of their own, once and with
+Premium: **[how to create it, step by step](docs/SPOTIFY.md)**.
+
+## Documentation
+
+| For | |
+|---|---|
+| Using it | [Manual](docs/MANUAL.md) |
+| Fixing something | [Something does not work](docs/MANUAL.md#something-does-not-work) |
+| Requesting songs with your Spotify | [Create your Spotify app](docs/SPOTIFY.md) |
+| Connecting your own programs | [API](docs/API.md), [OpenAPI](docs/openapi.yaml) and [examples](examples) |
+| Changing it | [Contributing](CONTRIBUTING.md) and [architecture](docs/ARCHITECTURE.md) |
+| Hosting it | [Web service](docs/HOSTING.md) |
+| Following the project | [Changes](CHANGELOG.md) and [security](SECURITY.md) |
+
+## Why “Cenzontle”?
+
+The *cenzontle*, or mockingbird, is one of Mexico's great voices. Its name comes from Nahuatl and carries
+*centzontli* inside: “four hundred”, which was also the way to say “countless”. It is the bird of four hundred
+voices: it imitates everything it hears and hardly ever repeats itself.
+
+An app that gives a voice to your whole chat could not be called anything else. This one, though, sings light.
+
+## Terms and licence
+
+- [Terms of use](TERMS.md). You answer for what you stream. Songs are **only a remote control**: the app neither
+  plays nor streams music, and connecting Spotify gives you no permission to stream theirs.
+- [Apache 2.0 with Commons Clause](LICENSE). **Yes:** use it, change it and share it, also if you earn money with
+  your lives. **No:** sell the app, or charge for hosting it or for its support.
+
+It uses [piratetok-live-rs](https://github.com/PirateTok/live-rs) (0BSD) as a reference for the protocol,
+[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0, includes espeak-ng, GPL-3.0) as the engine of
+the natural voices, and the voices of [Piper](https://github.com/OHF-Voice/piper1-gpl). The engine and the voices
+do not come with the app: they are downloaded from their site when you ask for them.

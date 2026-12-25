@@ -1,0 +1,148 @@
+name: Tests
+on:
+  push:
+    # Tags are tested by release.yml, which calls this same file.
+    branches: [main]
+  # Proposals from anyone. They get no secrets and can write nothing.
+  pull_request:
+  workflow_call:
+    inputs:
+      save_image:
+        description: Leaves the already tested container image ready to publish
+        type: boolean
+concurrency:
+  # With the name of the calling workflow: otherwise, a release and a push would cancel each other.
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: 1
+      EXE: cenzontle-live-windows-x64.exe
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup component add clippy rustfmt
+      - run: echo "RUST=$(rustc -V | cut -d ' ' -f 2)" >> "$GITHUB_ENV"
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: windows-${{ env.RUST }}-${{ hashFiles('Cargo.lock') }}
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+      - run: mv target/release/cenzontle-live.exe "$EXE"
+      - name: From start to finish
+        run: python tests/smoke.py "$EXE"
+      - name: Security
+        run: python tests/security.py "$EXE"
+      - name: Songs
+        run: python tests/songs.py "$EXE"
+      - name: TikTok's page, when it wants to check
+        run: python tests/visit.py "$EXE"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-x64
+          path: ${{ env.EXE }}
+          if-no-files-found: error
+      - name: Package for the Microsoft Store
+        shell: pwsh
+        env:
+          STORE_NAME: ${{ vars.STORE_NAME }}
+          STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER }}
+          STORE_PUBLISHER_NAME: ${{ vars.STORE_PUBLISHER_NAME }}
+        run: ./windows/package.ps1 $env:EXE cenzontle-live.msix -Test
+      - uses: actions/upload-artifact@v7
+        with:
+          name: microsoft-store
+          path: cenzontle-live.msix
+          if-no-files-found: error
+
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: x64, machine: ubuntu-24.04 }
+          - { system: arm64, machine: ubuntu-24.04-arm }
+    name: linux-${{ matrix.system }}
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 30
+    env:
+      SYSTEM: ${{ matrix.system }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y espeak-ng libssl-dev pkg-config
+      - run: rustup component add clippy rustfmt
+      - run: echo "RUST=$(rustc -V | cut -d ' ' -f 2)" >> "$GITHUB_ENV"
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: linux-${{ matrix.system }}-${{ env.RUST }}-${{ hashFiles('Cargo.lock') }}
+      - run: cargo fmt --check
+      - name: Licences of the libraries
+        run: |
+          python3 tools/licenses.py
+          git diff --exit-code THIRD-PARTY-LICENSES.txt || { echo "::error::Run tools/licenses.py and commit the result."; exit 1; }
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo doc --no-deps --document-private-items --locked
+        env:
+          RUSTDOCFLAGS: -D warnings
+      - run: cargo test --locked
+      - name: Build on Ubuntu 22.04
+        run: docker build --target program --output out .
+      - name: From start to finish
+        run: python3 tests/smoke.py out/cenzontle-live
+      - name: Security
+        run: python3 tests/security.py out/cenzontle-live
+      - name: Songs
+        run: python3 tests/songs.py out/cenzontle-live
+      - name: OBS
+        run: python3 tests/obs.py out/cenzontle-live
+      # The ARM machine brings no browser.
+      - name: TikTok's page, when it wants to check
+        if: env.SYSTEM == 'x64'
+        run: python3 tests/visit.py out/cenzontle-live
+      - name: Pages, in the browser the machine brings
+        if: matrix.system == 'x64'
+        run: |
+          npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP" playwright@1.63.0
+          node tests/pages.js out/cenzontle-live
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+          CHROME: /usr/bin/google-chrome
+          NODE_PATH: ${{ runner.temp }}/node_modules
+      - name: Test of the container image
+        run: |
+          docker build --provenance=false -t tts:test .
+          bash tests/container.sh
+      - name: Package
+        run: |
+          mkdir cenzontle-live
+          cp out/cenzontle-live README.md LICENSE TERMS.md THIRD-PARTY-LICENSES.txt cenzontle-live
+          tar czf "cenzontle-live-linux-$SYSTEM.tar.gz" cenzontle-live
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-${{ matrix.system }}
+          path: cenzontle-live-linux-${{ matrix.system }}.tar.gz
+          if-no-files-found: error
+      - if: inputs.save_image
+        run: docker save tts:test | gzip > image.tar.gz
+      - if: inputs.save_image
+        uses: actions/upload-artifact@v7
+        with:
+          name: image-${{ matrix.system }}
+          path: image.tar.gz
+          if-no-files-found: error
+          retention-days: 1

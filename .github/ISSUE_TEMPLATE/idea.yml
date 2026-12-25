@@ -1,0 +1,14 @@
+name: An idea / Una idea
+description: Escribe en español o en inglés. Write in English or Spanish.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What would you like to be able to do in your live? / ¿Qué te gustaría poder hacer en tu directo?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How do you imagine it? / ¿Cómo te lo imaginas?

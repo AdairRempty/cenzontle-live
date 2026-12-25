@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="channel">Voz del directo</string>
+  <string name="disconnected">Sin conectar</string>
+  <string name="connecting">Conectando con @%s…</string>
+  <string name="waiting">@%s: esperando a que empiece el directo</string>
+  <string name="live">En vivo: @%s</string>
+  <string name="pause">Pausar</string>
+  <string name="resume">Seguir</string>
+  <string name="skip">Saltar</string>
+  <string name="close">Cerrar</string>
+  <string name="no_voice">Este celular no tiene ninguna voz instalada.</string>
+  <string name="no_language">Este celular no tiene voz en «%s».</string>
+  <string name="does_not_open">No se pudo abrir la app: %s</string>
+  <string name="visit">Si TikTok te pide algo, hazlo aquí. Se cierra solo y no hace falta iniciar sesión.</string>
+</resources>

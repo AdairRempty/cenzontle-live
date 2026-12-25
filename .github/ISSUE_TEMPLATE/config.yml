@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: A security problem / Un problema de seguridad
+    url: https://github.com/AdairRempty/cenzontle-live/security/advisories/new
+    about: In private, please. / En privado, por favor.

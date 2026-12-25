@@ -1,0 +1,36 @@
+name: Something does not work / Algo no funciona
+description: Escribe en español o en inglés. Write in English or Spanish.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The answer may already be in the manual: [English](https://github.com/AdairRempty/cenzontle-live/blob/main/docs/MANUAL.md) · [español](https://github.com/AdairRempty/cenzontle-live/blob/main/docs/es/MANUAL.md).
+        Do not write passwords or overlay links here. · No escribas aquí contraseñas ni enlaces de tus overlays.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect? / ¿Qué pasa y qué esperabas?
+      description: If the app shows a message, copy it. / Si la app muestra un mensaje, cópialo.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again / Cómo hacer que pase otra vez
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: Where / Dónde
+      options: [Windows, Linux, Android, Web service / Servicio web]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version / Versión
+      description: At the end of the panel's help. / Al final de la ayuda del panel.
+    validations:
+      required: true

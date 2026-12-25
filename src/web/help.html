@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Help · Cenzontle Live</title>
+<link rel="icon" href="/icon.svg">
+<style>
+  :root { color-scheme: dark; --line: #31343d; --soft: #abafbc; }
+  body { margin: 0 auto; max-width: 720px; padding: 10px 16px 60px; background: #16171b; color: #eceef2; font: 16px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; }
+  [hidden] { display: none !important; }
+  nav { position: sticky; top: 0; background: #16171b; }
+  #back { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; color: inherit; text-decoration: none; font-weight: 600; }
+  svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  h1 { font-size: 24px; margin: 6px 0 14px; }
+  details { border-top: 1px solid var(--line); }
+  details:last-child { border-bottom: 1px solid var(--line); }
+  details { scroll-margin-top: 50px; }
+  summary { padding: 13px 0; font-weight: 600; cursor: pointer; }
+  ul, dl, p { margin: 0 0 14px; }
+  ul, ol { padding-left: 20px; }
+  li, dd { margin-bottom: 5px; }
+  dt { font-weight: 600; }
+  dd { margin-left: 0; color: var(--soft); }
+  code { background: #2a2d35; padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  a { color: #8fd8ff; }
+  :focus-visible { outline: 3px solid #8fd8ff; outline-offset: 2px; }
+</style>
+<nav><a id="back" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span></span></a></nav>
+
+<main lang="en" hidden>
+  <h1>Help</h1>
+  <details data-theme="read"><summary>Connecting and choosing what is read</summary><ul>
+    <li>Your TikTok username is enough. No stream key or password.</li>
+    <li>You can connect before going live: the app waits for the stream to start.</li>
+    <li>A message with a blocked word is skipped entirely, on screen too. The name of whoever writes also counts.</li>
+    <li>Moderation: each language has its own list, with three levels. It sees through disguises like “sh1t” or “s h i t”. No list catches everything.</li>
+    <li>If it blocks something that is normal in your live, add it to “Allowed words”.</li>
+    <li>Tap or click a chat message to block that person or a word, skip it, or give them their own voice. Whatever you block also disappears from the overlays and from what is waiting to be read.</li>
+    <li>To ignore someone you can also type their @username or their name; accents and fancy letters don't matter. By @ or from the chat, changing their name won't get them around it.</li>
+    <li>“Who to read” only applies to chat: matching one ticked box is enough. Gifts and events are not affected.</li>
+    <li>Moderators can use <code>!skip</code>, <code>!mute</code> (again to undo) and <code>!block @user</code> if you allow it. They can't block each other.</li>
+    <li>Tests don't count towards rankings or goals. To try a command without a live, type it next to “Test voice” and press “Chat” in “Test without going live”.</li>
+  </ul></details>
+  <details data-theme="voice"><summary>Which voice to pick</summary><dl>
+    <dt>Automatic</dt><dd>Your system's voice for that language. If there is none, the robotic one.</dd>
+    <dt>Robotic</dt><dd>Uses the least memory.</dd>
+    <dt>Downloaded</dt><dd>The most natural. Offline; they use memory only while speaking.</dd>
+    <dt>The listening phone or browser's voice</dt><dd>The other device speaks. No memory used here.</dd></dl>
+    <p>If a voice asks for credit, put it in your profile or stream description.</p>
+    <p>“Personal voices” gives another voice to whoever you choose, or to gifts above a certain value; the person's voice comes first. Downloaded voices don't change pitch. Two downloaded voices at once use the memory of both.</p></details>
+  <details data-theme="phone"><summary>Using it from a phone</summary><ul>
+    <li>Open the panel's address in the phone's browser and tap “Play the voice here”. Turn it off in the Voice section.</li>
+    <li>Keep the page visible: with the screen off, the browser stops reading.</li>
+    <li>“Install” makes it another app on the phone.</li>
+    <li>The voice is the phone's accessibility voice. On Android, change it in Settings › Accessibility › Text-to-speech output.</li>
+  </ul></details>
+  <details data-theme="phrases"><summary>Phrases and pronunciation</summary><ul>
+    <li>The <code>+ nick</code>, <code>+ gift</code>… buttons insert a value that changes with every message.</li>
+    <li>An empty phrase says nothing.</li>
+    <li>The language of the live and the language of these menus are independent. Changing the live's also changes the phrases and commands you have not edited.</li>
+    <li>“Restore phrases” brings back the ones that come with that language.</li>
+    <li><code>{count|like|likes}</code> picks singular or plural.</li>
+    <li>Pronunciation fixes names, acronyms or foreign words. “gg” can be read “gee gee”.</li>
+    <li>Reminders are said every so many minutes, only while you are live.</li>
+  </ul></details>
+  <details data-theme="gifts"><summary>Gift names</summary><ul>
+    <li>What you type goes before the built-in list.</li>
+    <li>The number next to “Gifts” counts the ones that arrived and have no name in your language yet.</li>
+  </ul></details>
+  <details data-theme="alerts"><summary>Rules and alerts</summary><ul>
+    <li>A rule links something that happens to what you choose in “Add action”: a sound, an image, a phrase, the wheel, OBS, VTube Studio, keys, Minecraft or another program.</li>
+    <li>If several match, the most specific one wins.</li>
+    <li>Press keys (Windows): goes to the window in front. “Held for” keeps them down, for example 2000 to walk for two seconds. Some online games forbid it and can ban you: check their rules.</li>
+    <li>Price in points: only for commands, and only if points are on. Tests are free.</li>
+    <li>Use only music and sounds you have permission for: TikTok can mute or cut your stream.</li>
+  </ul></details>
+  <details data-theme="activities"><summary>Games, points and timer</summary><ul>
+    <li>Giveaway: anyone who types the word in chat joins.</li>
+    <li>Poll: chat votes with the number. Voting again changes the vote.</li>
+    <li>Timer: every gift, like or follower adds the time you set. You can also change it by hand.</li>
+    <li>Wheel: write what it can land on and spin it here, or from a rule with “Spin the wheel”.</li>
+    <li>Duel: chat types the name of a team to join, and from then on their gifts count for it. If a team has its own gift, that one always counts for it.</li>
+    <li>Auction: whoever sends the most diamonds before the end wins. A gift in the last 10 seconds extends it.</li>
+    <li>Points: viewers earn them by taking part and see them with <code>!points</code>. They have no money value.</li>
+    <li>Minecraft (Java server): put <code>enable-rcon=true</code> and a <code>rcon.password</code> in <code>server.properties</code>, restart it and connect here. In commands you can use <code>{nick}</code>, <code>{gift}</code> and <code>{count}</code>.</li>
+    <li>⚠ Giving prizes by chance in exchange for gifts can count as gambling in many countries and break TikTok's rules. Make taking part free.</li>
+  </ul></details>
+  <details data-theme="songs"><summary>Songs your viewers request</summary><ul>
+    <li>Chat requests with <code>!song Hey Jude</code> (you can change the command), and people can remove their own latest request with <code>!remove</code>, never someone else's. After that they wait 10 seconds.</li>
+    <li>“Who can request”: matching one ticked box is enough. If you also set a gift, both are needed.</li>
+    <li>Without Spotify it is a list: tick ✓ when you finish each one. Made for live musicians and DJs.</li>
+    <li>With “Required gift”, each of those gifts is worth one song, with no waiting.</li>
+    <li>Your own Spotify app, just once and with a Premium account:<ol>
+      <li>Go to <a href="https://developer.spotify.com/dashboard" rel="noreferrer">developer.spotify.com/dashboard</a> and press “Create app”.</li>
+      <li>Under “Redirect URIs” paste the address shown in the Songs section, exactly as it is, and press “Add”. Choose “Web API” and save. If Spotify says “redirect_uri: Not matching configuration”, that address is missing there or is not identical.</li>
+      <li>Copy the “Client ID”, paste it in the app and press “Connect Spotify”. The “Client secret” isn't needed.</li>
+      <li>Playing from another account? Add it under “User Management” in your Spotify app.</li>
+    </ol></li>
+    <li>Spotify must be open and playing on some device. Songs go in one at a time; while they wait here you can still remove them.</li>
+    <li>Spotify's permission lasts 6 months. After that, connect again.</li>
+    <li>The permission is stored only on the computer running the app. You can also withdraw it at <code>spotify.com/account/apps</code>.</li>
+    <li><strong>The app is only a remote control: it doesn't play or stream any music.</strong> Spotify is for personal use and gives no right to broadcast its music. Listen on headphones and keep its sound out of your live: TikTok can mute or cut it. The rest is in the <a href="/terms">terms of use</a>.</li>
+  </ul></details>
+  <details data-theme="overlays"><summary>Adding overlays to your stream</summary><ul>
+    <li>TikTok LIVE Studio: add a “Link” source and paste the link. It does not accept links with an IP: copy them with “The links are for: TikTok LIVE Studio”. They go through nip.io, a public name that leads back to your own computer; what you stream does not pass through it.</li>
+    <li>The sliders next to each overlay open its settings: size, place, colors and, in the chat, what shows and whether messages stay or disappear. It changes at once: there is no need to paste the link again.</li>
+    <li>OBS: add a “Browser” source.</li>
+    <li>Frozen? Copy the link again and replace the old one. Every copy is different, which forces a reload.</li>
+    <li>Streaming from another computer? Open the app with <code>--lan</code> and replace <code>127.0.0.1</code> with this computer's IP.</li>
+    <li>Each overlay loads profile and gift pictures straight from TikTok; the app does not store them. If a picture doesn't load, only the name is shown. Turn them off in Overlays.</li>
+    <li>“Latest and biggest gift” can show just one: add <code>&amp;only=follow</code>, <code>&amp;only=gift</code> or <code>&amp;only=biggest</code> to the link.</li>
+    <li>“Audio” is sound only: it sends the voice straight into your streaming program.</li>
+    <li>Did a link show up on your stream? “Change links” makes the old one stop working. It only appears if the app has a password.</li>
+  </ul></details>
+  <details data-theme="obs"><summary>Controlling OBS</summary><ul>
+    <li>In OBS 28 or later: Tools › WebSocket Server Settings › Enable. “Show Connect Info” has the password. Paste it in Overlays › OBS.</li>
+    <li>Once connected, buttons for scenes, streaming, recording and clips show up in “Live” and in the phone view.</li>
+    <li>Each rule can switch scenes, show or hide a source, mute an audio source or save a clip: “Add action” › OBS. “For” is how long until it is undone; 0 keeps it that way.</li>
+    <li>If several gifts arrive in a row, the scene you had comes back at the end. If you change it yourself, yours stays. Rules can't start or stop the stream.</li>
+    <li>Clips need the replay buffer: Settings › Output › Replay Buffer.</li>
+    <li>OBS on another computer? Use its IP as the address, for example <code>192.168.1.20:4455</code>.</li>
+    <li>A panel inside OBS: Docks › Custom Browser Docks, with the address <code>http://127.0.0.1:8765/mobile</code>.</li>
+    <li>The stream key goes only in OBS. This app never needs it.</li>
+  </ul></details>
+  <details data-theme="vtuber"><summary>Avatar and VTube Studio</summary><ul>
+    <li>The “Avatar” overlay moves its mouth with the voice. Upload its images in “Alerts”.</li>
+    <li>VTube Studio: turn on Settings › Start API and press “Connect”. The first time it asks for permission in its window.</li>
+    <li>After that, each rule can trigger one of your model's hotkeys.</li>
+  </ul></details>
+  <details data-theme="programs"><summary>Stream Deck, shortcuts and other programs</summary><ul>
+    <li><code>cenzontle-live --command skip</code> sends a command to the open app. Also: <code>pause</code>, <code>mute</code>, <code>clear</code>, <code>winner</code>.</li>
+    <li>With OBS: <code>--command "obs-scene Game"</code> switches scenes. Also: <code>obs-show</code>, <code>obs-hide</code> and <code>obs-mute</code> with a name; <code>obs-clip</code>, <code>obs-stream</code>, <code>obs-stream-stop</code>, <code>obs-record</code> and <code>obs-record-stop</code>.</li>
+    <li>On Windows, “Keyboard shortcuts” in VTuber lets you pause, skip, clear and mute from any window: Ctrl+Alt+P, S, C and M. They start working when you reopen the app.</li>
+    <li>Your own program can receive the events at <code>/events</code>. See <code>API.md</code>.</li>
+  </ul></details>
+  <details data-theme="problems"><summary>Something does not work</summary><dl>
+    <dt>“TikTok wants to check that a person is there”</dt><dd>TikTok gives every visitor a small note to recognise them, and sometimes wants to see a person first. Press “Open TikTok” and do what it asks: the window closes by itself. You don't need to sign in, and only that note is read. If it keeps appearing, leave the app open, or try later or from another network. TikTok decides, so it does not always work. A server has no screen for it and only keeps trying.</dd>
+    <dt>“Not live”</dt><dd>The username is right, but that account is not live yet. The app looks every 45 seconds and connects by itself.</dd>
+    <dt>“That user does not exist on TikTok.”</dt><dd>Type what comes after the @ in your profile, not the name in large letters.</dd>
+    <dt>Windows, the antivirus or Android warn about the app</dt><dd>It is new and not signed, so they don't know it. Download it only from its page on GitHub, and don't turn your protection off. How to check that the file is the official one is in the manual.</dd>
+    <dt>Nothing is heard</dt><dd>Look at “Pause” and “Mute”. Then press “Test voice”: if it sounds, check who is read in “What is read aloud”; if not, check the volume and the speakers.</dd>
+    <dt>You hear it, but your viewers do not</dt><dd>Capture the sound of the computer in your streaming program, or add the “Audio” overlay and tick “Voice plays through the “Audio” overlay”. If that overlay is not open anywhere, the voice plays on the computer.</dd>
+    <dt>It reads with another accent</dt><dd>Your computer has no voice in that language. Download one in “Voice”.</dd>
+    <dt>“Could not download…”</dt><dd>Check your connection and try again in a few minutes. An antivirus or the network of a school or a job may be blocking it.</dd>
+    <dt>LIVE Studio says that the link is not valid</dt><dd>In Overlays, choose “The links are for: TikTok LIVE Studio” and copy it again.</dd>
+    <dt>“redirect_uri: Not matching configuration”</dt><dd>The address in “Songs” is missing in your Spotify app or is not identical. Copy it with its button, paste it there and press “Add” and “Save”.</dd>
+    <dt>Opening the app again does not open another one</dt><dd>There is only one at a time: it shows you the one that was open. To close it use “Quit the app”; closing its window is not enough.</dd>
+    <dt>“Another program is using port 8765”</dt><dd>Close it, or open the app with <code>--port 8770</code> and copy your overlay links again.</dd>
+    <dt>The phone asks for a password</dt><dd>It is the one the app was opened with on the computer, not TikTok's.</dd>
+    <dt>The voice stops on the phone</dt><dd>Keep the page in sight, or use the Android app.</dd>
+    <dt>A setting looks as if it was not saved</dt><dd>The page could not reach the app at that moment. The panel of the computer saves it by itself when it connects again. The phone page goes back to what is saved: change it once more.</dd></dl>
+    <p>There is more in the <a href="https://github.com/AdairRempty/cenzontle-live/blob/main/docs/MANUAL.md#something-does-not-work" target="_blank" rel="noreferrer">manual</a>.</p></details>
+  <p>Independent app: it is not from TikTok or Spotify and has no relation with them.</p>
+  <p><a href="/licenses">Licences of the app and what it includes</a> · <a href="/terms">Terms of use</a></p>
+</main>
+
+<main lang="es" hidden>
+  <h1>Ayuda</h1>
+  <details data-theme="read"><summary>Conectar y elegir qué se lee</summary><ul>
+    <li>Basta tu usuario de TikTok. No hace falta clave de transmisión ni contraseña.</li>
+    <li>Puedes conectar antes de empezar: la app espera a que abras el directo.</li>
+    <li>Un mensaje con una palabra bloqueada no se lee entero, ni sale en pantalla. También cuenta el nick.</li>
+    <li>Moderación: cada idioma trae su lista, con tres niveles. Reconoce disfraces como «m13rda» o «m i e r d a». Ninguna lista lo atrapa todo.</li>
+    <li>Si bloquea algo que en tu directo es normal, agrégalo a «Palabras permitidas».</li>
+    <li>Toca o haz clic en un mensaje del chat para bloquear a esa persona o una palabra, saltarlo o darle voz propia. Lo bloqueado desaparece también de los overlays y de lo que falta por leer.</li>
+    <li>Para ignorar a alguien también puedes escribir su @usuario o su nombre, sin importar acentos ni letras de adorno. Con el @ o desde el chat no se escapa aunque cambie de nombre.</li>
+    <li>«A quién leer» solo se aplica al chat: con marcar una casilla que cumpla, basta. Los regalos y avisos no cambian.</li>
+    <li>Los moderadores pueden usar <code>!saltar</code>, <code>!silenciar</code> (otra vez para volver) y <code>!bloquear @usuario</code> si lo permites. Entre ellos no se pueden bloquear.</li>
+    <li>Las pruebas no cuentan para rankings ni metas. Para probar un comando sin directo, escríbelo junto a «Probar voz» y pulsa «Chat» en «Probar sin estar en vivo».</li>
+  </ul></details>
+  <details data-theme="voice"><summary>Qué voz elegir</summary><dl>
+    <dt>Automática</dt><dd>La de tu sistema en ese idioma. Si no hay, la robótica.</dd>
+    <dt>Robótica</dt><dd>La que menos memoria usa.</dd>
+    <dt>Descargadas</dt><dd>Las más naturales. Sin internet; ocupan memoria solo mientras hablan.</dd>
+    <dt>La del celular o navegador que escucha</dt><dd>Habla el otro dispositivo. Aquí no gasta memoria.</dd></dl>
+    <p>Si la voz pide crédito, ponlo en tu perfil o en la descripción del directo.</p>
+    <p>«Voces propias» da otra voz a quien elijas o a los regalos desde cierto valor; la de la persona va primero. Las descargadas no cambian de tono. Con dos descargadas a la vez se ocupa la memoria de ambas.</p></details>
+  <details data-theme="phone"><summary>Usarla desde el celular</summary><ul>
+    <li>Abre la dirección del panel en el navegador del teléfono y toca «Poner la voz aquí». Se apaga en la sección Voz.</li>
+    <li>Deja la página a la vista: con la pantalla apagada, el navegador deja de leer.</li>
+    <li>Con «Instalar» queda como una app más.</li>
+    <li>La voz es la de accesibilidad del teléfono. En Android se cambia en Ajustes › Accesibilidad › Salida de texto a voz.</li>
+  </ul></details>
+  <details data-theme="phrases"><summary>Frases y pronunciación</summary><ul>
+    <li>Los botones <code>+ nick</code>, <code>+ regalo</code>… insertan un dato que cambia en cada mensaje.</li>
+    <li>Una frase vacía no dice nada.</li>
+    <li>El idioma del directo y el de estos menús son independientes. Al cambiar el del directo cambian también las frases y los comandos que no hayas editado.</li>
+    <li>«Restaurar frases» pone otra vez las que trae ese idioma.</li>
+    <li><code>{cantidad|like|likes}</code> elige singular o plural.</li>
+    <li>Pronunciación: corrige nicks, siglas o palabras de otro idioma. «gg» puede leerse «yi yi».</li>
+    <li>Los recordatorios se dicen cada tantos minutos, solo mientras estás en vivo.</li>
+  </ul></details>
+  <details data-theme="gifts"><summary>Nombres de los regalos</summary><ul>
+    <li>Lo que escribas va antes que la lista incluida.</li>
+    <li>El número junto a «Regalos» son los que llegaron y aún no tienen nombre en tu idioma.</li>
+  </ul></details>
+  <details data-theme="alerts"><summary>Reglas y alertas</summary><ul>
+    <li>Una regla une algo que pasa con lo que elijas en «Agregar acción»: un sonido, una imagen, una frase, la ruleta, OBS, VTube Studio, teclas, Minecraft u otro programa.</li>
+    <li>Si se cumplen varias, gana la más específica.</li>
+    <li>Pulsar teclas (Windows): llegan a la ventana que esté delante. «Pulsadas» las mantiene, por ejemplo 2000 para caminar dos segundos. Algunos juegos en línea lo prohíben y pueden expulsarte: mira sus reglas.</li>
+    <li>Precio en puntos: solo para comandos y con los puntos activados. Las pruebas son gratis.</li>
+    <li>Usa solo música y sonidos con permiso: TikTok puede silenciar o cortar el directo.</li>
+  </ul></details>
+  <details data-theme="activities"><summary>Juegos, puntos y temporizador</summary><ul>
+    <li>Sorteo: participa quien escriba la palabra en el chat.</li>
+    <li>Encuesta: el chat vota con el número. Votar otra vez cambia el voto.</li>
+    <li>Temporizador: cada regalo, like o seguidor suma el tiempo que indiques. También puedes cambiarlo a mano.</li>
+    <li>Ruleta: escribe en qué puede caer y gírala aquí, o desde una regla con «Girar la ruleta».</li>
+    <li>Duelo: el chat escribe el nombre de un equipo para unirse, y desde ahí sus regalos cuentan para él. Si un equipo tiene su propio regalo, ese siempre cuenta para él.</li>
+    <li>Subasta: gana quien envíe más diamantes antes del final. Un regalo en los últimos 10 segundos la alarga.</li>
+    <li>Puntos: el público los gana participando y los ve con <code>!puntos</code>. No valen dinero.</li>
+    <li>Minecraft (servidor Java): pon <code>enable-rcon=true</code> y un <code>rcon.password</code> en <code>server.properties</code>, reinícialo y conéctalo aquí. En los comandos puedes usar <code>{nick}</code>, <code>{regalo}</code> y <code>{cantidad}</code>.</li>
+    <li>⚠ Dar premios al azar a cambio de regalos puede contar como juego de apuestas en muchos países y romper las reglas de TikTok. Haz que participar sea gratis.</li>
+  </ul></details>
+  <details data-theme="songs"><summary>Canciones que pide el público</summary><ul>
+    <li>El chat pide con <code>!cancion Hey Jude</code> (el comando se puede cambiar), y cada quien quita la última que pidió con <code>!quitar</code>, nunca la de otra persona. Tras quitarla hay que esperar 10 segundos.</li>
+    <li>«Quién puede pedir»: basta cumplir una de las casillas. Si además pones un regalo, hacen falta las dos cosas.</li>
+    <li>Sin Spotify es una lista: marca ✓ cuando termines cada una. Sirve para tocar en vivo o pinchar.</li>
+    <li>Con «Regalo que hace falta», cada regalo de esos da derecho a una canción, sin esperar turno.</li>
+    <li>Tu propia app de Spotify, una sola vez y con cuenta Premium:<ol>
+      <li>Entra en <a href="https://developer.spotify.com/dashboard" rel="noreferrer">developer.spotify.com/dashboard</a> y pulsa «Create app».</li>
+      <li>En «Redirect URIs» pega la dirección que sale en la sección Canciones, tal cual, y pulsa «Add». Elige «Web API» y guarda. Si Spotify dice «redirect_uri: Not matching configuration», esa dirección falta ahí o no es idéntica.</li>
+      <li>Copia el «Client ID», pégalo en la app y pulsa «Conectar Spotify». El «Client secret» no hace falta.</li>
+      <li>¿La cuenta que suena es otra? Agrégala en «User Management», en tu app de Spotify.</li>
+    </ol></li>
+    <li>Spotify tiene que estar abierto y sonando en algún dispositivo. Las canciones entran de una en una; mientras esperan aquí, puedes quitarlas.</li>
+    <li>El permiso de Spotify dura 6 meses. Después, vuelve a conectar.</li>
+    <li>El permiso se guarda solo en la computadora donde corre la app. También puedes retirarlo en <code>spotify.com/account/apps</code>.</li>
+    <li><strong>La app es solo un control remoto: no reproduce ni transmite música.</strong> Spotify es para uso personal y no da derecho a transmitir la suya. Escúchala con audífonos y deja su sonido fuera del directo: TikTok puede silenciarlo o cortarlo. Lo demás está en las <a href="/terms">condiciones de uso</a>.</li>
+  </ul></details>
+  <details data-theme="overlays"><summary>Poner los overlays en tu transmisión</summary><ul>
+    <li>TikTok LIVE Studio: agrega una fuente «Link» y pega el enlace. No acepta enlaces con una IP: cópialos con «Los enlaces son para: TikTok LIVE Studio». Usan nip.io, un nombre público que lleva de vuelta a tu propia computadora; lo que transmites no pasa por ahí.</li>
+    <li>Los controles junto a cada overlay abren sus ajustes: tamaño, lugar, colores y, en el chat, qué se muestra y si los mensajes se quedan o desaparecen. Cambia al momento: no hace falta pegar el enlace otra vez.</li>
+    <li>OBS: agrega una fuente «Navegador».</li>
+    <li>¿Se congeló? Copia el enlace otra vez y reemplaza el anterior. Cada copia es distinta y obliga a recargar.</li>
+    <li>¿Transmites desde otra computadora? Abre la app con <code>--lan</code> y cambia <code>127.0.0.1</code> por la IP de esta.</li>
+    <li>Las fotos y los dibujos de los regalos los pide cada overlay a TikTok; la app no los guarda. Si una foto no carga, se muestra solo el nombre. Se apagan en Overlays.</li>
+    <li>«Últimos y mayor regalo» puede mostrar uno solo: agrega <code>&amp;only=follow</code>, <code>&amp;only=gift</code> o <code>&amp;only=biggest</code> al enlace.</li>
+    <li>«Audio» solo suena: sirve para que la voz entre directo a tu programa.</li>
+    <li>¿Se vio un enlace en tu directo? «Cambiar enlaces» hace que el anterior deje de funcionar. Solo aparece si la app tiene contraseña.</li>
+  </ul></details>
+  <details data-theme="obs"><summary>Manejar OBS</summary><ul>
+    <li>En OBS 28 o posterior: Herramientas › Ajustes del servidor WebSocket › Habilitar. En «Mostrar información de conexión» está la contraseña. Pégala en Overlays › OBS.</li>
+    <li>Al conectar salen los botones de escenas, transmitir, grabar y clip en «En vivo» y en la vista del celular.</li>
+    <li>Cada regla puede cambiar de escena, mostrar u ocultar una fuente, silenciar un audio o guardar un clip: «Agregar acción» › OBS. «Durante» es cuánto tarda en deshacerse; con 0 se queda así.</li>
+    <li>Si llegan varios regalos seguidos, al final vuelve la escena que tenías. Si la cambias tú, se queda la tuya. Las reglas no pueden empezar ni cortar la transmisión.</li>
+    <li>Los clips necesitan el búfer de repetición: Ajustes › Salida › Búfer de repetición.</li>
+    <li>¿OBS en otra computadora? Pon su IP en la dirección, por ejemplo <code>192.168.1.20:4455</code>.</li>
+    <li>Panel dentro de OBS: Paneles › Paneles de navegador personalizados, con la dirección <code>http://127.0.0.1:8765/mobile</code>.</li>
+    <li>La clave de transmisión va solo en OBS. Esta app no la necesita nunca.</li>
+  </ul></details>
+  <details data-theme="vtuber"><summary>Avatar y VTube Studio</summary><ul>
+    <li>El overlay «Avatar» mueve la boca con la voz. Sus imágenes se suben en «Alertas».</li>
+    <li>VTube Studio: activa Ajustes › Start API y pulsa «Conectar». La primera vez pide permiso en su ventana.</li>
+    <li>Después, cada regla puede activar un atajo de tu modelo.</li>
+  </ul></details>
+  <details data-theme="programs"><summary>Stream Deck, atajos y otros programas</summary><ul>
+    <li><code>cenzontle-live --command skip</code> manda una orden a la app abierta. También: <code>pause</code> (pausar), <code>mute</code> (silenciar), <code>clear</code> (vaciar), <code>winner</code> (ganador).</li>
+    <li>Con OBS: <code>--command "obs-scene Juego"</code> cambia de escena. También: <code>obs-show</code> (mostrar), <code>obs-hide</code> (ocultar) y <code>obs-mute</code> (silenciar) con un nombre; <code>obs-clip</code>, <code>obs-stream</code> (transmitir), <code>obs-stream-stop</code>, <code>obs-record</code> (grabar) y <code>obs-record-stop</code>.</li>
+    <li>En Windows, «Atajos de teclado», en VTuber, deja pausar, saltar, vaciar y silenciar desde cualquier ventana: Ctrl+Alt+P, S, C y M. Funcionan al volver a abrir la app.</li>
+    <li>Tu propio programa puede recibir los eventos en <code>/events</code>. Está en <code>API.md</code>.</li>
+  </ul></details>
+  <details data-theme="problems"><summary>Algo no funciona</summary><dl>
+    <dt>«TikTok quiere comprobar que hay una persona»</dt><dd>TikTok da a cada visitante una pequeña nota para reconocerlo, y a veces quiere ver antes a una persona. Pulsa «Abrir TikTok» y haz lo que te pida: la ventana se cierra sola. No hace falta iniciar sesión, y solo se lee esa nota. Si sigue saliendo, deja la app abierta, o prueba más tarde o desde otra red. TikTok decide, así que no funciona siempre. Un servidor no tiene pantalla para mostrarlo y solo sigue intentando.</dd>
+    <dt>«No está en vivo»</dt><dd>El usuario es correcto, pero esa cuenta aún no transmite. La app mira cada 45 segundos y se conecta sola.</dd>
+    <dt>«Ese usuario no existe en TikTok.»</dt><dd>Escribe lo que va después de la @ en tu perfil, no el nombre en letras grandes.</dd>
+    <dt>Windows, el antivirus o Android avisan de la app</dt><dd>Es nueva y no está firmada, así que no la conocen. Descárgala solo de su página en GitHub y no apagues tu protección. Cómo comprobar que el archivo es el oficial está en el manual.</dd>
+    <dt>No se oye nada</dt><dd>Mira «Pausar» y «Silenciar». Luego pulsa «Probar voz»: si suena, revisa a quién se lee en «Qué se lee»; si no, revisa el volumen y las bocinas.</dd>
+    <dt>Tú la oyes, pero tu público no</dt><dd>Captura el sonido de la computadora en tu programa de transmisión, o agrega el overlay «Audio» y marca «La voz sale por el overlay «Audio»». Si ese overlay no está abierto en ningún sitio, la voz suena en la computadora.</dd>
+    <dt>Lee con otro acento</dt><dd>Tu computadora no tiene voz en ese idioma. Descarga una en «Voz».</dd>
+    <dt>«No se pudo descargar…»</dt><dd>Revisa tu conexión y prueba otra vez en unos minutos. Puede estar bloqueándolo un antivirus o la red de una escuela o un trabajo.</dd>
+    <dt>LIVE Studio dice que el enlace no es válido</dt><dd>En Overlays, elige «Los enlaces son para: TikTok LIVE Studio» y cópialo otra vez.</dd>
+    <dt>«redirect_uri: Not matching configuration»</dt><dd>La dirección que sale en «Canciones» falta en tu app de Spotify o no es idéntica. Cópiala con su botón, pégala ahí y pulsa «Add» y «Save».</dd>
+    <dt>Al abrir la app otra vez no sale otra</dt><dd>Solo hay una a la vez: te muestra la que ya estaba. Para cerrarla usa «Cerrar la app»; no basta con cerrar su ventana.</dd>
+    <dt>«Otro programa está usando el puerto 8765»</dt><dd>Ciérralo, o abre la app con <code>--port 8770</code> y copia otra vez los enlaces de tus overlays.</dd>
+    <dt>El celular pide una contraseña</dt><dd>Es la que se puso al abrir la app en la computadora, no la de TikTok.</dd>
+    <dt>La voz se corta en el celular</dt><dd>Deja la página a la vista, o usa la app de Android.</dd>
+    <dt>Un ajuste parece que no se guardó</dt><dd>La página no pudo hablar con la app en ese momento. El panel de la computadora lo guarda solo cuando se conecta otra vez. La página del celular vuelve a lo guardado: cámbialo de nuevo.</dd></dl>
+    <p>Hay más en el <a href="https://github.com/AdairRempty/cenzontle-live/blob/main/docs/es/MANUAL.md#algo-no-funciona" target="_blank" rel="noreferrer">manual</a>.</p></details>
+  <p>App independiente: no es de TikTok ni de Spotify, ni tiene relación con ellos.</p>
+  <p><a href="/licenses">Licencias de la app y de lo que lleva dentro</a> · <a href="/terms">Condiciones de uso</a></p>
+</main><script src="/language.js"></script>
+<script>
+const page = document.querySelector(`main[lang=${uiLanguage}]`) ?? document.querySelector("main[lang=en]"), back = document.querySelector("#back");
+page.hidden = false;
+document.documentElement.lang = page.lang;
+back.lastElementChild.textContent = TEXTS.Back ?? "Back";
+document.title = `${page.querySelector("h1").textContent} · Cenzontle Live`;
+if (history.length > 1) back.onclick = e => { e.preventDefault(); history.back(); };
+const theme = page.querySelector(`[data-theme="${CSS.escape(location.hash.slice(1))}"]`) ?? page.querySelector("details");
+theme.open = true;
+theme.scrollIntoView();
+// To say it when reporting a problem.
+fetch("/api").then(r => r.json()).then(d => page.lastElementChild.append(` · Cenzontle Live ${d.version}`));
+</script>

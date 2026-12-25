@@ -1,0 +1,5 @@
+# With this the .exe does not ask for “VCRUNTIME140.dll”, which a fresh Windows may not have.
+[target.x86_64-pc-windows-msvc]
+# And with the second one it looks for its own only in the system's folder: a fake DLL next to the .exe,
+# in Downloads, would not be loaded.
+rustflags = ["-C", "target-feature=+crt-static", "-C", "link-arg=/DEPENDENTLOADFLAG:0x800"]
