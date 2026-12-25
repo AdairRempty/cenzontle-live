@@ -57,7 +57,7 @@ En PowerShell: `$env:TTS_TEST_SERVER="127.0.0.1:9000"` antes de abrir la app.
 | `node tests/pages.js [programa]` | Todas las páginas en un navegador, en los dos idiomas. Necesita Playwright |
 | `bash tests/container.sh` | La imagen del contenedor, sola y con HTTPS |
 | `python3 android/test.py [apk]` | La app de Android en un emulador |
-| `node tests/screenshots.js` | Hace otra vez las imágenes del README |
+| `node tests/screenshots.js` | Hace otra vez las imágenes del README y las guías |
 
 `python3 tools/icon.py` dibuja otra vez el icono para cada sistema.
 

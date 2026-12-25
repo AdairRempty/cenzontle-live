@@ -1,4 +1,4 @@
-// The images in the README, taken from the real app with the simulated live:
+// The images in the README and the guides, taken from the real app with the simulated live:
 //   cargo build --release && node tests/screenshots.js
 // In English they go to docs/ and in Spanish to docs/es/. Each language is a run of its own: `screenshots.js es`.
 const { spawn } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
@@ -54,13 +54,17 @@ const BACKGROUND = 'margin:0;height:100vh;font:16px sans-serif;color:#fff;backgr
     fs.writeFileSync(path.join(DOCS, name), Buffer.from(data.split(',')[1], 'base64'));
     console.log(name, Math.round(fs.statSync(path.join(DOCS, name)).size / 1024), 'KB');
   }
-  async function capture(path, wide, high, before) {
+  /** `part` is what to keep of the page: a selector, with some air around it, and no taller than `most`. */
+  async function capture(path, wide, high, before, part, most = 2000) {
     const c = await b.newContext({ viewport: { width: wide, height: high }, deviceScaleFactor: 2, locale: say('en-US', 'es-MX'), hasTouch: wide < 500 }), p = await c.newPage();
     await p.goto(U + path);
+    await p.addStyleTag({ content: '#resources { visibility: hidden }' }); // the memory changes with each system
     await sleepFor(1200);
     await before?.(p);
+    await p.mouse.move(0, 0);
     await sleepFor(400);
-    const png = await p.screenshot();
+    const box = part && await p.locator(part).boundingBox();
+    const png = await p.screenshot(box ? { clip: { x: box.x - 16, y: box.y - 16, width: box.width + 32, height: Math.min(box.height + 32, most) } } : {});
     await c.close();
     return png;
   }
@@ -98,5 +102,55 @@ const BACKGROUND = 'margin:0;height:100vh;font:16px sans-serif;color:#fff;backgr
   const card = (m, name, style) => `<div style="position:relative;border:1px solid #ffffff22;border-radius:16px;background:#0007;overflow:hidden;${style}"><div style="padding:14px 18px;font-weight:600;color:#cfd2dc">${name}</div>${layer(m, 'left:8px;right:0;top:46px;width:calc(100% - 16px);height:calc(100% - 52px)')}</div>`;
   await compose('games.webp', 1280, 640, `<div style="display:grid;grid-template-columns:470px 1fr 1fr;grid-template-rows:1fr 1fr;gap:18px;padding:36px 60px;height:568px">
     ${card('wheel', say('Wheel', 'Ruleta'), 'grid-row:1/3')}${card('duel', say('Duel', 'Duelo'), 'grid-column:2/4')}${card('auction', say('Auction', 'Subasta'), '')}${card('points', say('Points', 'Puntos'), '')}</div>`);
+
+  // The same overlays on a wide live, as they are seen in the streaming program.
+  const wideLive = inside => `<div style="display:flex;justify-content:center;align-items:center;height:100%"><div style="position:relative;width:1140px;height:592px;border-radius:16px;overflow:hidden;outline:7px solid #05060a;box-shadow:0 0 0 9px #4a4e5c,0 24px 70px #000b;background:linear-gradient(#3b2a6b,#b2456e)">
+    <svg viewBox="0 0 330 640" style="position:absolute;left:50%;bottom:0;height:106%;transform:translateX(-50%)"><rect x="143" y="380" width="44" height="70" fill="#e0a583"/>${person.slice(person.indexOf('<path'), person.indexOf('</svg>'))}</svg>${inside}</div></div>`;
+  await send('/wheel'); // it goes away some seconds after stopping
+  await sleepFor(1500);
+  await compose('play.webp', 1280, 680, wideLive(layer('wheel', 'left:20px;top:40px;width:380px;height:530px') + layer('poll', 'right:16px;top:20px;width:340px;height:230px') + layer('duel', 'right:16px;bottom:20px;width:350px;height:240px')));
+  await compose('stream.webp', 1280, 680, wideLive(layer('feed', 'left:16px;bottom:12px;width:330px;height:480px') + layer('goals', 'right:16px;top:16px;width:340px;height:260px') + layer('alerts', 'left:400px;top:22px;width:340px;height:260px') + layer('gifters', 'right:16px;bottom:12px;width:340px;height:260px')));
+
+  // The panel, for the guides. The numbers are those of the steps in the manual.
+  await save('first-live.webp', await capture('/#voice', 1280, 860, async p => {
+    await p.locator('aside details').evaluate(e => { e.open = true; });
+    await sleepFor(300);
+    for (const [number, selector] of [[2, 'header [name=username]'], [3, '#try-it'], [4, 'nav a[href="#overlays"]'], [5, '#simulate button:nth-child(2)']]) {
+      const { x, y, width, height } = await p.locator(selector).boundingBox();
+      await p.evaluate(([n, x, y, w, h]) => {
+        document.body.insertAdjacentHTML('beforeend', `<div style="position:fixed;z-index:99;left:${x - 4}px;top:${y - 4}px;width:${w + 8}px;height:${h + 8}px;box-sizing:border-box;border:3px solid #ffd54a;border-radius:9px"></div>
+          <div style="position:fixed;z-index:99;left:${x + w - 11}px;top:${Math.max(y - 17, 1)}px;width:28px;height:28px;border-radius:50%;background:#ffd54a;color:#16171b;font:700 17px/28px sans-serif;text-align:center">${n}</div>`);
+      }, [number, x, y, width, height]);
+    }
+  }));
+  const part = (name, page, selector, before, most) => capture('/#' + page, 1280, 1700, before, selector, most).then(png => save(name, png));
+  await part('voices.webp', 'voice', '#download-voices', null, 500);
+  await part('read.webp', 'read', '[data-page=read]', async p => {
+    await p.uncheck('[name="audience.everyone"]');
+    await p.check('[name="audience.followers"]');
+    await p.check('[name="audience.gifters"]');
+    await p.locator('[name="audience.gifters"]').blur();
+  }, 530);
+  await save('block.webp', await capture('/#read', 1280, 860, async p => {
+    await p.locator('#feed > *', { hasText: say('what are we playing', 'qué juego toca') }).last().click();
+    await sleepFor(300);
+  }, '#person'));
+  await part('rule.webp', 'alerts', '[data-page=alerts] .box:has(#rules)', async p => {
+    await p.click('#rules summary');
+    for (const [action, text] of [['phrase', say('{nick} sent a Galaxy, thank you!', '¡{nick} mandó una Galaxia, gracias!')], ['minecraft', 'effect give Steve speed 10']]) {
+      await p.evaluate(() => { document.querySelector('#rules .more').open = true; });
+      await p.click(`#rules [data-add=${action}]`);
+      await p.fill(`#rules [data-key=${action}]`, text);
+      await p.locator(`#rules [data-key=${action}]`).blur();
+      await sleepFor(300);
+    }
+    await p.evaluate(() => { document.querySelector('#rules .more').open = true; });
+  });
+  await part('overlay-look.webp', 'overlays', '[data-page=overlays] .box:has(#urls)', p => p.click('#overlay-feed [aria-expanded]'), 560);
+  await send('/config', { songs: { ...(await fetch(U + '/config').then(r => r.json())).config.songs, enabled: true } });
+  for (const text of say(['Ode to Joy', 'Greensleeves', 'Für Elise'], ['Himno a la alegría', 'Cielito lindo', 'Para Elisa'])) await send('/song-request', { text });
+  await part('songs.webp', 'songs', '[data-page=songs] .boxes', null, 382);
+  await part('spotify.webp', 'songs', '[data-page=songs] .box:has(#spotify-callback)', p => p.evaluate(() => { const c = document.querySelector('#spotify-callback'); c.textContent = c.textContent.replace(/:\d+/, ':8765'); }));
+  await part('person.webp', 'read', '#robot', p => p.addStyleTag({ content: '#robot[hidden] { display: block !important }' }));
   await b.close();
 })().then(closeIt, e => { closeIt(); console.error(e); process.exit(1); });

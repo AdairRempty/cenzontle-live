@@ -17,6 +17,10 @@ How to get things done, step by step. What each option means is in the app's own
 
 ## Your first live
 
+The numbers in the picture are those of the steps.
+
+![The panel, with the username, the test of the voice, the overlays and the pretend gift marked](first-live.webp)
+
 1. Open the program. The panel opens. If Windows shows a warning, [read this first](#windows-says-it-protected-your-pc).
 2. Type your username and press **Connect**. You can do it before going live: it waits for you.
 3. In **Voice**, press **Test voice**. If you want a more natural one, download it right there.
@@ -35,6 +39,8 @@ keeps reading from its icon by the clock. That icon's menu opens the panel, move
 
 ### Use it from your phone
 
+![Live, voice, games and settings on the phone](phone.webp)
+
 - **Only Android, without a computer:** install the APK.
 - **As a remote control:** open the app on the computer with `cenzontle-live --password "at least 8 characters"`. On
   the phone, on the same network, open the computer's IP and the port, for example `http://192.168.1.20:8765`, and
@@ -44,6 +50,8 @@ keeps reading from its icon by the clock. That icon's menu opens the panel, move
 ### Read less when there are too many people
 
 In **What is read aloud**, choose who is read, turn off joins and likes, and limit the length of messages.
+
+![What is read aloud, for followers and whoever has gifted](read.webp)
 
 Joins are announced only when that person does something, such as writing or liking. To hear every one, turn off **Only if
 they interact**, under **Joins**.
@@ -56,10 +64,14 @@ than a minute is skipped. The same message sent again within a minute is read on
 Choose a moderation level in **What is read aloud**. Click a message to block that person or a word. You can also let
 your moderators use `!skip`, `!mute` and `!block`.
 
+<img src="block.webp" width="400" alt="What shows on clicking a message: block, skip, block a word and the voice of that person">
+
 ### Make a gift do something
 
 **Alerts** › new rule › choose the gift › **Add action**: a sound, an image, a phrase, a scene in OBS, a VTube Studio
 hotkey, keys in your game, a Minecraft command or the wheel.
+
+![A rule for the Galaxy gift, with an alert, a phrase and a Minecraft command](rule.webp)
 
 Your sounds and images are uploaded in the same section: WAV sounds and PNG, JPG, GIF or WebP images, up to 20 MB each.
 
@@ -72,12 +84,16 @@ are `space`, `enter`, `esc`, `tab`, `backspace`, `delete`, `insert`, `home`, `en
 In **Games**: timer, goals, giveaway, poll, wheel, duel, auction and points. Add the overlay of the one you use so that
 they can see it.
 
+![Wheel, duel between two teams, auction and points](games.webp)
+
 The timer grows with gifts, likes and followers. You can also add or take away minutes, or type the exact time that is left.
 
 ### Let them request songs
 
 **Songs** works as a list from the start. To send them to your Spotify you need Premium and to follow
 [these steps](SPOTIFY.md), once. Keep its sound out of your live: neither Spotify nor TikTok allow streaming it.
+
+![The song that plays, the list and how to request](songs.webp)
 
 ### Try everything without being live
 
@@ -90,6 +106,8 @@ voice**, and press **Chat**: the app answers as it would in a live.
 In **Overlays**, the settings next to each one change its size, its place and its colors. In the chat you also choose
 what shows, how many lines, and whether messages disappear after some seconds. It changes at once: there is no need to
 paste the link again. **Look** changes all of them together.
+
+![The settings of the chat overlay: size, place, lines and what it shows](overlay-look.webp)
 
 ### Use keyboard shortcuts
 
@@ -160,6 +178,8 @@ be let in, like any browser. Now and then TikTok wants to see a person before gi
 and you did nothing wrong.
 
 **What to do:**
+
+![The notice, with the Open TikTok button](person.webp)
 
 1. Press **Open TikTok**. TikTok's real page opens in a small window.
 2. If TikTok asks for something, such as moving a piece of a puzzle, do it.
@@ -420,6 +440,8 @@ Connect Info” and paste it in **Overlays** › **OBS**.
 #### A gift is said in another language
 
 **What to do:** give it a name in **Gifts**.
+
+![Finding a gift and changing how it is said](gifts.webp)
 
 ### It is not here
 

@@ -48,6 +48,8 @@ The rest, step by step, is in the [manual](docs/MANUAL.md). **Something does not
 
 ## Overlays
 
+![Chat, goals, an alert and top gifters on a live](docs/stream.webp)
+
 ![Goals, alerts, chat, top gifters, poll, timer and avatar over a live](docs/overlays.webp)
 
 Copy each one's link in the panel and paste it in your program: a “Link” source in **TikTok LIVE Studio**, or a
@@ -58,6 +60,8 @@ viewers, timer, giveaway, poll, song, wheel, duel, auction and points. You chang
 with your own CSS.
 
 ## Play with your viewers
+
+![The wheel, a poll and a duel on a live](docs/play.webp)
 
 ![Wheel, duel between two teams, auction and points](docs/games.webp)
 
@@ -125,6 +129,8 @@ They work offline. The voice engine closes by itself when nobody writes, and giv
 
 **Can you earn money with them?** It depends on the voice, and the panel says so next to each one. At first it only shows
 the ones that allow it.
+
+![Voices to download, each with what its licence allows](docs/voices.webp)
 
 | Label | It means |
 |---|---|

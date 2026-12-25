@@ -30,6 +30,8 @@ ningún servidor nuestro ve lo que escuchas. No es una contraseña, pero tampoco
 
 ## 2. Conéctala
 
+<img src="spotify.webp" width="400" alt="La parte de Spotify en Canciones: la dirección, el Client ID y el botón para conectar">
+
 1. En tu app de Spotify, abre **Settings** y copia el **Client ID**. El «Client secret» no hace falta: no lo copies.
 2. En Cenzontle Live, abre **Canciones**, activa las peticiones y pégalo en **Pega aquí su Client ID**.
 3. Lee las condiciones, marca la casilla y pulsa **Conectar Spotify**.

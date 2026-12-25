@@ -17,6 +17,10 @@ Cómo hacer cada cosa, paso a paso. Qué significa cada opción está en la **Ay
 
 ## Tu primer directo
 
+Los números de la imagen son los de los pasos.
+
+![El panel, con el usuario, la prueba de la voz, los overlays y el regalo de mentira marcados](first-live.webp)
+
 1. Abre el programa. Se abre el panel. Si Windows muestra un aviso, [lee esto antes](#windows-dice-que-protegió-tu-pc).
 2. Escribe tu usuario y pulsa **Conectar**. Puedes hacerlo antes de empezar: te espera.
 3. En **Voz**, pulsa **Probar voz**. Si quieres una más natural, descárgala ahí mismo.
@@ -35,6 +39,8 @@ leyendo desde su icono junto al reloj. El menú de ese icono abre el panel, lo p
 
 ### Usarla desde el celular
 
+![Directo, voz, dinámicas y ajustes en el celular](phone.webp)
+
 - **Solo Android, sin computadora:** instala el APK.
 - **Como control remoto:** en la computadora, ábrela con `cenzontle-live --password "8 caracteres o más"`. En el celular,
   en la misma red, abre la IP de la computadora con el puerto, por ejemplo `http://192.168.1.20:8765`, y escribe la
@@ -44,6 +50,8 @@ leyendo desde su icono junto al reloj. El menú de ese icono abre el panel, lo p
 ### Leer menos cuando hay mucha gente
 
 En **Qué se lee**, elige a quién se lee, apaga las entradas y los likes, y limita el largo de los mensajes.
+
+![Qué se lee, para seguidores y quien ya regaló](read.webp)
 
 Las entradas se anuncian solo cuando esa persona hace algo, como escribir o dar like. Para oírlas todas, apaga **Solo si
 interactúan**, debajo de **Entradas**.
@@ -56,10 +64,14 @@ minuto esperando se salta. El mismo mensaje repetido en menos de un minuto se le
 Elige un nivel de moderación en **Qué se lee**. Haz clic en un mensaje para bloquear a esa persona o una palabra. También
 puedes dejar que tus moderadores usen `!saltar`, `!silenciar` y `!bloquear`.
 
+<img src="block.webp" width="400" alt="Lo que sale al hacer clic en un mensaje: bloquear, saltar, bloquear una palabra y la voz de esa persona">
+
 ### Que un regalo haga algo
 
 **Alertas** › regla nueva › elige el regalo › **Agregar acción**: un sonido, una imagen, una frase, una escena de OBS, un
 atajo de VTube Studio, teclas en tu juego, un comando de Minecraft o la ruleta.
+
+![Una regla para el regalo Galaxia, con alerta, frase y comando de Minecraft](rule.webp)
 
 Tus sonidos e imágenes se suben en la misma sección: sonidos WAV e imágenes PNG, JPG, GIF o WebP, de hasta 20 MB cada uno.
 
@@ -73,6 +85,8 @@ nombre son `space` (espacio), `enter`, `esc`, `tab`, `backspace` (retroceso), `d
 En **Dinámicas**: temporizador, metas, sorteo, encuesta, ruleta, duelo, subasta y puntos. Agrega el overlay de la que uses
 para que la vean.
 
+![Ruleta, duelo entre dos equipos, subasta y puntos](games.webp)
+
 El temporizador crece con regalos, likes y seguidores. También puedes sumarle o quitarle minutos, o escribir el tiempo
 exacto que queda.
 
@@ -80,6 +94,8 @@ exacto que queda.
 
 **Canciones** funciona como lista desde el principio. Para mandarlas a tu Spotify necesitas Premium y seguir
 [estos pasos](SPOTIFY.md), una sola vez. Deja su sonido fuera de tu directo: ni Spotify ni TikTok permiten transmitirlo.
+
+![La canción que suena, la lista y cómo se pide](songs.webp)
 
 ### Probar todo sin estar en vivo
 
@@ -92,6 +108,8 @@ rankings ni metas. Para probar un comando, como `!cancion Hey Jude` o `!puntos`,
 En **Overlays**, los ajustes junto a cada uno cambian su tamaño, su lugar y sus colores. En el chat eliges además qué se
 muestra, cuántas líneas, y si los mensajes desaparecen después de unos segundos. Cambia al momento: no hace falta pegar el
 enlace otra vez. **Aspecto** los cambia todos a la vez.
+
+![Los ajustes del overlay del chat: tamaño, lugar, líneas y qué muestra](overlay-look.webp)
 
 ### Usar atajos de teclado
 
@@ -162,6 +180,8 @@ necesita una para que la dejen entrar, igual que cualquier navegador. A veces Ti
 darla. No tiene que ver con tu cuenta ni hiciste nada malo.
 
 **Qué hacer:**
+
+![El aviso, con el botón Abrir TikTok](person.webp)
 
 1. Pulsa **Abrir TikTok**. Se abre la página real de TikTok en una ventana pequeña.
 2. Si TikTok te pide algo, como mover una pieza de un rompecabezas, hazlo.
@@ -428,6 +448,8 @@ contraseña de «Mostrar información de conexión» y pégala en **Overlays** �
 #### Un regalo se dice en otro idioma
 
 **Qué hacer:** ponle nombre en **Regalos**.
+
+![Buscar un regalo y cambiar cómo se dice](gifts.webp)
 
 ### No está aquí
 

@@ -49,6 +49,8 @@ Lo demás, paso a paso, está en el [manual](MANUAL.md). **¿Algo no funciona?**
 
 ## Overlays
 
+![El chat, las metas, una alerta y el top de donadores en un directo](stream.webp)
+
 ![Metas, alertas, chat, top de donadores, encuesta, temporizador y avatar sobre un directo](overlays.webp)
 
 Copia el enlace de cada uno en el panel y pégalo en tu programa: una fuente «Link» en **TikTok LIVE Studio**, o una fuente
@@ -59,6 +61,8 @@ espectadores, temporizador, sorteo, encuesta, canción, ruleta, duelo, subasta y
 o todo con tu propio CSS.
 
 ## Juega con tu público
+
+![La ruleta, una encuesta y un duelo en un directo](play.webp)
 
 ![Ruleta, duelo entre dos equipos, subasta y puntos](games.webp)
 
@@ -126,6 +130,8 @@ Funcionan sin internet. El motor de voz se cierra solo cuando nadie escribe y de
 
 **¿Puedes ganar dinero con ellas?** Depende de la voz, y el panel lo dice junto a cada una. De entrada solo muestra las que
 lo permiten.
+
+![Voces para descargar, cada una con lo que permite su licencia](voices.webp)
 
 | Etiqueta | Significa |
 |---|---|

@@ -29,6 +29,8 @@ and no server of ours sees what you listen to. It is not a password, but there i
 
 ## 2. Connect it
 
+<img src="spotify.webp" width="400" alt="The Spotify part of Songs: the address, the Client ID and the button to connect">
+
 1. In your Spotify app, open **Settings** and copy the **Client ID**. The “Client secret” is not needed: don't copy it.
 2. In Cenzontle Live, open **Songs**, tick **Take requests** and paste it in **Paste its Client ID here**.
 3. Read the terms, tick the box and press **Connect Spotify**.
