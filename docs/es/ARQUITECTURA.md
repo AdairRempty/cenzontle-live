@@ -240,7 +240,7 @@ En Android todo está en la carpeta privada de la app, y en el contenedor, en `/
 | Cuando empieza otro directo | 4 MB | 3.7 MB |
 | CPU por cada 10,000 eventos | 0.5 s | 0.40 s |
 | En reposo, sin directo | | 0.9 MB privados, 7 residentes, 0 despertares por segundo |
-| Tamaño del programa | | 3.4 MB |
+| Tamaño del programa | | 3.7 MB |
 
 Una voz natural suma de 100 a 190 MB en su propio proceso, solo mientras habla.
 

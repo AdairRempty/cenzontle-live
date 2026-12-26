@@ -5,7 +5,7 @@
 [English](../../README.md)
 
 Lee en voz alta el chat de tu directo en TikTok, Twitch, YouTube y Kick, y también los regalos de TikTok, y te da overlays, alertas y juegos para tu público.
-Pensado para laptops modestas: **un solo archivo de unos 3.4 MB. Mientras lee, usa cerca de 7 MB de RAM en Linux y de 17 a
+Pensado para laptops modestas: **un solo archivo de unos 3.7 MB. Mientras lee, usa cerca de 7 MB de RAM en Linux y de 17 a
 22 en Windows**. En Windows su ventana suma unos 130 MB, solo mientras la tienes abierta.
 
 Gratis y de código abierto, sin cuenta y sin anuncios. Solo pide tu nombre de usuario. Para Windows, Linux, Android
@@ -30,12 +30,15 @@ configures y, una vez al abrirse, a GitHub para saber si hay una versión nueva.
 
 ## Pruébala
 
-| Sistema | Descarga |
-|---|---|
-| Windows 10 y 11 | [cenzontle-live.exe](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-windows-x64.exe) |
-| Android 6 o posterior | [cenzontle-live.apk](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-android.apk) |
-| Linux | [x64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-arm64.tar.gz) |
-| Tu servidor | [Servicio web](ALOJAR.md) |
+| Sistema | Versión estable | Versión de prueba 1.2.0-rc.1 |
+|---|---|---|
+| Windows 10 y 11 | [cenzontle-live.exe](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-windows-x64.exe) | [cenzontle-live.exe](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.2.0-rc.1/cenzontle-live-windows-x64.exe) |
+| Android 6 o posterior | [cenzontle-live.apk](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-android.apk) | [cenzontle-live.apk](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.2.0-rc.1/cenzontle-live-android.apk) |
+| Linux | [x64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-arm64.tar.gz) | [x64](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.2.0-rc.1/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.2.0-rc.1/cenzontle-live-linux-arm64.tar.gz) |
+| Tu servidor | [Servicio web](ALOJAR.md) | Lo mismo, con la imagen `:1.2.0-rc.1` |
+
+La **estable** es la indicada para transmitir. La **de prueba** trae antes [lo nuevo](CAMBIOS.md), para probarlo, y puede
+fallar; esta página ya la describe. Antes de cambiar, guarda una copia de tus ajustes.
 
 Ábrela, escribe tu usuario en **Ajustes** › **Mis cuentas** y pulsa «Conectar». No hay nada que instalar. Si Windows avisa de que el editor es
 desconocido: «Más información» y «Ejecutar de todas formas».

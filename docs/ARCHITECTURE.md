@@ -241,7 +241,7 @@ On Android everything is in the app's private folder, and in the container, in `
 | When another live starts | 4 MB | 3.7 MB |
 | CPU for every 10,000 events | 0.5 s | 0.40 s |
 | At rest, without a live | | 0.9 MB private, 7 resident, 0 wake-ups per second |
-| Size of the program | | 3.4 MB |
+| Size of the program | | 3.7 MB |
 
 A natural voice adds 100 to 190 MB in its own process, only while it speaks.
 

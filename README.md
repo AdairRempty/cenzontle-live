@@ -5,7 +5,7 @@
 [Español](docs/es/README.md)
 
 Reads your live's chat aloud, on TikTok, Twitch, YouTube and Kick, and TikTok's gifts too, and gives you overlays, alerts and games for your viewers.
-Made for modest laptops: **a single file of about 3.4 MB. While it reads, it uses around 7 MB of RAM on Linux and 17 to
+Made for modest laptops: **a single file of about 3.7 MB. While it reads, it uses around 7 MB of RAM on Linux and 17 to
 22 on Windows**. On Windows its window adds about 130 MB, only while you have it open.
 
 Free and open source, with no account and no ads. All it asks for is your username. For Windows, Linux, Android
@@ -31,12 +31,15 @@ turn that off.
 
 ## Try it
 
-| System | Download |
-|---|---|
-| Windows 10 and 11 | [cenzontle-live.exe](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-windows-x64.exe) |
-| Android 6 or later | [cenzontle-live.apk](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-android.apk) |
-| Linux | [x64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-arm64.tar.gz) |
-| Your server | [Web service](docs/HOSTING.md) |
+| System | Release | Pre-release 1.2.0-rc.1 |
+|---|---|---|
+| Windows 10 and 11 | [cenzontle-live.exe](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-windows-x64.exe) | [cenzontle-live.exe](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.2.0-rc.1/cenzontle-live-windows-x64.exe) |
+| Android 6 or later | [cenzontle-live.apk](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-android.apk) | [cenzontle-live.apk](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.2.0-rc.1/cenzontle-live-android.apk) |
+| Linux | [x64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-arm64.tar.gz) | [x64](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.2.0-rc.1/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.2.0-rc.1/cenzontle-live-linux-arm64.tar.gz) |
+| Your server | [Web service](docs/HOSTING.md) | The same, with the image `:1.2.0-rc.1` |
+
+The **release** is the one to stream with. The **pre-release** brings [what is new](CHANGELOG.md) sooner, to try it, and may
+fail; this page already describes it. Before changing, save a copy of your settings.
 
 Open it, type your username in **Settings** › **My accounts** and press “Connect”. There is nothing to install. If Windows warns about an unknown publisher:
 “More info” and “Run anyway”. [Why it warns, and how to check your file](docs/MANUAL.md#warnings-when-installing-it).
