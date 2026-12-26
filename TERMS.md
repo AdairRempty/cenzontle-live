@@ -41,8 +41,10 @@ partner, agency or representative, and they have not reviewed or approved it.
 - It does not sell, buy, exchange or refund gifts, coins or diamonds, nor give followers, likes or views.
 - What it shows may be late, incomplete or wrong. Check anything important, such as gifts, winners or earnings, on
   TikTok: its data is what counts.
-- It reads the live through TikTok's unofficial interfaces, the ones its own website uses. If TikTok changes or
-  blocks them, the app may stop working at any time, and nobody promises that it will be fixed.
+- It reads the live through TikTok's unofficial interfaces, the ones its own website uses, and introduces itself as a web browser. If
+  TikTok changes or blocks them, the app may stop working at any time, and nobody promises that it will be fixed.
+- TikTok's terms do not allow reading its data with programs without its permission. The app does not sign in to your account, but
+  nobody can promise how TikTok will apply its rules: you decide whether to use it.
 - You must follow TikTok's [Terms of Service](https://www.tiktok.com/legal/terms-of-service), its Community
   Guidelines and its LIVE and music rules. Decisions about your account, your live or your earnings are TikTok's:
   ask TikTok.

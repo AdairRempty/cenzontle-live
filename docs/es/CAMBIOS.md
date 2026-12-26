@@ -23,6 +23,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y las 
   bloqueas nunca sale.
 - **Marcador de batallas**, un overlay nuevo para las batallas de TikTok: los puntos de cada lado, el tiempo que falta y quienes más te
   ayudan. Aparece y se va solo. Falta verlo en una batalla real: si algo no coincide, abre un issue.
+- **Cuidar tu cuenta**, en la ayuda y en el manual: qué baja el riesgo de una sanción y cómo lee la app tu directo.
 - Una [declaración de accesibilidad](ACCESIBILIDAD.md), con todas las páginas revisadas en cada cambio, y un
   [código de conducta](CONDUCTA.md).
 

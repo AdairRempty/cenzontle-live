@@ -22,6 +22,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   goodbye. They start with a button in **Games**, a keyboard shortcut, or by themselves when the timer ends. Whoever you block never shows.
 - **Battle scoreboard**, a new overlay for TikTok battles: the points of each side, the time left and who is helping you the most. It appears
   and leaves by itself. It still has to be seen in a real battle: if something does not match, please open an issue.
+- **Take care of your account**, in the help and the manual: what lowers the risk of a penalty, and how the app reads your live.
 - An [accessibility statement](ACCESSIBILITY.md), with every page checked on each change, and a [code of conduct](CODE_OF_CONDUCT.md).
 
 ### Changed

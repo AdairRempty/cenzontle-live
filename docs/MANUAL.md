@@ -165,6 +165,26 @@ During the live it is quicker to click a message. You can also let your moderato
 
 <img src="block.webp" width="400" alt="What shows on clicking a message: block, skip, block a word and the voice of that person">
 
+### Take care of your account
+
+Only the platform decides about your account, and no app can promise that you will never get a penalty. This lowers the risk:
+
+| What | Why |
+|---|---|
+| Choose what the voice reads, in [Keep the chat clean](#keep-the-chat-clean) | On your live, you answer for what is read aloud. If something slips through, skip or mute it from your phone |
+| Say thanks for gifts, without asking for them all the time | Pressing people to give can cost you the gifts |
+| In the wheel, put dares and songs | Something of value by chance in exchange for a gift can count as gambling. Let people enter giveaways for free |
+| Use only music you can broadcast | They can mute your live or close it. Listen to Spotify on headphones |
+| Stay there, talking to people | A live left alone with an app running, or a recording, can lose the gifts |
+| Give nobody your password or your stream key | This app never asks for them |
+
+**How the app reads your live.** It looks at what everybody can see, without signing in to your account. It is not an official way: it
+introduces itself to TikTok as a web browser, TikTok's rules do not allow reading its data with programs without its permission, and
+it may stop working. The [terms](../TERMS.md#3-tiktok) say it in full.
+
+The rules change, and the ones that count are those of each platform:
+[TikTok LIVE and gifts](https://www.tiktok.com/live/creators/en-US/rules_and_guidance/live_monetization_guidelines) and [TikTok's Community Guidelines](https://www.tiktok.com/community-guidelines).
+
 ### Make a gift do something
 
 1. In **Alerts**, press **Add rule**.

@@ -41,8 +41,10 @@ socia, agencia o representante, y ellos no la han revisado ni aprobado.
 - No vende, compra, cambia ni reembolsa regalos, monedas o diamantes, ni da seguidores, likes o vistas.
 - Lo que muestra puede llegar tarde, incompleto o mal. Lo importante, como regalos, ganadores o ganancias, revísalo
   en TikTok: sus datos son los que valen.
-- Lee el directo por interfaces no oficiales de TikTok, las que usa su propia página web. Si TikTok las cambia o
-  las bloquea, la app puede dejar de funcionar en cualquier momento, y nadie promete que se vaya a arreglar.
+- Lee el directo por interfaces no oficiales de TikTok, las que usa su propia página web, y se presenta como un navegador. Si TikTok las
+  cambia o las bloquea, la app puede dejar de funcionar en cualquier momento, y nadie promete que se vaya a arreglar.
+- Las condiciones de TikTok no permiten leer sus datos con programas sin su permiso. La app no entra a tu cuenta, pero nadie puede
+  prometer cómo aplicará TikTok sus reglas: tú decides si la usas.
 - Debes cumplir los [términos de servicio de TikTok](https://www.tiktok.com/legal/terms-of-service), sus normas de
   la comunidad y sus reglas de LIVE y de música. Lo que pase con tu cuenta, tu directo o tus ganancias lo decide
   TikTok: pregúntale a TikTok.

@@ -167,6 +167,26 @@ Durante el directo es más rápido hacer clic en un mensaje. También puedes dej
 
 <img src="block.webp" width="400" alt="Lo que sale al hacer clic en un mensaje: bloquear, saltar, bloquear una palabra y la voz de esa persona">
 
+### Cuidar tu cuenta
+
+Sobre tu cuenta solo decide la plataforma, y ninguna app puede prometer que nunca te van a sancionar. Esto baja el riesgo:
+
+| Qué | Por qué |
+|---|---|
+| Elige qué lee la voz, en [Mantener limpio el chat](#mantener-limpio-el-chat) | En tu directo respondes tú por lo que se lee. Si algo se cuela, sáltalo o silencia la voz desde tu celular |
+| Agradece los regalos, sin pedirlos a cada rato | Presionar a la gente para que regale te puede costar los regalos |
+| En la ruleta, pon retos y canciones | Algo de valor al azar a cambio de un regalo puede contar como apuesta. Que entrar a los sorteos sea gratis |
+| Usa solo música que puedas transmitir | Pueden silenciar o cerrar tu directo. Escucha Spotify con audífonos |
+| Quédate ahí, platicando con la gente | Un directo solo, con una app funcionando, o una grabación pueden perder los regalos |
+| No le des a nadie tu contraseña ni tu clave de transmisión | Esta app nunca te las pide |
+
+**Cómo lee la app tu directo.** Mira lo que cualquiera puede ver, sin entrar a tu cuenta. No es una forma oficial: ante TikTok se
+presenta como un navegador, las reglas de TikTok no permiten leer sus datos con programas sin su permiso, y puede dejar de funcionar.
+Las [condiciones](CONDICIONES.md#3-tiktok) lo dicen completo.
+
+Las reglas cambian, y las que valen son las de cada plataforma:
+[TikTok LIVE y los regalos](https://www.tiktok.com/live/creators/en-US/rules_and_guidance/live_monetization_guidelines) y las [normas de la comunidad de TikTok](https://www.tiktok.com/community-guidelines).
+
 ### Que un regalo haga algo
 
 1. En **Alertas**, pulsa **Agregar regla**.
