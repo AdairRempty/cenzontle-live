@@ -22,6 +22,11 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y las 
   bloqueas.
 - El [manual](MANUAL.md) explica cómo configurar cada parte con imágenes numeradas, para quien nunca ha usado un programa así.
 
+### Seguridad
+
+- En un servidor, muchas conexiones sin contraseña podían dejar fuera del panel por un momento a su dueño, si su petición llegaba un poco
+  tarde. Ahora no comparten lugar.
+
 ## [1.1.0-rc.2] - 2026-12-26
 
 ### Agregado

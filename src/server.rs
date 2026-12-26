@@ -45,8 +45,11 @@ const MAX_LOGIN_BODY: usize = 1024;
 const MAX_OFFLOADED: usize = 32;
 /// Of those, the ones that whoever only has the overlay key cannot take.
 const RESERVED: usize = 8;
-/// How long we wait for a request without leaving the main thread, and how many slow ones are awaited apart.
+/// How long we wait for a request without leaving the main thread, and how many late ones are awaited apart. Who sends them is
+/// not known yet: it may be the owner, so they do not share the threads of whoever has no permission.
 const QUICK: Duration = Duration::from_millis(2);
+const MAX_LATE: usize = 64;
+/// Threads for whoever has no permission.
 const MAX_SLOW: usize = 16;
 /// Only the part of the stack that is needed gets used: this is a cap, not a cost.
 const STACK: usize = 256 * 1024;
@@ -172,6 +175,7 @@ fn on_behalf_of(ip: IpAddr, claimed: Option<IpAddr>, behind_proxy: bool) -> IpAd
 /// TTS_BEHIND_PROXY=1: only a proxy can reach the app, as in compose.yml.
 static BEHIND_PROXY: LazyLock<bool> = LazyLock::new(|| std::env::var("TTS_BEHIND_PROXY").is_ok_and(|v| v == "1"));
 static OFFLOADED: AtomicUsize = AtomicUsize::new(0);
+static LATE: AtomicUsize = AtomicUsize::new(0);
 static SLOW: AtomicUsize = AtomicUsize::new(0);
 
 /// Does it in another thread, or returns false if there are already too many.
@@ -212,7 +216,7 @@ fn handle(mut c: TcpStream, state: &'static State) -> std::io::Result<()> {
     if let Some((p, length)) = read_header(&mut c, &mut data, QUICK)? {
         return process(c, p, length, data, state);
     }
-    offload(&SLOW, MAX_SLOW, move || {
+    offload(&LATE, MAX_LATE, move || {
         if let Ok(Some((p, length))) = read_header(&mut c, &mut data, DEADLINE) {
             _ = process(c, p, length, data, state);
         }

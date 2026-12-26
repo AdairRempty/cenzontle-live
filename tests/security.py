@@ -119,11 +119,12 @@ class Internal(http.server.BaseHTTPRequestHandler):
 
 
 # ---- Requests ----
-def raw(port, data, wait=5.0):
+def raw(port, data, wait=5.0, late=0.0):
     """What the app answers, or b"" if it closes or does not answer in time."""
     r = b""
     try:
         with socket.create_connection(("127.0.0.1", port), timeout=wait) as c:
+            time.sleep(late)
             c.sendall(data)
             while t := c.recv(65536):
                 r += t
@@ -132,11 +133,11 @@ def raw(port, data, wait=5.0):
     return r
 
 
-def request(port, method, path, body=None, wait=5.0, **headers):
+def request(port, method, path, body=None, wait=5.0, late=0.0, **headers):
     """(code, headers, body). Code 0 if it did not answer."""
     body = body if isinstance(body, bytes) else b"" if body is None else json.dumps(body).encode()
     head = {"Host": f"127.0.0.1:{port}", **({"Content-Length": len(body)} if body else {}), **{k.replace("_", "-"): v for k, v in headers.items()}}
-    r = raw(port, f"{method} {path} HTTP/1.1\r\n{''.join(f'{k}: {v}{chr(13)}{chr(10)}' for k, v in head.items())}\r\n".encode() + body, wait)
+    r = raw(port, f"{method} {path} HTTP/1.1\r\n{''.join(f'{k}: {v}{chr(13)}{chr(10)}' for k, v in head.items())}\r\n".encode() + body, wait, late)
     start, _, rest = r.partition(b"\r\n\r\n")
     code = re.match(rb"HTTP/1.1 (\d+)", start)
     return int(code[1]) if code else 0, start.decode("latin1"), rest
@@ -511,8 +512,9 @@ def _():
 def _():
     silent = [socket.create_connection(("127.0.0.1", SERVER)) for _ in range(25)]
     t = slow()
+    late = owner("GET", "/panel", late=0.05)[0]
     [c.close() for c in silent]
-    return t > 1.5 and "nobody else can get in meanwhile"
+    return (t > 1.5 or late != 200) and "nobody else can get in meanwhile"
 
 
 @test("a body that never finishes arriving does not stop it")
@@ -534,12 +536,13 @@ def _():
         time.sleep(0.3)
         # With a version that already passed, the panel answers at once even if the request is one of those that
         # wait.
-        code = owner("GET", f"/panel?v={version - 1}")[0]
+        # On a busy computer the owner's request takes a moment to arrive: it can't find the door taken.
+        codes = [owner("GET", f"/panel?v={version - 1}", late=late)[0] for late in (0, 0.05)]
     finally:
         for c in connections:
             c.close()
     time.sleep(0.3)
-    return code != 200 and "40 connections without a password take all the threads"
+    return codes != [200, 200] and "40 connections without a password take all the threads"
 
 
 @test("whoever downloads a file slowly does not stop the others")

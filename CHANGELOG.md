@@ -21,6 +21,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Restore the default settings**, in **Settings** › **Profiles**. It asks first, it can be undone, and who and what you block stays.
 - The [manual](docs/MANUAL.md) explains how to set up every part with numbered pictures, for whoever has never used a program like this.
 
+### Security
+
+- On a server, many connections without a password could keep the owner out of the panel for a moment if their request arrived a little
+  late. Now they do not share a place.
+
 ## [1.1.0-rc.2] - 2026-12-26
 
 ### Added
