@@ -971,14 +971,14 @@ const onEnter = (field, b) => field.addEventListener("keydown", e => { if (e.key
 // ---- Sections: normal links, so the keyboard, the Back button and bookmarks work. ----
 const pages = [...document.querySelectorAll("[data-page]")];
 function openIt() {
-  const written = location.hash.slice(1) || "read", asked = written === "start" ? "read" : Object.hasOwn(INSIDE_SETTINGS, written) ? "settings" : written, now = asked === "now";
+  const written = location.hash.slice(1) || "read", asked = written === "start" ? "read" : INSIDE_SETTINGS.includes(written) ? "settings" : written, now = asked === "now";
   document.body.classList.toggle("now", now);
   const available = pages.some(p => p.dataset.page === asked);
   if (available || pages.every(p => !p.hidden)) for (const p of pages) p.hidden = p.dataset.page !== (available ? asked : "read");
   for (const a of document.querySelectorAll("nav a")) a.getAttribute("href") === "#" + asked ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   scrollTo(0, 0);
   if (written === "start") { localStorage.starting = 1; goToStep(0); }
-  else if (asked !== written) INSIDE_SETTINGS[written]();
+  else if (asked !== written) goInside(written);
   if (asked !== "overlays" && openRow === "scene") editOverlay("scene"); // its picture is one more page at work
   if (asked === "history-page") attempt(showHistory);
   if (asked === "settings") attempt(showProfiles);
@@ -1058,7 +1058,7 @@ async function load(if_free) {
   if ($("#remote").hidden && $("#remote-from-here").hidden) {
     $("#remote").hidden = !d.can_remote;
     $("#remote-from-here").hidden = !d.android;
-    INSIDE_SETTINGS[location.hash.slice(1)]?.();
+    goInside(location.hash.slice(1));
     if (d.can_remote) attempt(showRemote);
   }
   setCallback();
@@ -1901,7 +1901,11 @@ const KEYS = {
 // ---- Remote control ----
 const seeRemote = () => document.querySelector("#remote:not([hidden]), #remote-from-here:not([hidden])")?.scrollIntoView();
 /** Boxes inside Settings with an address of their own. */
-const INSIDE_SETTINGS = { remote: seeRemote, accounts() { $("#accounts").scrollIntoView(); } };
+const INSIDE_SETTINGS = ["remote", "accounts"];
+function goInside(name) {
+  if (name === "remote") seeRemote();
+  else if (name === "accounts") $("#accounts").scrollIntoView();
+}
 /** How to connect is only seen when asked for: the panel may be on screen during the live. */
 function openRemote(yes) {
   $("#remote-way").hidden = !yes;
