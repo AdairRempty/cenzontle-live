@@ -100,7 +100,8 @@ If dependencies change, `python3 tools/licenses.py` makes `THIRD-PARTY-LICENSES.
 For whoever maintains the project:
 
 1. Write what changed in `CHANGELOG.md` and `docs/es/CAMBIOS.md`, change `version` in `Cargo.toml` and run
-   `cargo check`, which updates `Cargo.lock`.
+   `cargo check`, which updates `Cargo.lock`. For a trial version, put it next to the release in the download table of both
+   READMEs; take that column away in the final one. A test checks it.
 2. Rehearse: Actions > Release > Run workflow. It builds and tests everything the same, without publishing.
 3. Push the change and a tag with the same version and a `v` in front, such as `v0.3.0`. It appears in Releases when it
    ends, with the programs, the Android app, the container image and `SHA256SUMS.txt`. What is published is exactly what was

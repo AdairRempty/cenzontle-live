@@ -570,6 +570,18 @@ fn play_out(state: &State, text: &str, audio: Audio, in_overlay: bool) {
 mod tests {
     use super::*;
 
+    /// While there is a pre-release, both are offered side by side; once it is out, only the release.
+    #[test]
+    fn the_readmes_offer_this_pre_release() {
+        let version = env!("CARGO_PKG_VERSION");
+        for readme in [include_str!("../README.md"), include_str!("../docs/es/README.md")] {
+            let offered: Vec<_> = readme.split("/releases/download/v").skip(1).filter_map(|l| l.split('/').next()).collect();
+            let expected = if version.contains('-') { vec![version; 4] } else { vec![] };
+            assert_eq!(offered, expected, "the download table is not that of {version}");
+            assert_eq!(readme.matches("/releases/latest/download/").count(), 4);
+        }
+    }
+
     #[test]
     fn help_matches_the_options() {
         let flags = HELP.split(|c: char| !c.is_ascii_lowercase() && c != '-').filter(|p| p.starts_with("--") && p.len() > 2);

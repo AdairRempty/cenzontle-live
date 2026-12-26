@@ -103,7 +103,8 @@ Los textos de la app se escriben en inglés y se traducen en `src/web/languages/
 Para quien mantiene el proyecto:
 
 1. Escribe qué cambió en `CHANGELOG.md` y en `docs/es/CAMBIOS.md`, cambia `version` en `Cargo.toml` y ejecuta
-   `cargo check`, que actualiza `Cargo.lock`.
+   `cargo check`, que actualiza `Cargo.lock`. Si es una versión de prueba, ponla junto a la estable en la tabla de descargas
+   de los dos README; en la final, quita esa columna. Una prueba lo comprueba.
 2. Ensaya: Actions > Release > Run workflow. Compila y prueba todo igual, sin publicar.
 3. Sube el cambio y una etiqueta con la misma versión y una `v` delante, como `v0.3.0`. Aparece en Releases al terminar, con
    los programas, la app de Android, la imagen del contenedor y `SHA256SUMS.txt`. Se publica exactamente lo que se probó. Una

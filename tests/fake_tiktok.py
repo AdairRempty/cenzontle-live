@@ -223,6 +223,9 @@ def handle(c):
             if first and time.time() - start > 5:
                 for kind, body in before_the_cut():
                     send(c, pb((2, i + 1), (7, "msg"), (8, gzip.compress(pb((1, pb((1, kind), (2, body))))))))
+                # Closing at once makes Windows throw away what the app has not read yet, and it could never tell.
+                c.shutdown(socket.SHUT_WR)
+                time.sleep(1)
                 return
             kind, body = (demo_message if DEMO else message)(i)
             if short and time.time() - start > 5:

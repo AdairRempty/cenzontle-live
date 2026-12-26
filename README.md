@@ -27,12 +27,15 @@ you choose and to the programs you set up.
 
 ## Try it
 
-| System | Download |
-|---|---|
-| Windows 10 and 11 | [cenzontle-live-windows-x64.exe](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-windows-x64.exe) |
-| Android 6 or later | [cenzontle-live-android.apk](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-android.apk) |
-| Linux | [x64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-arm64.tar.gz) |
-| Your server | [Web service](docs/HOSTING.md) |
+| System | Release | Pre-release 1.1.0-rc.1 |
+|---|---|---|
+| Windows 10 and 11 | [cenzontle-live.exe](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-windows-x64.exe) | [cenzontle-live.exe](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.1/cenzontle-live-windows-x64.exe) |
+| Android 6 or later | [cenzontle-live.apk](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-android.apk) | [cenzontle-live.apk](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.1/cenzontle-live-android.apk) |
+| Linux | [x64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-arm64.tar.gz) | [x64](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.1/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.1/cenzontle-live-linux-arm64.tar.gz) |
+| Your server | [Web service](docs/HOSTING.md) | The same, with the image `:1.1.0-rc.1` |
+
+The **release** is the one to stream with. The **pre-release** brings [what is new](CHANGELOG.md) sooner, to try it, and may
+fail; this page already describes it. Before changing, save a copy of your settings.
 
 Open it, type your username and press “Connect”. There is nothing to install. If Windows warns about an unknown publisher:
 “More info” and “Run anyway”. [Why it warns, and how to check your file](docs/MANUAL.md#warnings-when-installing-it).
