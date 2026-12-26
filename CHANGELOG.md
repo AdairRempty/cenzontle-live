@@ -14,6 +14,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   drawing of its own, in the panel and in the overlay. They are not official ways of reading: they may stop until the app is updated.
 - **Settings** › **Remote control**: control the app of your computer from any phone on the same wifi. Point the camera at the
   drawing, or let the Android app find the computer. It is off until you turn it on.
+- **Ready-made looks** in **Overlays** › **Look**: Classic, Night, Sea, Neon, Retro, Pastel, Paper and Comic. One click and every
+  overlay matches, and another one goes back to how it was.
+- An [accessibility statement](ACCESSIBILITY.md), with every page checked on each change, and a [code of conduct](CODE_OF_CONDUCT.md).
 
 ### Changed
 

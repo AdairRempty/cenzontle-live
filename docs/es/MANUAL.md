@@ -428,10 +428,15 @@ los corazones tienen su propio **Probar** en **Overlays**.
 
 En **Overlays**, los ajustes junto a cada uno cambian su tamaño, su lugar y sus colores. En el chat eliges además qué se
 muestra, cuántas líneas, y si los mensajes desaparecen después de unos segundos. Cambia al momento: no hace falta pegar el
-enlace otra vez. **Aspecto**, más abajo, cambia todos a la vez: el tamaño de la letra (1), qué tan oscuro es el fondo (2) y los
-colores (3).
+enlace otra vez.
 
-![Aspecto: letra, fondo y colores](look.webp)
+**Aspecto**, más abajo, cambia todos a la vez. Lo más rápido es un estilo ya hecho (1): pulsa uno y todos los overlays combinan.
+Si no te gusta, **Volver a como estaba**. También puedes cambiar solo el tamaño de la letra (2), el fondo (3) o los colores (4).
+
+![Aspecto: estilos ya hechos, letra, fondo y colores](look.webp)
+
+Los estilos ya hechos solo cambian colores, letra y esquinas: no gastan más memoria. Al pulsar uno se quitan también los colores
+propios de cada overlay.
 
 Si el cuadro que le das en tu programa de transmisión es pequeño, la letra se achica hasta que todo cabe. El chat conserva su
 tamaño y muestra menos líneas.

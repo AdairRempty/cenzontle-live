@@ -243,6 +243,7 @@ try:
     wait("with “Quit” chosen, leaving closes it", lambda: not process(), 30)
     adb("root", must_work=False)
     adb("wait-for-device")
+    port = int(adb("forward", "tcp:0", "tcp:8765"))  # `root` starts the connection again, and forgets the one there was
     if adb("shell", "id", "-u").strip() == "0":
         assert "session.json" in adb("shell", "ls", "-R", f"/data/data/{APP}"), "the live was not saved when closing"
         print("ok: saves the live when closing", flush=True)

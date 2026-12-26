@@ -424,10 +424,16 @@ voice**, and press **Chat**: the app answers as it would in a live. The gift jar
 
 In **Overlays**, the settings next to each one change its size, its place and its colors. In the chat you also choose
 what shows, how many lines, and whether messages disappear after some seconds. It changes at once: there is no need to
-paste the link again. **Look**, further down, changes all of them together: the size of the letters (1), how dark the background is (2)
-and the colors (3).
+paste the link again.
 
-![Look: letters, background and colors](look.webp)
+**Look**, further down, changes all of them together. The quickest is a ready-made look (1): press one and every overlay
+matches. If you don't like it, **Go back to how it was**. You can also change only the size of the letters (2), the background (3)
+or the colors (4).
+
+![Look: ready-made looks, letters, background and colors](look.webp)
+
+The ready-made looks only change colors, letters and corners: they need no more memory. Pressing one also removes the own colors
+of each overlay.
 
 If the box you give it in your streaming program is small, the letters shrink until everything fits. The chat keeps its size and
 shows fewer lines.

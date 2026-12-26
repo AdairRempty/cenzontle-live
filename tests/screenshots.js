@@ -107,7 +107,7 @@ const BACKGROUND = 'margin:0;height:100vh;font:16px sans-serif;color:#fff;backgr
     step('requests', 'songs', box('[name="songs.command"]'), ['[name="songs.command"]', '[name="songs.gift"]', 'label:has([name="songs.approve"])', '.audience:has([name="songs.who.everyone"])']),
     step('links', 'overlays', box('#urls'), ['#program', '#overlay-feed button[data-copy], #overlay-feed button:last-of-type', '#overlay-feed [aria-expanded]'], { most: 420 }),
     step('obs', 'overlays', box('#obs-connect'), ['[name=obs_address]', '#obs-password', '#obs-connect']),
-    step('look', 'overlays', box('[name="style.size"]'), ['[name="style.size"]', '[name="style.background"]', '[name="style.text_color"]']),
+    step('look', 'overlays', box('[name="style.size"]'), ['#looks [data-look=sea]', '[name="style.size"]', '[name="style.background"]', '[name="style.text_color"]']),
     step('avatar', 'vtuber', box('[name=avatar_closed]'), ['[data-page=vtuber] .link', '[name=avatar_closed]', '[name=avatar_open]']),
     step('vtube-studio', 'vtuber', box('[name=vts_address]'), ['[data-command=vts]']),
     step('updates', 'settings', box('[name=check_updates]'), ['label:has([name=check_updates])', '#trial-versions']),

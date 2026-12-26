@@ -167,7 +167,7 @@ Premium: **[how to create it, step by step](docs/SPOTIFY.md)**.
 | Connecting your own programs | [API](docs/API.md), [OpenAPI](docs/openapi.yaml) and [examples](examples) |
 | Changing it | [Contributing](CONTRIBUTING.md) and [architecture](docs/ARCHITECTURE.md) |
 | Hosting it | [Web service](docs/HOSTING.md) |
-| Following the project | [Changes](CHANGELOG.md) and [security](SECURITY.md) |
+| Following the project | [Changes](CHANGELOG.md), [security](SECURITY.md), [accessibility](ACCESSIBILITY.md) and [code of conduct](CODE_OF_CONDUCT.md) |
 
 ## Why “Cenzontle”?
 

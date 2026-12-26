@@ -166,7 +166,7 @@ y con Premium: **[cómo crearla, paso a paso](SPOTIFY.md)**.
 | Conectar tus propios programas | [API](API.md), [OpenAPI](../openapi.yaml) y [ejemplos](../../examples) |
 | Cambiarla | [Cómo contribuir](desarrollo.md) y [arquitectura](ARQUITECTURA.md) |
 | Alojarla | [Servicio web](ALOJAR.md) |
-| Seguir el proyecto | [Cambios](CAMBIOS.md) y [seguridad](SEGURIDAD.md) |
+| Seguir el proyecto | [Cambios](CAMBIOS.md), [seguridad](SEGURIDAD.md), [accesibilidad](ACCESIBILIDAD.md) y [código de conducta](CONDUCTA.md) |
 
 ## ¿Por qué «Cenzontle»?
 

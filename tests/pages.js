@@ -448,6 +448,36 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   await gear('feed');
   ok('the editor closes', await p.locator('.editor').count() === 0);
 
+  // ---- Ready-made looks ----
+  const unreadable = await p.evaluate(() => {
+    const parts = c => c[0] === '#' ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : c.split(' ').map(Number);
+    const light = c => parts(c).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [.2126, .7152, .0722][i], 0);
+    const contrast = (a, b) => { const [x, y] = [light(a), light(b)].sort((m, n) => n - m); return (x + .05) / (y + .05); };
+    // Text, 4.5 to 1; what is not letters, 3 to 1: WCAG 2.2, level AA.
+    return Object.entries(LOOKS).flatMap(([key, l]) => ['text', 'nick', 'gift', 'event', 'accent'].filter(k => contrast(l[k], l.paper) < (k === 'accent' ? 3 : 4.5)).map(k => `${key}.${k}`));
+  });
+  ok(`every look can be read: ${unreadable}`, unreadable.length === 0);
+  await gear('likes');
+  await p.check('[name="style.overlays.likes.own_colors"]');
+  await p.locator('[name="style.overlays.likes.text_color"]').fill('#123456');
+  await saved('an overlay with its own colors', c => c.style.overlays.likes?.text_color === '#123456');
+  const wasLike = JSON.stringify((await config()).style), dressed = await open('es-MX', 800, 300, '/overlay?m=goals');
+  ok('nothing to go back to yet', await p.locator('#look-undo').isHidden());
+  await p.click('#looks [data-look=pastel]');
+  await saved('one click changes all of them, the ones with their own colors too', c => c.style.look === 'pastel' && c.style.text_color === '#35264d' && c.style.background === 94 && !c.style.overlays.likes?.own_colors);
+  ok('and says which one it is', await p.locator('#looks [aria-pressed=true]').getAttribute('data-look') === 'pastel');
+  await dressed.waitForFunction(() => getComputedStyle(document.body).color === 'rgb(53, 38, 77)');
+  console.log('ok: the overlay changes without a new link');
+  await p.click('#looks [data-look=retro]');
+  await saved('and another', c => c.style.look === 'retro');
+  await p.click('#look-undo');
+  await saved('it can go back to how it was before the first', c => JSON.stringify(c.style) === wasLike);
+  await dressed.waitForFunction(() => getComputedStyle(document.body).color === 'rgb(255, 255, 255)');
+  await dressed.close();
+  await p.click('#overlay-likes .editor > button');
+  await saved('and nothing is left behind', c => !c.style.overlays.likes);
+  await gear('likes');
+
   const nameless = await p.evaluate(() => [...document.querySelectorAll('#config input[type=range]')].filter(c => !c.getAttribute('aria-label')).map(c => c.name));
   ok(`a screen reader says what each slider is for: ${nameless}`, nameless.length === 0);
 

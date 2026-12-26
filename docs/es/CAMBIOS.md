@@ -14,6 +14,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y las 
   suya, en el panel y en el overlay. No son formas oficiales de leer: pueden dejar de funcionar hasta actualizar la app.
 - **Ajustes** › **Control remoto**: controla la app de tu computadora desde cualquier celular en el mismo wifi. Apunta la cámara al
   dibujo, o deja que la app de Android encuentre la computadora. Está apagado hasta que lo activas.
+- **Estilos ya hechos** en **Overlays** › **Aspecto**: Clásico, Noche, Mar, Neón, Retro, Pastel, Papel y Cómic. Un clic y todos los
+  overlays combinan, y otro los deja como estaban.
+- Una [declaración de accesibilidad](ACCESIBILIDAD.md), con todas las páginas revisadas en cada cambio, y un
+  [código de conducta](CONDUCTA.md).
 
 ### Cambiado
 

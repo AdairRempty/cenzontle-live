@@ -313,6 +313,8 @@ pub struct Timer {
 #[serde(default)]
 pub struct Style {
     pub size: u32,
+    /// The ready-made look, from LOOKS in common.js: the shape and the letters. Its colours are copied below, to be changed one by one.
+    pub look: String,
     /// What each overlay has of its own. The ones missing are as they come.
     pub overlays: BTreeMap<String, Overlay>,
     pub font: String,
@@ -491,6 +493,7 @@ impl Style {
         let own = |mine: &String, general: &String| if o.own_colors && !mine.is_empty() { mine.clone() } else { general.clone() };
         json!({
             "size": f64::from(self.size) * f64::from(o.size) / 100.0,
+            "look": self.look,
             "font": self.font,
             "text_color": own(&o.text_color, &self.text_color),
             "nick_color": own(&o.nick_color, &self.nick_color),
@@ -625,6 +628,7 @@ impl Default for Style {
     fn default() -> Self {
         Style {
             size: 22,
+            look: String::new(),
             overlays: BTreeMap::new(),
             font: String::new(),
             text_color: "#ffffff".into(),
@@ -867,6 +871,9 @@ impl Config {
         self.songs = self.songs.normalize(&factory.song_command, &factory.remove_command);
         self.points = self.points.normalize(&factory.points, &factory.point, &factory.points_command);
         self.style.lines = self.style.lines.clamp(1, 30);
+        if self.style.look.len() > 20 || !self.style.look.bytes().all(|b| b.is_ascii_lowercase()) {
+            self.style.look.clear();
+        }
         self.style.overlays.iter_mut().for_each(|(name, o)| o.normalize(name));
         self.style.overlays.retain(|name, o| is_overlay_name(name) && *o != Overlay::default());
         while self.style.overlays.len() > 40 {

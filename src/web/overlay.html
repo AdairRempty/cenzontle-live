@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width">
 <style>
   .test-only { background: #16171b; }
-  .test-only > div:empty::before { content: attr(data-empty); font-weight: 400; opacity: .75; }
-  :root { --size: 22px; --text: #fff; --nick: #7fe9e4; --accent: #ff4d79; --background: 0; }
+  .test-only > div:empty::before { content: attr(data-empty); font-weight: 400; background: var(--behind); border-radius: 6px; padding: 0 6px; margin-left: -6px; }
+  :root { --size: 22px; --text: #fff; --nick: #7fe9e4; --accent: #ff4d79; --background: 0; --paper: 0 0 0; --halo: rgb(var(--paper)); --behind: rgb(var(--paper) / calc(var(--background) * 1%)); }
   body { display: flex; flex-direction: column; box-sizing: border-box; height: 100vh; margin: 0; padding: 12px; overflow: hidden; font: 600 var(--size)/1.3 "Segoe UI", Ubuntu, "Noto Sans", sans-serif; color: var(--text);
-         text-shadow: 0 0 3px #000, 0 1px 3px #000, 0 0 6px #000; }
+         text-shadow: 0 0 3px var(--halo), 0 1px 3px var(--halo), 0 0 6px var(--halo); }
   /* Sharp outline: a soft shadow would leave a halo when removing the green. */
-  .green { background: #0f0; text-shadow: 1px 1px #000, -1px 1px #000, 1px -1px #000, -1px -1px #000; }
+  .green { background: #0f0; text-shadow: 1px 1px var(--halo), -1px 1px var(--halo), 1px -1px var(--halo), -1px -1px var(--halo); }
   .green * { animation: none !important; }
   body > div { flex: none; }
   .inside { background: none; }
@@ -25,13 +25,16 @@
   #feed.center { align-items: center; }
   #feed.right { align-items: flex-end; }
   #feed.newest { flex-direction: column-reverse; }
-  .line, .row, .box { background: rgb(0 0 0 / calc(var(--background) * 1%)); border-radius: 8px; padding: calc(var(--filler, 0) * 1px) calc(var(--filler, 0) * 2px); }
+  .line, .row, .box, .whole > div:not(:empty) { background: var(--behind); border: var(--edge, 0); border-radius: var(--corner, 8px); padding: calc(var(--filler, 0) * 1px) calc(var(--filler, 0) * 2px); }
+  /* In a ready-made look, these are a single card: some of their letters are outside of any line. */
+  .whole > div { box-sizing: border-box; }
+  .whole > div :is(.row, .box) { background: none; border: 0; padding: 0; }
   .line { width: fit-content; margin-top: 6px; overflow-wrap: anywhere; animation: login .25s ease-out; }
   /* Without `none`, the entry that ended long ago keeps the browser from fading it in the compositor. */
   .line.leaving { opacity: 0; transition: opacity .4s; animation: none; }
   .nick { color: var(--nick); unicode-bidi: isolate; }
-  .gift, .goal { color: #cbb5ff; }
-  .follow, .subscription { color: #ff9db8; }
+  .gift, .goal { color: var(--gift, #cbb5ff); }
+  .follow, .subscription { color: var(--event, #ff9db8); }
   h2 { margin: 0 0 .27em; font-size: .95em; }
   .platform { width: 1.05em; height: 1.05em; margin-right: .3em; vertical-align: -.15em; fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); }
   .photo { width: 1.5em; height: 1.5em; margin-right: .35em; border-radius: 50%; object-fit: cover; vertical-align: middle; }
@@ -48,7 +51,7 @@
   #throne .photo { width: 4em; height: 4em; margin: 0; }
   #throne .big { overflow-wrap: anywhere; }
   #goals, #poll, #auction, #quiz, #throne, #alerts, #raffle, #timer, #viewers, #subtitles, #feed, #wheel { width: 100%; }
-  .bar { height: .8em; margin: .18em 0 .55em; border: 2px solid var(--text); border-radius: 1em; overflow: hidden; background: #0008; }
+  .bar { height: .8em; margin: .18em 0 .55em; border: 2px solid var(--text); border-radius: 1em; overflow: hidden; background: var(--track, #0008); }
   .bar div { height: 100%; background: var(--accent); transition: width .4s; }
   .big { font-size: 2.4em; line-height: 1.1; font-variant-numeric: tabular-nums; }
   #alerts .alert { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 1.4em; animation: skip .4s cubic-bezier(.2, 1.6, .5, 1); }
@@ -73,7 +76,7 @@
   #notice [hidden] { display: none; }
   #notice div { max-width: 34ch; font-weight: 400; }
   #song { display: flex; flex-wrap: wrap; gap: .3em .55em; align-items: center; width: min(100%, 24em); text-align: left; }
-  #song:not(:empty) { background: rgb(0 0 0 / calc(var(--background) * 1%)); border-radius: 8px; padding: calc(var(--filler, 0) * 1px); }
+  #song:not(:empty) { background: var(--behind); border: var(--edge, 0); border-radius: var(--corner, 8px); padding: calc(var(--filler, 0) * 1px); }
   #song img { width: 4.6em; height: 4.6em; object-fit: contain; border-radius: 4px; }
   /* Without room for eight letters next to the cover, it goes below. */
   #song .data { flex: 1 1 8em; min-width: 0; }
@@ -531,6 +534,7 @@ function fit() {
   put(small);
 }
 
+const WHOLE = ["goals", "poll", "gifters", "likes", "points", "raffle", "throne", "duel", "auction", "quiz", "counters", "gifts"];
 const own = document.createElement("style");
 document.head.append(own);
 function stylize(e) {
@@ -539,12 +543,10 @@ function stylize(e) {
   box.className = `${e.side} ${e.height}${e.newest_first ? " newest" : ""}`;
   // When not everything fits, what is cut in the chat is the oldest.
   document.body.style.justifyContent = module === "feed" && !e.newest_first ? "flex-end" : "";
-  s.setProperty("--text", e.text_color);
-  s.setProperty("--nick", e.nick_color);
-  s.setProperty("--accent", e.accent_color);
-  s.setProperty("--background", e.background);
+  const look = dress(document.documentElement, e);
   s.setProperty("--filler", e.background ? 6 : 0);
-  document.body.style.fontFamily = e.font ? `"${e.font}", "Segoe UI", Ubuntu, sans-serif` : "";
+  document.body.classList.toggle("whole", !!e.look && WHOLE.includes(module));
+  document.body.style.fontFamily = e.font || look.font ? `${e.font ? `"${e.font}"` : look.font}, "Segoe UI", Ubuntu, sans-serif` : "";
   own.textContent = e.css;
   fit();
 }

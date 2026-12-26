@@ -105,6 +105,14 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   .box > h3 + .note { margin-top: 3px; }
   small { color: var(--soft); font-weight: 400; font-size: 13px; }
   .link { display: inline-block; padding: 6px 0; }
+  #looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+  #looks button { display: grid; gap: 6px; padding: 8px; justify-items: stretch; }
+  #looks [aria-pressed=true] { outline: 2px solid #7fe9e4; }
+  #looks [aria-pressed=true] > :last-child::before { content: "✓ "; }
+  .sample { display: grid; gap: 5px; padding: 7px 8px; background: linear-gradient(120deg, #41506b, #6b4a63); border-radius: 5px; font-weight: 700; }
+  .sample > span { color: var(--text); background: rgb(var(--paper) / calc(var(--background) * 1%)); border: var(--edge); border-radius: min(var(--corner), 9px); padding: 2px 6px; white-space: nowrap; }
+  .sample b { color: var(--nick); }
+  .sample i { height: 5px; border-radius: 3px; background: var(--accent); }
   [data-page] > h2 { display: inline-block; }
   .help { display: inline-flex; vertical-align: middle; margin: -4px 0 0 4px; padding: 6px; border-radius: 6px; color: var(--soft); }
   .help:hover { color: #fff; background: #2d3039; }
@@ -293,7 +301,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
         <div class="row"><h3 class="grows">Getting started</h3><button type="button" id="start-close" class="icon" data-icon="remove" title="Close" aria-label="Close"></button></div>
         <ol>
           <li><a href="#accounts">Add your account</a> and press “Connect”.</li>
-          <li><a href="#voice">Pick your voice</a></li>
+          <li><a href="#voice" class="link">Pick your voice</a></li>
           <li><a href="#overlays">Copy the links for LIVE Studio or OBS</a></li>
         </ol>
       </div>
@@ -628,6 +636,8 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
       </div>
       <div class="box">
         <h3>Look</h3>
+        <div id="looks" role="group" aria-label="Ready-made looks"></div>
+        <button type="button" id="look-undo" data-icon="restore" hidden>Go back to how it was</button>
         <div class="fields">
           <label>Letter size, for all <input type="number" name="style.size" min="8" max="200" required></label>
           <label>Background: <output></output> <input type="range" name="style.background" min="0" max="100"></label>
@@ -1081,6 +1091,7 @@ function paint() {
   setCatalog();
   setGifts();
   updatePreviews();
+  showLooks();
 }
 
 /** What looks different depending on the value of another field. */
@@ -2170,6 +2181,41 @@ $("#feed").onscroll = e => { atLatest = e.target.scrollHeight - e.target.scrollT
 new ResizeObserver(([{ target }]) => { if (atLatest) target.scrollTop = target.scrollHeight; }).observe($("#feed"));
 $("#quit").onclick = () => confirm(t("Close Cenzontle Live? It will stop reading.")) && attempt(async () => { await send("/quit"); window.close(); });
 $("#open-listening").onclick = () => open(link("audio", "&listen"), "_blank");
+// ---- Ready-made looks: one click and every overlay matches ----
+/** How it was before the first click, until the panel is closed. */
+let lookBefore = null;
+const COLOURS_OF = { text_color: "text", nick_color: "nick", accent_color: "accent", background: "background" };
+$("#looks").append(...Object.entries(LOOKS).map(([key, look]) => {
+  const sample = el("span", { className: "sample", "aria-hidden": "true" }, el("span", {}, el("b", { textContent: "Ana" }), " ♥"), el("i"));
+  dress(sample, { look: key, ...Object.fromEntries(Object.entries(COLOURS_OF).map(([k, from]) => [k, look[from]])) });
+  if (look.font) sample.style.fontFamily = look.font + ", sans-serif";
+  const b = el("button", { type: "button" }, sample, el("span", { textContent: t(look.name) }));
+  b.dataset.look = key;
+  b.onclick = () => {
+    lookBefore ??= structuredClone(config.style);
+    config.style.look = key;
+    for (const k in COLOURS_OF) config.style[k] = look[COLOURS_OF[k]];
+    for (const o of Object.values(config.style.overlays)) o.own_colors = false;
+    paint();
+    attempt(save);
+  };
+  return b;
+}));
+function showLooks() {
+  for (const b of $("#looks").children) b.setAttribute("aria-pressed", b.dataset.look === (config.style.look ?? ""));
+  $("#look-undo").hidden = !lookBefore;
+}
+$("#look-undo").onclick = () => {
+  const { overlays } = lookBefore;
+  for (const k of ["look", ...Object.keys(COLOURS_OF)]) config.style[k] = lookBefore[k];
+  // Its colors too: with its settings open, it had taken the general ones.
+  for (const [m, mine] of Object.entries(overlays)) if (mine.own_colors)
+    for (const k of ["own_colors", ...Object.keys(COLOURS_OF)]) (config.style.overlays[m] ??= {})[k] = mine[k];
+  lookBefore = null;
+  paint();
+  attempt(save);
+  $("#looks [aria-pressed=true]").focus();
+};
 /** The same as in config.rs. */
 const CENTRED = ["wheel", "duel", "auction", "quiz", "throne", "race", "fireworks", "alerts", "raffle", "timer", "viewers", "subtitles"];
 const AS_IT_COMES = { size: 100, own_colors: false, seconds: 0, newest_first: false, hide: [], title: true, rows: 5 };

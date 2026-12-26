@@ -144,6 +144,28 @@ async function visitTikTok() {
   if (!["127.0.0.1", "localhost"].includes(location.hostname)) notify(t("It opened on the computer that runs the app."));
 }
 
+/** The ready-made looks of the overlays. `paper` is the colour behind the letters; `gift` and `event`, those of gifts and new followers.
+    Each one has to be read well on its paper: tests/pages.js measures it. */
+const LOOKS = {
+  "": { name: "Classic", text: "#ffffff", nick: "#7fe9e4", accent: "#ff4d79", background: 0, paper: "0 0 0", gift: "#cbb5ff", event: "#ff9db8" },
+  night: { name: "Night", text: "#ffffff", nick: "#ffd166", accent: "#ff6b93", background: 82, paper: "26 20 44", gift: "#cbb5ff", event: "#ff9db8", corner: 12 },
+  sea: { name: "Sea", text: "#eafcff", nick: "#7fe9e4", accent: "#ffb454", background: 82, paper: "8 44 66", gift: "#ffd9a0", event: "#ffc2cf", corner: 16, font: '"Trebuchet MS", Ubuntu' },
+  neon: { name: "Neon", text: "#ffffff", nick: "#ff8df2", accent: "#21e6ff", background: 80, paper: "10 6 24", gift: "#9dfcff", event: "#ffe56b", corner: 10, edge: 2, font: 'Bahnschrift, "Trebuchet MS"' },
+  retro: { name: "Retro", text: "#c9ffd2", nick: "#ffe14d", accent: "#3bff6f", background: 88, paper: "5 18 10", gift: "#8df0ff", event: "#ffb3c7", corner: 0, edge: 2, font: 'Consolas, "DejaVu Sans Mono", monospace' },
+  pastel: { name: "Pastel", text: "#35264d", nick: "#8f2873", accent: "#8d5be0", background: 94, paper: "243 234 255", gift: "#5b2fa8", event: "#96264f", corner: 18, font: '"Trebuchet MS", Ubuntu' },
+  paper: { name: "Paper", text: "#1f2330", nick: "#1a56ad", accent: "#17857f", background: 94, paper: "255 255 255", gift: "#6a3bb5", event: "#a5264f", corner: 6 },
+  comic: { name: "Comic", text: "#17130a", nick: "#8f1239", accent: "#d4204a", background: 96, paper: "255 225 77", gift: "#4b1fa0", event: "#7d1034", corner: 4, edge: 3, line: "#17130a", font: '"Comic Sans MS", "Comic Neue", "Chalkboard SE"' },
+};
+/** What the pages need of a look, with the colours the person may have changed. */
+function dress(e, { look = "", text_color, nick_color, accent_color, background }) {
+  const own = LOOKS[look] ?? LOOKS[""];
+  const all = { text: text_color, nick: nick_color, accent: accent_color, background, paper: own.paper, gift: own.gift, event: own.event, corner: (own.corner ?? 8) + "px", edge: background && own.edge ? `${own.edge}px solid ${own.line ?? accent_color}` : "0" };
+  for (const k in all) e.style.setProperty("--" + k, all[k]);
+  if (look) e.style.setProperty("--track", `rgb(${own.paper})`);
+  else e.style.removeProperty("--track");
+  return own;
+}
+
 /** How much of the scene each one takes when it is added, in the 540 × 960 its letters are thought for. */
 const ROOM = { feed: [378, 290], alerts: [540, 220], subtitles: [540, 110], avatar: [220, 220], goals: [270, 210], poll: [270, 210], last: [270, 230], song: [378, 120],
   wheel: [270, 300], duel: [540, 160], auction: [378, 260], gifters: [270, 230], likes: [270, 230], points: [270, 230],

@@ -38,7 +38,8 @@ reviewed it**, however small it is.
 6. Once it is approved and the tests pass, the owner merges it, as a single commit with your name. It comes out in the next
    version.
 
-You can write in English or Spanish. You may use an AI, but you answer for what you send: understand it and try it. Be kind.
+You can write in English or Spanish. You may use an AI, but you answer for what you send: understand it and try it. Be kind: there is a
+[code of conduct](CODE_OF_CONDUCT.md).
 
 **A security problem** is not told in public: see [SECURITY.md](SECURITY.md).
 
@@ -75,6 +76,7 @@ In PowerShell: `$env:TTS_TEST_SERVER="127.0.0.1:9000"` before opening the app.
 | `python3 tests/visit.py [program]` | TikTok wants to check that a person is there: its window opens, gives the cookie and leaves nothing. On Linux it needs Chrome |
 | `python3 tests/load.py <program>` | A huge live: 300,000 events in 30 seconds from 200,000 people, with limits for RAM and CPU. Only on Linux |
 | `node tests/pages.js [program]` | Every page in a browser, in both languages. Needs Playwright |
+| `node tests/accessibility.js [program]` | What gets in the way of people with disabilities, on every page. Needs Playwright and axe-core |
 | `bash tests/container.sh` | The container image, on its own and with HTTPS |
 | `python3 android/test.py [apk]` | The Android app in an emulator |
 | `node tests/screenshots.js` | Makes the pictures of the README and the guides again |
