@@ -18,4 +18,7 @@
   <string name="no_language">This phone has no voice for “%s”.</string>
   <string name="does_not_open">The app could not start: %s</string>
   <string name="visit">If TikTok asks for something, do it here. This closes by itself, and you don\'t need to sign in.</string>
+  <string name="unreachable">Your computer does not answer.\n\nCheck that both are on the same wifi, that the app is open on the computer and that Settings › Remote control is on there.</string>
+  <string name="again">Try again</string>
+  <string name="only_phone">Use only this phone</string>
 </resources>

@@ -17,4 +17,7 @@
   <string name="no_language">Este celular no tiene voz en «%s».</string>
   <string name="does_not_open">No se pudo abrir la app: %s</string>
   <string name="visit">Si TikTok te pide algo, hazlo aquí. Se cierra solo y no hace falta iniciar sesión.</string>
+  <string name="unreachable">Tu computadora no contesta.\n\nRevisa que los dos estén en el mismo wifi, que la app esté abierta en la computadora y que ahí esté activado Ajustes › Control remoto.</string>
+  <string name="again">Probar otra vez</string>
+  <string name="only_phone">Usar solo este celular</string>
 </resources>

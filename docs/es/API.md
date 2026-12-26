@@ -29,6 +29,7 @@ Hay ejemplos que funcionan tal cual en [`examples/`](../../examples): [Python](.
 |---|---|---|
 | Normal | Todo, sin contraseña | Nada |
 | Con `--lan` | Todo, sin contraseña | Solo leer, usando la IP |
+| Con **Ajustes** › **Control remoto** | Todo, sin contraseña | En su propio puerto (8766), todo con su código en vez de la contraseña. No tiene clave de lectura |
 | Con `--password` o `--server` | Con contraseña o clave de lectura | Con contraseña o clave de lectura |
 
 - **Contraseña:** en la cabecera `X-Password`. Permite todo.

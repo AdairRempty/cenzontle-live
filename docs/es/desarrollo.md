@@ -124,6 +124,10 @@ Los textos de la app se escriben en inglés y se traducen en `src/web/languages/
 
 Para quien mantiene el proyecto:
 
+La próxima versión se hace en una rama con su número, por ejemplo `1.2.0`, con todo y documentos. Sus versiones de prueba salen de
+ahí, así que `main` siempre explica la versión que descarga todo el mundo. Cuando una de prueba está lista para ser la definitiva, la
+rama entera pasa a `main` de una vez.
+
 1. Escribe qué cambió en `CHANGELOG.md` y en `docs/es/CAMBIOS.md`, cambia `version` en `Cargo.toml` y ejecuta
    `cargo check`, que actualiza `Cargo.lock`. Si es una versión de prueba, ponla junto a la estable en la tabla de descargas
    de los dos README; en la final, quita esa columna. Una prueba lo comprueba.

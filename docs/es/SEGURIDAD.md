@@ -15,6 +15,7 @@ reproduce y qué se puede conseguir con ello. Solo se corrige la última versió
 | Otra página web manda órdenes a la app | Las órdenes necesitan la cabecera `X-Panel`, que los navegadores no dejan enviar a otros sitios, y se revisa la dirección pedida |
 | Alguien de la red abre el panel | De entrada solo escucha en la misma computadora. Con `--lan`, los demás solo pueden leer |
 | Alguien adivina la contraseña | Al menos 8 caracteres, y un minuto de espera tras 10 fallos desde la misma red. A un proxy se le cree por quién habla solo si está en la misma computadora, o con `TTS_BEHIND_PROXY=1` |
+| Alguien del wifi usa el control remoto | Está apagado hasta que lo activas, en otro puerto que solo contesta con su código al azar: 8 letras y cifras, con el mismo límite de intentos. Solo la propia computadora puede activarlo, apagarlo o cambiar el código, y eso saca a todos |
 | Se ve el enlace de un overlay en el directo | Su clave solo permite leer, y «Cambiar enlaces» la deja inservible |
 | Las reglas llegan a la red interna de un servidor | Con `--server`, los webhooks tienen que ser HTTPS, con un certificado válido, y no hay teclas, Minecraft, Streamer.bot ni VTube Studio |
 | El chat manda comandos a Minecraft | Lo que escribe la gente pierde todos los símbolos que significan algo para el juego |
@@ -62,7 +63,8 @@ Si alguien robara esa clave, una versión falsa podría pasar por buena. Si nota
 ## De qué no protege
 
 - Los programas que ya corren en tu computadora con tu usuario pueden usar la app: también pueden leer tus archivos.
-- Sin HTTPS delante, la contraseña viaja sin cifrar. En internet, usa siempre un proxy.
+- Sin HTTPS delante, la contraseña y el código del control remoto viajan sin cifrar. En internet, usa siempre un proxy, y el control
+  remoto solo en un wifi de confianza.
 - El CSS propio y las reglas se dan por buenos: recupera solo copias tuyas.
 - «Pulsar teclas» escribe en la ventana que esté delante.
 

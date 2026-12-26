@@ -586,6 +586,20 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
     return known.filter(k => seen.has(k));
   }, Object.entries(texts).filter(([en, es]) => en !== es && !Object.values(texts).includes(en)).map(([en]) => en));
   ok(`no English text in the Spanish panel ${missing}`, missing.length === 0);
+  // And what nobody translated yet, in the pages as they are written and in the tables of names, of which only some are on screen.
+  const SAME = /^(OBS|TikTok|VTuber|VTube Studio|Minecraft|Streamer\.bot|Spotify|Cenzontle Live|TikTok LIVE Studio|RCON|CSS|Client ID|Webhook|Stream Deck:|Segoe UI|Audio|ABCD-EFGH|\.nick .*)$/;
+  const untranslated = await spanish.evaluate(async () => {
+    const found = new Set();
+    for (const page of ['/', '/mobile']) {
+      const d = new DOMParser().parseFromString(await (await fetch(page)).text(), 'text/html'), nodes = d.createTreeWalker(d.body, NodeFilter.SHOW_TEXT);
+      while (nodes.nextNode()) if (!nodes.currentNode.parentNode.closest('script, style, code')) found.add(nodes.currentNode.data.trim());
+      for (const a of ['placeholder', 'aria-label', 'data-confirm', 'data-empty', 'title']) for (const e of d.querySelectorAll(`[${a}]`)) found.add(e.getAttribute(a));
+    }
+    const names = [SOUNDS, LEVELS, SIMULATED, QUALITIES, WHEN, IN_OBS, GROUPS, SHORTCUTS, OVERLAYS, QUIZZES, WHAT_IT_IS, ...Object.values(KINDS)].flatMap(x => Object.values(x));
+    for (const n of [...names, ...Object.values(ACTIONS).map(a => a.name), ...[...Object.values(OBS_LIST), ...Object.values(MOMENTS)].map(l => l[0]), ...Object.values(OBS_PHASES).map(f => f[1])]) found.add(n);
+    return [...found].filter(x => typeof x !== 'string' || /\p{L}{2}/u.test(x) && !(x in TEXTS));
+  });
+  ok(`everything has its translation ${JSON.stringify(untranslated.filter(x => !SAME.test(x)))}`, untranslated.every(x => SAME.test(x)));
 
   // ---- On a phone ----
   for (const locale of ['en-US', 'es-MX']) {
@@ -608,6 +622,117 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
       if (page.startsWith('/help')) ok('help opens on the topic asked for', await m.locator('main:not([hidden]) details[data-theme=songs]').getAttribute('open') !== null);
       if (page.startsWith('/help')) ok('help says the version', await m.waitForFunction(() => /Cenzontle Live \d+\.\d+/.test(document.querySelector('main:not([hidden])').lastElementChild.textContent), null, { timeout: 5000 }).then(() => true, () => false));
     }
+    await m.close();
+  }
+
+  // ---- Remote control: from the computer to the phone ----
+  {
+    const post = path => fetch(U + path, { method: 'POST', headers: { 'X-Panel': '1' } }), way = async () => (await fetch(U + '/remote-control')).json();
+    ok('the remote control is closed until someone asks for it', !(await way()).on && await fetch(`http://127.0.0.1:${PORT + 1}/`).then(() => false, () => true));
+    const p = await open('es-MX', 1366, 900, '/#settings');
+    await p.getByLabel('Controlar esta app desde mi celular').check();
+    await p.waitForFunction(() => !document.querySelector('#remote-way').hidden || !document.querySelector('#remote-alone').hidden);
+    let { address, code, drawing } = await way();
+    ok('the code has two halves', /^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(code));
+    // Without a network there is nowhere to connect to, and it says so.
+    ok('how to connect is on screen', address ? drawing.startsWith('M0 0h7') && await p.getByText(address).isVisible() && await p.getByText(code).isVisible() : await p.locator('#remote-alone').isVisible());
+    if (process.env.CAPTURES) await p.locator('#remote').screenshot({ path: path.join(process.env.CAPTURES, 'remote.png') });
+    await p.reload();
+    await p.locator('#remote-switch').waitFor();
+    await p.waitForFunction(() => document.querySelector('#remote-on').checked);
+    ok('the next time it stays hidden until asked for: the panel may be on the live', !await p.locator('#remote-way').isVisible() && !(await p.locator('#remote-alone').isVisible() && address));
+
+    const DOOR = `http://127.0.0.1:${PORT + 1}`, link = () => `${DOOR}/remote#${code.replace('-', '')}`;
+    const phone = async (address, userAgent) => {
+      const m = await b.newPage({ viewport: { width: 360, height: 800 }, locale: 'es-MX', hasTouch: true, userAgent });
+      m.setDefaultTimeout(6000);
+      m.on('dialog', d => d.accept());
+      m.on('pageerror', e => errors.push(`${address}: ${e.message}`));
+      await m.goto(address);
+      return m;
+    };
+    const m = await phone(link());
+    await m.waitForURL(DOOR + '/mobile');
+    await m.locator('#feed').waitFor();
+    await m.waitForFunction(() => config);
+    ok('the link of the drawing opens the phone view', await m.evaluate(() => environment.remote && !location.hash));
+    ok('a tap by mistake can not take the voice away', !await m.locator('#listen').isVisible());
+    const muted = async () => (await (await fetch(U + '/panel')).json()).muted, before = await muted();
+    await m.getByRole('button', { name: 'Silenciar' }).click();
+    for (let i = 0; i < 40 && await muted() === before; i++) await pause(50);
+    ok('the phone controls the app', await muted() !== before);
+    await m.getByRole('button', { name: 'Silenciar' }).click();
+    ok('the phone does not decide who comes in', !await m.evaluate(() => fetch('/remote-control').then(r => r.ok)) && !await m.evaluate(() => fetch('/remote-off', { method: 'POST', headers: { 'X-Panel': '1' } }).then(r => r.ok)));
+
+    const stranger = await phone(DOOR);
+    await stranger.getByLabel('Código').fill('aaaa-aaaa');
+    await stranger.getByRole('button', { name: 'Entrar' }).click();
+    await stranger.getByText('Ese no es el código.').waitFor();
+    console.log('ok: a wrong code is explained');
+    if (process.env.CAPTURES) await stranger.screenshot({ path: path.join(process.env.CAPTURES, 'remote-code.png') });
+
+    if (address) {
+      await p.getByRole('button', { name: 'Ver cómo conectarlo' }).click();
+      await p.getByRole('button', { name: 'Cambiar el código' }).click();
+      await p.waitForFunction(old => document.querySelector('#remote-code').textContent !== old, code);
+    } else await post('/remote-code');
+    const previous = code;
+    ({ code } = await way());
+    ok('the code changes', code !== previous);
+    await m.getByLabel('Código').waitFor({ timeout: 25000 });
+    console.log('ok: whoever was in has to type the new code');
+    await stranger.getByLabel('Código').fill(' ' + code.toLowerCase() + ' ');
+    await stranger.getByRole('button', { name: 'Entrar' }).click();
+    await stranger.waitForURL(DOOR + '/mobile');
+    console.log('ok: it is typed in any way');
+
+    const app = await phone(link(), 'Mozilla/5.0 (Linux; Android 15) CenzontleLive');
+    await app.waitForURL(DOOR + '/mobile');
+    await app.evaluate(() => { location.hash = 'more'; });
+    ok('in the Android app there is a way back', await app.getByRole('button', { name: 'Dejar de controlar la computadora' }).isVisible());
+
+    await p.getByLabel('Controlar esta app desde mi celular').uncheck();
+    for (let i = 0; i < 40 && (await way()).on; i++) await pause(50);
+    ok('off, nobody answers any more', await fetch(DOOR).then(() => false, () => true));
+    await Promise.all([p, m, stranger, app].map(x => x.close()));
+  }
+
+  // ---- Alone on an Android phone: nothing that needs an overlay, and a way to control the computer ----
+  {
+    const m = await b.newPage({ viewport: { width: 360, height: 800 }, locale: 'es-MX', hasTouch: true });
+    m.setDefaultTimeout(6000);
+    m.on('dialog', d => d.accept());
+    m.on('pageerror', e => errors.push(`android: ${e.message}`));
+    await m.route('**/config', async r => {
+      if (r.request().method() !== 'GET') return r.continue();
+      const answer = await r.fetch(), d = await answer.json();
+      Object.assign(d, { android: true, no_speakers: true, can_remote: false, can_quit: false });
+      d.config.username = '';
+      return r.fulfill({ response: answer, json: d });
+    });
+    await m.route('**/computers', r => r.fulfill({ json: [{ name: 'SALA', address: '192.168.1.5:8766' }] }));
+    const gone = [];
+    await m.route('**/control?*', r => { gone.push(r.request().url()); return r.fulfill({ contentType: 'text/html', body: 'the app takes it from here' }); });
+    await m.goto(U + '/mobile#activities');
+    await m.waitForFunction(() => config);
+    const seen = () => m.locator('#activities h2:visible').allTextContents();
+    assert.deepStrictEqual((await seen()).map(x => x.trim()), ['Dinámicas', 'Canciones', 'Sorteo', 'Juegos de chat']);
+    ok('only the game that is said aloud', await m.evaluate(() => [...whichQuiz.options].filter(o => !o.disabled).map(o => o.value).join() === 'questions'));
+    await m.evaluate(() => { location.hash = 'live'; });
+    if (process.env.CAPTURES) await m.screenshot({ path: path.join(process.env.CAPTURES, 'android-start.png') });
+    await m.getByRole('link', { name: 'Controlar mi computadora desde aquí' }).click();
+    const sheet = m.frameLocator('#sheet');
+    await sheet.getByRole('button', { name: 'Buscar mi computadora' }).click();
+    await sheet.getByRole('button', { name: 'SALA' }).waitFor();
+    ok('the only one found is chosen', await sheet.locator('#remote-to').inputValue() === '192.168.1.5:8766');
+    if (process.env.CAPTURES) await m.screenshot({ path: path.join(process.env.CAPTURES, 'android-remote.png') });
+    await sheet.locator('#remote-with').fill('ABCD-EFGH');
+    await sheet.getByRole('button', { name: 'Controlar mi computadora' }).click();
+    await m.waitForURL('**/control?*');
+    ok('the app learns where to go', gone.length === 1 && m.url() === U + '/control?to=192.168.1.5:8766#ABCD-EFGH');
+    await m.goto(U + '/#activities');
+    await m.waitForFunction(() => document.body.classList.contains('on-phone'));
+    ok('nor in the settings of the games', (await m.locator('[data-page=activities] h3:visible').allTextContents()).every(x => !/Cronómetro|Encuesta|Contadores|Ruleta|Duelo|Subasta|canicas/.test(x)));
     await m.close();
   }
 

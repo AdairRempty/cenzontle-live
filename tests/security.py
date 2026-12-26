@@ -620,6 +620,67 @@ def _():
         return "the old link keeps receiving the live"
 
 
+# Its own copy: it closes and opens the app.
+REMOTE = 8861
+
+
+@test("the remote control is a separate door, and only its code opens it")
+def _():
+    here = lambda method, path, body=None: request(REMOTE, method, path, body, X_Panel="1")
+    way = lambda: json.loads(here("GET", "/remote-control")[2])
+    names = lambda: [p for p in range(REMOTE + 1, REMOTE + 11) if b"cenzontle-live" in request(p, "GET", "/remote.json", wait=1)[2]]
+    app = launch(REMOTE)
+    if names() or way()["on"]:
+        return "it is open without being asked for"
+    here("POST", "/remote-on")
+    code, doors = way()["code"].replace("-", ""), names()
+    if len(doors) != 1:
+        return f"it is open at {doors}"
+    door = doors[0]
+    enter = lambda code: request(door, "POST", "/login", {"password": code}, X_Panel="1")
+    session = lambda: {"Cookie": re.search(r"Set-Cookie: (session=[^;]+)", enter(code)[1])[1]}
+    for path in ["/config", "/panel", "/state?m=feed", "/events", "/remote-control", "/backup", "/files/a-x.png"]:
+        if (r := request(door, "GET", path)[0]) != 401:
+            return f"{path} answered {r} without the code"
+    # Whoever is inside uses the app, but does not decide who comes in, nor closes it, not even saying that they are this computer.
+    inside = {**session(), "X_Panel": "1"}
+    if request(door, "GET", "/config", **inside)[0] != 200:
+        return "the code does not open it"
+    for path in ["/remote-on", "/remote-off", "/remote-code", "/quit", "/update"]:
+        if (r := request(door, "POST", path, **inside, Host="127.0.0.1")[0]) != 403:
+            return f"{path} answered {r}"
+    if request(REMOTE, "GET", "/config", **session())[0] != 200 or request(door, "POST", "/skip", Cookie=inside["Cookie"])[0] != 403:
+        return "another site could give it orders"
+    # Many people hanging at the door do not slow down whoever is at the computer.
+    hanging = [socket.create_connection(("127.0.0.1", door)) for _ in range(150)]
+    if (late := slow(REMOTE)) > 0.5:
+        return f"the panel took {late:.1f} s"
+    [c.close() for c in hanging]
+    # A long wait does not outlive the code it came in with.
+    version = json.loads(request(door, "GET", "/panel", **inside)[2])["v"]
+    answers = []
+    wait = threading.Thread(target=lambda: answers.append(request(door, "GET", f"/panel?v={version}", wait=25, **inside)[0]))
+    wait.start()
+    time.sleep(0.5)
+    here("POST", "/remote-code")
+    here("POST", "/simulate", {"kind": "follow"})
+    wait.join()
+    if answers != [0] or request(door, "GET", "/config", **inside)[0] != 401 or enter(code)[0] != 401:
+        return f"the previous code still works: {answers}"
+    code = way()["code"].replace("-", "")
+    app.kill()
+    app.wait()
+    launch(REMOTE)
+    if names() != [door] or enter(code)[0] != 200:
+        return "it was not as it was left"
+    for _ in range(12):
+        enter("AAAAAAAA")
+    if b"Too many" not in enter(code)[2]:
+        return "it lets anyone try codes without end"
+    here("POST", "/remote-off")
+    return names() and "it is still open"
+
+
 @test("it stays alive even if the console closes")
 def _():
     if WINDOWS:

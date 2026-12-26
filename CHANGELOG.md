@@ -5,6 +5,22 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions
 [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Added
+
+- **Settings** › **Remote control**: control the app of your computer from any phone on the same wifi. Point the camera at the
+  drawing, or let the Android app find the computer. It is off until you turn it on.
+
+### Changed
+
+- The Android app on its own no longer shows what needs an overlay: timer, poll, marble race, counters, wheel, duel, auction and the
+  chat games that are not said aloud.
+
+### Fixed
+
+- On Android, the button to open TikTok also works from the settings.
+
 ## [1.1.1] - 2026-12-26
 
 ### Changed

@@ -5,6 +5,22 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y las versiones, el
 [versionado semántico](https://semver.org).
 
+## [Sin publicar]
+
+### Agregado
+
+- **Ajustes** › **Control remoto**: controla la app de tu computadora desde cualquier celular en el mismo wifi. Apunta la cámara al
+  dibujo, o deja que la app de Android encuentre la computadora. Está apagado hasta que lo activas.
+
+### Cambiado
+
+- La app de Android por sí sola ya no muestra lo que necesita un overlay: temporizador, encuesta, carrera de canicas, contadores,
+  ruleta, duelo, subasta y los juegos de chat que no se dicen en voz alta.
+
+### Corregido
+
+- En Android, el botón para abrir TikTok también funciona desde los ajustes.
+
 ## [1.1.1] - 2026-12-26
 
 ### Cambiado

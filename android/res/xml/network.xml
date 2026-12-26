@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-  <base-config cleartextTrafficPermitted="false" />
-  <domain-config cleartextTrafficPermitted="true">
-    <domain>127.0.0.1</domain>
-    <domain>localhost</domain>
-  </domain-config>
+  <!-- As a remote control, the page is the computer's, on the home network: there is no certificate for it, and Android does
+       not let its addresses be listed here. Panel.java only opens this phone and the computer that was chosen. -->
+  <base-config cleartextTrafficPermitted="true" />
 </network-security-config>

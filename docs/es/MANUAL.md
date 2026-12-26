@@ -42,10 +42,28 @@ pestaña de tu navegador, y cerrarla no detiene la app. **Cerrar la app**, en el
 ![Directo, voz, dinámicas y ajustes en el celular](phone.webp)
 
 - **Solo Android, sin computadora:** instala el APK.
-- **Como control remoto:** en la computadora, ábrela con `cenzontle-live --password "8 caracteres o más"`. En el celular,
-  en la misma red, abre la IP de la computadora con el puerto, por ejemplo `http://192.168.1.20:8765`, y escribe la
-  contraseña. Solo en una red de confianza: la contraseña viaja sin cifrar.
+- **Como control remoto** de la app de tu computadora: se explica [justo abajo](#usar-el-celular-como-control-remoto).
 - **Desde cualquier lugar:** ponla en un servidor, como explica [esta guía](ALOJAR.md).
+
+Sin computadora no hay overlays, así que la app de Android solo muestra lo que funciona con la voz: leer, canciones, sorteos, puntos y
+el juego de chat con tus preguntas.
+
+### Usar el celular como control remoto
+
+![Control remoto: la casilla para activarlo, el dibujo para la cámara, y la dirección y el código](remote.webp)
+
+En la computadora, ve a **Ajustes** › **Control remoto** y marca **Controlar esta app desde mi celular** (1). Si Windows pregunta,
+permite las redes privadas. Después, con el celular en el mismo wifi, cualquiera de estas:
+
+- **Con la cámara:** apúntala al dibujo (2) y abre el enlace. Sirve en cualquier celular, sin instalar nada. Guarda la página en
+  favoritos: se queda con la sesión abierta.
+- **Con la app de Android:** en **Más** › **Ajustes** › **Control remoto**, pulsa **Buscar mi computadora**, elígela y escribe el código (3).
+  Desde entonces la app se abre como control remoto. Para volver a usar solo el celular: **Más** › **Dejar de controlar la computadora**.
+- **A mano:** escribe la dirección (3) en el navegador del celular, y luego el código.
+
+Quien tenga el código puede usar toda la app, por eso está oculto hasta que pulsas **Ver cómo conectarlo**: no lo muestres en tu
+directo. Si alguien lo vio, **Cambiar el código** los saca a todos. Lo que viaja entre el celular y la computadora no va cifrado: úsalo
+solo en un wifi de confianza. Desactivado, como viene, la app no escucha nada de la red.
 
 ### Elegir la voz
 
@@ -480,7 +498,7 @@ Busca lo que ves. Lo que va entre comillas son las palabras que muestra la app, 
 | [Overlays](#overlays) | No acepta el enlace, o no se ve nada |
 | [Canciones y Spotify](#canciones-y-spotify) | |
 | [Abrir y cerrar la app](#abrir-y-cerrar-la-app) | Abrirla dos veces, el puerto |
-| [En el celular](#en-el-celular) | La contraseña, la voz se corta |
+| [En el celular](#en-el-celular) | El código, la contraseña, la voz se corta |
 | [Ajustes y otros programas](#ajustes-y-otros-programas) | Algo parece que no se guardó, OBS |
 
 ### Conectar con tu directo
@@ -738,6 +756,11 @@ enlaces de tus overlays, porque el número es parte de ellos. Con Spotify, adem�
 
 ### En el celular
 
+#### Pide un código
+
+**Qué hacer:** míralo en la computadora, en **Ajustes** › **Control remoto** › **Ver cómo conectarlo**. Da igual si lo escribes en
+minúsculas o sin el guion. Si antes servía, alguien lo cambió ahí.
+
 #### Pide una contraseña
 
 **Por qué:** la app se abrió con una, para que nadie más en tu red pueda controlar tu directo.
@@ -749,13 +772,18 @@ Espera un minuto.»**: espera y prueba otra vez. Si la olvidaste, cierra la app 
 
 **Por qué:** la app se abrió sin contraseña. Por tu seguridad, entonces solo la controla su propia computadora.
 
-**Qué hacer:** ciérrala y [ábrela con una contraseña](#usarla-desde-el-celular).
+**Qué hacer:** activa el [control remoto](#usar-el-celular-como-control-remoto) en la computadora y usa la dirección que muestra.
 
 #### La página no abre
 
-Revisa que el celular y la computadora estén en el mismo wifi, que la app esté abierta y que escribiste la IP de la
-computadora con `:8765` al final. Si Windows preguntó si la permitías en la red, la respuesta tiene que ser sí, en redes
-privadas.
+1. Revisa que la app esté abierta en la computadora y que **Ajustes** › **Control remoto** esté activado.
+2. Revisa que los dos estén en el mismo wifi. El de invitados de muchas casas no deja que los aparatos se vean entre sí.
+3. Mira otra vez la dirección: algunos módems le dan otra a la computadora cuando se enciende.
+4. En Windows, abre **Configuración** › **Red e Internet** › las propiedades de tu wifi y elige **Red privada**. En una pública, Windows no
+   deja entrar a nadie.
+5. Si contestaste que no cuando Windows preguntó, busca «Permitir una aplicación a través del Firewall de Windows» en el menú Inicio y
+   marca Cenzontle Live.
+6. Si la computadora usa una VPN, apágala y mira otra vez la dirección.
 
 #### La voz no suena en el celular
 
@@ -815,7 +843,7 @@ Nada de esto hace falta para el uso normal. En Windows, pon el nombre de tu arch
 | `cenzontle-live usuario` | Conecta con ese directo, sin abrir el panel |
 | `--port 8770` | Otro puerto. El normal es 8765 |
 | `--lan` | Otras computadoras de tu red pueden abrir los overlays, pero no el panel |
-| `--password "…"` | También el panel, con esa contraseña de 8 caracteres o más |
+| `--password "…"` | También el panel, con esa contraseña de 8 caracteres o más. Para tu celular es más fácil el [control remoto](#usar-el-celular-como-control-remoto) |
 | `--no-voice` | No se lee nada: solo overlays y alertas |
 | `--server` | Para una computadora sin bocinas. Pide contraseña: mira [la guía](ALOJAR.md) |
 | `--bind 127.0.0.1` | En qué dirección de la computadora responde |

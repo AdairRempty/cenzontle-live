@@ -15,6 +15,7 @@ you use, how to reproduce it and what can be achieved with it. Only the latest v
 | Another web page sends commands to the app | Commands need the `X-Panel` header, which browsers do not let other sites send, and the address asked for is checked |
 | Someone on the network opens the panel | By default it only listens on the same computer. With `--lan`, the others can only read |
 | Someone guesses the password | At least 8 characters, and a minute of waiting after 10 failures from the same network. Who a proxy says it speaks for is believed only on the same computer, or with `TTS_BEHIND_PROXY=1` |
+| Someone on the wifi uses the remote control | It is off until you turn it on, on another port that only answers with its random code: 8 letters and digits, with the same limit of attempts. Only the computer itself can turn it on, off or change the code, which throws everybody out |
 | An overlay link is seen on stream | Its key only allows reading, and “Change links” makes it useless |
 | Rules reach inside a server's network | With `--server`, webhooks have to be HTTPS, with a valid certificate, and there are no keys, Minecraft, Streamer.bot or VTube Studio |
 | Chat sends commands to Minecraft | Whatever people write loses all the symbols that mean something to the game |
@@ -61,7 +62,8 @@ If that key were stolen, a false version could pass for a good one. If you notic
 ## What it does not protect
 
 - Programs that already run on your computer with your user can use the app: they can also read your files.
-- Without HTTPS in front, the password travels unencrypted. On the internet, always use a proxy.
+- Without HTTPS in front, the password and the code of the remote control travel unencrypted. On the internet, always use a proxy, and
+  the remote control only on a wifi you trust.
 - Custom CSS and rules are trusted: import only backups of your own.
 - “Press keys” types in whatever window is in front.
 

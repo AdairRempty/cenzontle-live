@@ -28,10 +28,12 @@ mod phonetics;
 mod points;
 mod profiles;
 mod protobuf;
+mod qr;
 mod queue;
 mod quiz;
 mod race;
 mod ranking;
+mod remote;
 mod server;
 #[cfg(target_os = "linux")]
 mod shutdown;
@@ -377,6 +379,7 @@ fn start(o: &Options, on_lan: bool) -> Result<(&'static State, u16), String> {
     let (actions, pending) = std::sync::mpsc::sync_channel(50);
     let mut state = State::new(config, actions);
     state.access = access;
+    state.port = port;
     state.no_speakers = o.server;
     let state: &'static State = Box::leak(Box::new(state));
     if let Some(lost) = lost {
@@ -384,6 +387,7 @@ fn start(o: &Options, on_lan: bool) -> Result<(&'static State, u16), String> {
     }
 
     std::thread::spawn(move || server::serve(listener, state));
+    remote::recover(state);
     std::thread::spawn(move || actions::run(pending, state));
     obs::adjust(state, false);
     updates::check(state);

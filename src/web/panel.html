@@ -13,7 +13,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
 <style>
   :root { color-scheme: dark; --line: #31343d; --border: #747988; --soft: #abafbc; --accent: #ff6b92; --ok: #6fdc9c; --highlight: #cbb5ff; --bad: #ff9db0; --background: #16171b; --box: #202228; --head: 61px; }
   * { box-sizing: border-box; }
-  [hidden], .no-desktop [data-desktop-only] { display: none !important; }
+  [hidden], .no-desktop [data-desktop-only], .on-phone [data-for-overlay] { display: none !important; }
   body { margin: 0; min-height: 100vh; background: var(--background); color: #eceef2; font: 15px/1.45 "Segoe UI", Ubuntu, "Noto Sans", sans-serif;
     display: grid; grid-template: "head head head" auto "nav page live" 1fr / 176px minmax(0, 1fr) minmax(328px, 26vw); }
   h1, h2, h3 { margin: 0; line-height: 1.25; }
@@ -131,6 +131,12 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   .with-child label + label::before { content: ""; position: absolute; left: 0; top: -6px; width: 13px; height: 18px; border: solid var(--soft); border-width: 0 0 1px 1px; border-bottom-left-radius: 5px; }
   .ok { color: var(--ok); } .highlight { color: var(--highlight); } .bad { color: var(--bad); }
 
+  #remote-way:not([hidden]) { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: start; }
+  #remote-way > div { flex: 1 1 280px; }
+  #remote-way > div > * + * { margin-top: 12px; }
+  #remote-drawing { width: 210px; height: 210px; background: #fff; border-radius: 8px; fill: #000; stroke: none; }
+  #remote-way dl { margin-bottom: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: baseline; }
+  #remote-way dd { margin: 0; font-size: 18px; font-weight: 600; user-select: all; overflow-wrap: anywhere; }
   ul.list { list-style: none; margin-block: 0; padding: 0; }
   .box > ul.chips:not(:empty), .box > ul.list:not(:first-child) { margin-top: 12px; }
   ul.double { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); column-gap: 28px; }
@@ -430,7 +436,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
     <div data-page="activities">
       <h2>Games</h2>
       <div class="boxes columns">
-        <div class="box">
+        <div class="box" data-for-overlay>
           <h3>Stream timer</h3>
           <div class="row"><span id="clock" class="large">00:00:00</span><button type="button" data-command="timer" id="clock-button" data-icon="try-it"><span>Start</span></button></div>
           <div id="timer-time"></div>
@@ -467,7 +473,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
           <div id="raffle-winner" role="status"></div>
           <div class="row" id="raffle-buttons" hidden><button type="button" data-command="winner" data-icon="winner">Pick a winner</button><button type="button" data-command="raffle-remove" data-icon="erase" data-confirm="Remove the giveaway? The list of participants is lost.">Remove</button></div>
         </div>
-        <div class="box">
+        <div class="box" data-for-overlay>
           <h3>Poll</h3>
           <div id="poll-new">
           <label>Question <input id="poll-question"></label>
@@ -483,18 +489,18 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
           <h3>Chat games</h3>
           <div id="quiz"></div>
           <details><summary>My words and questions</summary>
-            <div data-list="quiz.words"><h3 style="margin-top: 10px">Words</h3></div>
+            <div data-list="quiz.words" data-for-overlay><h3 style="margin-top: 10px">Words</h3></div>
             <h3 style="margin-block: 14px 8px">Questions</h3>
             <div id="questions"></div>
             <button type="button" id="new-question" data-icon="add">Add question</button>
             <label id="quiz-prize">Points for the winner <input type="number" name="quiz.prize" min="0" required></label>
           </details>
         </div>
-        <div class="box"><h3>Marble race</h3><div id="race"></div></div>
-        <div class="box" id="counters"><h3>Counters</h3></div>
-        <div class="box" id="wheel" data-list="wheel"><h3>Wheel</h3></div>
-        <div class="box" id="duel"><h3>Duel</h3></div>
-        <div class="box" id="auction"><h3>Auction</h3></div>
+        <div class="box" data-for-overlay><h3>Marble race</h3><div id="race"></div></div>
+        <div class="box" data-for-overlay id="counters"><h3>Counters</h3></div>
+        <div class="box" data-for-overlay id="wheel" data-list="wheel"><h3>Wheel</h3></div>
+        <div class="box" data-for-overlay id="duel"><h3>Duel</h3></div>
+        <div class="box" data-for-overlay id="auction"><h3>Auction</h3></div>
         <div class="box">
           <h3>Points</h3>
           <label><input type="checkbox" name="points.enabled">Reward viewers with points</label>
@@ -669,6 +675,39 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
           <option value="quit">Quit the app</option>
         </select></label>
       </div>
+      <div class="box" id="remote" hidden>
+        <h3 data-help="remote">Remote control</h3>
+        <label id="remote-switch"><input type="checkbox" id="remote-on">Control this app from my phone</label>
+        <button type="button" id="remote-show" data-icon="view" aria-expanded="false" aria-controls="remote-way"><span>Show how to connect</span></button>
+        <div id="remote-way" hidden>
+          <svg id="remote-drawing" viewBox="-4 -4 37 37" role="img" aria-label="Code for the phone's camera"><path/></svg>
+          <div>
+            <ol class="steps">
+              <li>Connect the phone to the same wifi as this computer.</li>
+              <li>Point its camera at this code and open the link.</li>
+            </ol>
+            <p id="remote-windows" class="note">If Windows asks, allow private networks.</p>
+            <p>Without the camera, type this in the phone's browser or in the Android app:</p>
+            <dl><dt>Address</dt><dd id="remote-address"></dd><dt>Code</dt><dd id="remote-code"></dd></dl>
+            <p class="note">⚠ Whoever has the code controls the app: don't show it on your live, and use it only on a wifi you trust.</p>
+            <button type="button" id="remote-another" data-icon="restore">Change the code</button>
+          </div>
+        </div>
+        <p id="remote-alone" class="note" role="status" hidden>This computer is not on any network. Connect it to the same wifi as the phone.</p>
+      </div>
+      <div class="box" id="remote-from-here" hidden>
+        <h3 data-help="remote">Remote control</h3>
+        <p>Use this phone to control the app on your computer. Meanwhile, the phone reads nothing by itself.</p>
+        <p class="note">First, on the computer: Settings › Remote control.</p>
+        <button type="button" id="remote-find" data-icon="search">Find my computer</button>
+        <p id="remote-found" role="status"></p>
+        <div id="remote-computers" class="row"></div>
+        <div class="fields two-columns">
+          <label>Address <input id="remote-to" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="192.168.1.5:8766"></label>
+          <label>Code <input id="remote-with" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH"></label>
+        </div>
+        <button type="button" id="remote-go" class="primary">Control my computer</button>
+      </div>
       <div class="box">
         <h3>Updates</h3>
         <p id="installed"></p>
@@ -811,15 +850,17 @@ const onEnter = (field, b) => field.addEventListener("keydown", e => { if (e.key
 // ---- Sections: normal links, so the keyboard, the Back button and bookmarks work. ----
 const pages = [...document.querySelectorAll("[data-page]")];
 function openIt() {
-  const asked = location.hash.slice(1) || "read", now = asked === "now";
+  const written = location.hash.slice(1) || "read", asked = written === "remote" ? "settings" : written, now = asked === "now";
   document.body.classList.toggle("now", now);
   const available = pages.some(p => p.dataset.page === asked);
   if (available || pages.every(p => !p.hidden)) for (const p of pages) p.hidden = p.dataset.page !== (available ? asked : "read");
   for (const a of document.querySelectorAll("nav a")) a.getAttribute("href") === "#" + asked ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   scrollTo(0, 0);
+  if (written === "remote") seeRemote();
   if (asked !== "overlays" && openRow === "scene") editOverlay("scene"); // its picture is one more page at work
   if (asked === "history-page") attempt(showHistory);
   if (asked === "settings") attempt(showProfiles);
+  if (asked === "settings" && environment.can_remote) attempt(showRemote); else openRemote(false);
   if (["gifts", "alerts", "songs", "activities"].includes(asked)) attempt(loadGifts);
   if (asked === "alerts" && panel?.obs?.phase === "connected") attempt(async () => { await loadOBS(); await send("/obs-refresh"); });
 }
@@ -891,6 +932,13 @@ async function load(if_free) {
   // overlays.
   document.body.classList.toggle("no-desktop", d.no_speakers);
   $("nav a[href='#overlays']").hidden = d.android;
+  document.body.classList.toggle("on-phone", d.android); // hides what the audience could only follow in an overlay
+  if ($("#remote").hidden && $("#remote-from-here").hidden) {
+    $("#remote").hidden = !d.can_remote;
+    $("#remote-from-here").hidden = !d.android;
+    if (location.hash === "#remote") seeRemote();
+    if (d.can_remote) attempt(showRemote);
+  }
   setCallback();
   $("#renew-links").hidden = !d.overlay_key;
 
@@ -1572,6 +1620,8 @@ const ACTIONS = {
   who: { name: "Only for", empty: { who: "" }, first: { who: "followers" }, available: r => r.when !== "goal" },
   cost: { name: "Price in points", empty: { cost: 0 }, first: { cost: 100 }, available: r => config.points.enabled && r.when === "chat" },
 };
+/** What nobody would see on a phone by itself. */
+const IN_AN_OVERLAY = ["screen", "wheel", "counter", "label"];
 const uses = (r, action) => ACTIONS[action].used?.(r) ?? Object.entries(ACTIONS[action].empty).some(([k, empty]) => r[k] !== empty);
 /** The rules that are open, with the actions just added to each one even if they are still empty. */
 const openOnes = new Map();
@@ -1580,6 +1630,62 @@ const KEYS = {
   Space: "space", Enter: "enter", NumpadEnter: "enter", Escape: "esc", Backspace: "backspace", Delete: "delete", Insert: "insert", Home: "home", End: "end", PageUp: "pageup", PageDown: "pagedown",
   ArrowLeft: "left", ArrowUp: "up", ArrowRight: "right", ArrowDown: "down", Minus: "-", Equal: "=", Comma: ",", Period: ".", Slash: "/", Semicolon: ";", BracketLeft: "[", BracketRight: "]",
 };
+// ---- Remote control ----
+const seeRemote = () => document.querySelector("#remote:not([hidden]), #remote-from-here:not([hidden])")?.scrollIntoView();
+/** How to connect is only seen when asked for: the panel may be on screen during the live. */
+function openRemote(yes) {
+  $("#remote-way").hidden = !yes;
+  $("#remote-show").setAttribute("aria-expanded", yes);
+  write("#remote-show span", t(yes ? "Hide" : "Show how to connect"));
+}
+async function showRemote(open = false) {
+  const d = await request("/remote-control"), withPassword = !!environment.overlay_key;
+  $("#remote-switch").hidden = withPassword;
+  $("#remote-on").checked = d.on;
+  $("#remote-show").hidden = !d.on || !d.address;
+  $("#remote-alone").hidden = !d.on || !!d.address;
+  openRemote(open && !!d.address);
+  $("#remote-drawing path").setAttribute("d", d.drawing ?? "");
+  write("#remote-address", d.address ?? "");
+  write("#remote-code", d.code ?? t("The app's password"));
+  $("#remote-another").hidden = !d.code;
+  $("#remote-windows").hidden = !environment.windows;
+}
+$("#remote-on").onchange = async e => {
+  const on = e.target.checked;
+  await attempt(() => send(on ? "/remote-on" : "/remote-off"));
+  attempt(() => showRemote(on));
+};
+// Again from the app: the computer may have changed networks since.
+$("#remote-show").onclick = () => $("#remote-way").hidden ? attempt(() => showRemote(true)) : openRemote(false);
+$("#remote-another").onclick = () => {
+  if (confirm(t("The phones that are connected will need the new code. Change it?"))) attempt(async () => { await send("/remote-code"); await showRemote(true); });
+};
+$("#remote-find").onclick = async () => {
+  $("#remote-find").disabled = true;
+  write("#remote-found", t("Looking…"));
+  $("#remote-computers").replaceChildren();
+  await attempt(async () => {
+    const all = await request("/computers");
+    write("#remote-found", all.length ? "" : t("None was found. Are both on the same wifi, and is the remote control on?"));
+    const choose = c => { $("#remote-to").value = c.address; $("#remote-with").focus(); };
+    $("#remote-computers").replaceChildren(...all.map(c => button(c.name, () => choose(c))));
+    if (all.length === 1) choose(all[0]);
+  });
+  if ($("#remote-found").textContent === t("Looking…")) write("#remote-found", "");
+  $("#remote-find").disabled = false;
+};
+$("#remote-go").onclick = () => {
+  const to = /(\d{1,3}(?:\.\d{1,3}){3})(?::(\d+))?/.exec($("#remote-to").value), code = $("#remote-with").value.trim();
+  if (!to) { notify(t("Type the address shown on the computer, such as 192.168.1.5:8766."), { error: true }); return $("#remote-to").focus(); }
+  if (!code) return $("#remote-with").focus();
+  if (panel?.username != null && !confirm(t("This phone will stop reading its live. Continue?"))) return;
+  // The app catches this address: see Panel.java. From the frame it would not find out.
+  top.location.href = `/control?to=${to[1]}:${to[2] ?? 8766}#${encodeURIComponent(code)}`;
+};
+onEnter($("#remote-to"), $("#remote-go"));
+onEnter($("#remote-with"), $("#remote-go"));
+
 // ---- Keyboard shortcuts ----
 const SHORTCUTS = { pause: "Pause", skip: "Skip message", clear: "Clear queue", mute: "Mute", timer: "Start or pause the timer", winner: "Pick a winner", wheel: "Spin the wheel" };
 const inCapitals = keys => keys.split("+").map(k => k[0]?.toUpperCase() + k.slice(1)).join("+");
@@ -1699,8 +1805,8 @@ function setRules() {
       cost: () => [field("cost", "Price in points", undefined, numeric)],
     };
     const recent = openOnes.get(r) ?? new Set();
-    const shown = Object.keys(ACTIONS).filter(a => recent.has(a) || uses(r, a));
-    const missing = Object.keys(ACTIONS).filter(a => !shown.includes(a) && (ACTIONS[a].available?.(r) ?? true));
+    const shown = Object.keys(ACTIONS).filter(a => recent.has(a) || uses(r, a) && !(environment.android && IN_AN_OVERLAY.includes(a)));
+    const missing = Object.keys(ACTIONS).filter(a => !shown.includes(a) && !(environment.android && IN_AN_OVERLAY.includes(a)) && (ACTIONS[a].available?.(r) ?? true));
     const change = (action, values, focus) => {
       Object.assign(r, values);
       openOnes.set(r, recent);
@@ -1733,7 +1839,7 @@ function setRules() {
 const testRule = r => r.when === "goal" ? send("/test-goal")
   : send("/simulate", { kind: r.when, who: AIMED.includes(r.when) ? r.filter : "", message: (AIMED.includes(r.when) ? "" : r.filter) + " " + $("#test").value, gift: r.filter || "Rose", count: r.when === "likes" ? r.min : 1, diamonds: r.min });
 $("#new-rule").onclick = () => {
-  const r = Object.assign({ when: "gift", filter: "", min: 0 }, ...Object.values(ACTIONS).map(a => a.empty), ACTIONS.screen.first);
+  const r = Object.assign({ when: "gift", filter: "", min: 0 }, ...Object.values(ACTIONS).map(a => a.empty), environment.android ? {} : ACTIONS.screen.first);
   config.rules.push(r);
   openOnes.set(r, new Set(["sound", "phrase"]));
   setRules();
@@ -1961,7 +2067,7 @@ const copyText = text => attempt(async () => {
   flash(t("Copied ✓"));
 });
 /** Link of an overlay. With a password, the app may be viewed from any address. */
-const link = (m, extra = "") => `${environment.overlay_key ? location.origin : "http://127.0.0.1:" + location.port}/overlay?m=${m}${extra}${environment.overlay_key ? "&k=" + environment.overlay_key : ""}`;
+const link = (m, extra = "") => `${environment.overlay_key ? location.origin : "http://127.0.0.1:" + environment.port}/overlay?m=${m}${extra}${environment.overlay_key ? "&k=" + environment.overlay_key : ""}`;
 /** LIVE Studio says that a link with an IP is not valid. nip.io is a public name that gives back the IP it carries. */
 const WITH_IP = /^(https?:\/\/\d+\.\d+\.\d+\.\d+)(?=[:/])/;
 const forProgram = url => $("#program").value === "studio" ? url.replace(WITH_IP, "$1.nip.io") : url;

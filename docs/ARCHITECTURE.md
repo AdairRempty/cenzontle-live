@@ -98,6 +98,7 @@ flowchart TB
 | `backup.rs`, `updates.rs` | The copy of the settings, without webhook addresses, and the newer versions: the notice, and putting one in place if its signature is good |
 | `shutdown.rs` | Linux: saves when told to end (`SIGTERM`, `SIGINT`) |
 | `server.rs`, `access.rs`, `web/` | Panel, phone view, overlays, API and password |
+| `remote.rs`, `qr.rs` | The remote control: a second port for the home network, only while it is on, with its code and its drawing. On Android, looking for the computer |
 | `window.rs`, `hotkeys.rs` | Windows only: the icon by the clock, the panel's window and the keyboard shortcuts |
 | `config.rs`, `profiles.rs`, `lib.rs`, `main.rs`, `android.rs`, `paths.rs`, `memory.rs` | Settings, start-up, a single copy at a time and what differs in each system |
 | `gifts_es.tsv`, `voices.tsv`, `licenses.tsv` | Data: names of gifts in Spanish, the voices that can be downloaded and what each one allows |
@@ -204,7 +205,8 @@ On Android everything is in the app's private folder, and in the container, in `
 | `live.json` | Figures and games of the current live, to go on if the app is opened again. Written once a minute and on closing |
 | `points.json` | Points: number, nick, total and @username of each person, and whether following already gave them theirs |
 | `files/`, `languages/` | Uploaded sounds and images, and languages added by hand |
-| `secret` | With a password: from it come the overlays' key and the sessions |
+| `secret` | With a password or the remote control: from it come the overlays' key and the sessions |
+| `remote-code` | The code of the remote control. While it exists, the app opens with it on |
 | `ttwid` | TikTok's visitor cookie |
 | `obs.password`, `minecraft.password`, `streamerbot.password`, `spotify.json`, `vtube-studio.token` | Permissions of other programs, each apart, out of the backup |
 | `open`, `open-port` | The copy that is open |

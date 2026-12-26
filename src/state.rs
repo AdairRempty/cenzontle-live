@@ -15,6 +15,7 @@ use crate::queue::{Message, Queue};
 use crate::quiz::{News, Quiz};
 use crate::race::Race;
 use crate::ranking::Ranking;
+use crate::remote::Remote;
 use crate::songs::{self, Note, Response, Songs};
 use crate::sounds::Sounds;
 use crate::text::clean;
@@ -225,6 +226,9 @@ pub struct State {
     clock: Condvar,
     /// None = the panel only opens from this computer.
     pub access: Option<Access>,
+    pub remote: Remote,
+    /// The panel's.
+    pub port: u16,
     /// The voice and the sounds always come out in the audio overlay.
     pub no_speakers: bool,
     pub queue: Queue,
@@ -1155,6 +1159,8 @@ impl State {
             voice_changed: Condvar::new(),
             clock: Condvar::new(),
             access: None,
+            remote: Default::default(),
+            port: 0,
             no_speakers: false,
             queue: Queue::new(),
             actions: Mutex::new(actions),

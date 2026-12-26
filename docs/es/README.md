@@ -79,7 +79,8 @@ una tecla en tu juego o llamar a un monstruo en Minecraft.
 ![Directo, voz, dinámicas y ajustes en el celular](phone.webp)
 
 La misma app tiene una vista hecha para el pulgar. La voz puede sonar en el celular, y desde ahí pausas, saltas mensajes o
-abres un sorteo. En Android también funciona sola, sin computadora.
+abres un sorteo. Para [conectarlo](MANUAL.md#usar-el-celular-como-control-remoto), activa **Ajustes** › **Control remoto** y apunta la cámara al dibujo: no hay que instalar
+nada. En Android también funciona sola, sin computadora.
 
 ## Todo lo que hace
 

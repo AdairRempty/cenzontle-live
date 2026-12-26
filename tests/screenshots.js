@@ -111,6 +111,12 @@ const BACKGROUND = 'margin:0;height:100vh;font:16px sans-serif;color:#fff;backgr
     step('avatar', 'vtuber', box('[name=avatar_closed]'), ['[data-page=vtuber] .link', '[name=avatar_closed]', '[name=avatar_open]']),
     step('vtube-studio', 'vtuber', box('[name=vts_address]'), ['[data-command=vts]']),
     step('updates', 'settings', box('[name=check_updates]'), ['label:has([name=check_updates])', '#trial-versions']),
+    // With an example address, the same as in its test.
+    step('remote', 'settings', '#remote', ['#remote-switch', '#remote-drawing', '#remote-way dl'], { before: async p => {
+      const squares = fs.readFileSync(path.join(__dirname, 'qr.txt'), 'utf8').split('\n').flatMap((row, y) => [...row].map((c, x) => c === '#' ? `M${x} ${y}h1v1h-1z` : ''));
+      await p.route('**/remote-control', r => r.fulfill({ json: { on: true, address: 'http://192.168.1.5:8766', code: 'ABCD-EFGH', drawing: squares.join('') } }));
+      await p.evaluate(() => showRemote(true));
+    } }),
     step('shortcuts', 'settings', box('#windows-hotkeys'), ['label:has([name=hotkeys])', '#shortcut-skip', 'li:has(#shortcut-clear) button'], { before: p => p.evaluate(() => {
       document.querySelector('[name=hotkeys]').checked = true;
       for (const c of document.querySelectorAll('#windows-hotkeys, #shortcuts')) c.hidden = false;

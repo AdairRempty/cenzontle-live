@@ -96,6 +96,7 @@ flowchart TB
 | `songs.rs`, `spotify.rs` | Canciones que pide el público |
 | `shutdown.rs` | Linux: guarda cuando le piden terminar (`SIGTERM`, `SIGINT`) |
 | `server.rs`, `access.rs`, `web/` | Panel, vista del celular, overlays, API y contraseña |
+| `remote.rs`, `qr.rs` | El control remoto: un segundo puerto para la red de casa, solo mientras está activado, con su código y su dibujo. En Android, buscar la computadora |
 | `window.rs`, `hotkeys.rs` | Solo en Windows: el icono junto al reloj, la ventana del panel y los atajos de teclado |
 | `backup.rs`, `updates.rs` | La copia de los ajustes, sin direcciones de webhooks, y las versiones nuevas: el aviso, y ponerla en su lugar si su firma es buena |
 | `config.rs`, `profiles.rs`, `lib.rs`, `main.rs`, `android.rs`, `paths.rs`, `memory.rs` | Ajustes, arranque, una sola copia a la vez y lo que cambia en cada sistema |
@@ -203,7 +204,8 @@ En Android todo está en la carpeta privada de la app, y en el contenedor, en `/
 | `live.json` | Cuentas y dinámicas del directo actual, para seguir si la app se vuelve a abrir. Se escribe cada minuto y al cerrar |
 | `points.json` | Puntos: número, nick, total y @usuario de cada persona, y si ya ganó los de seguir |
 | `files/`, `languages/` | Sonidos e imágenes subidos, e idiomas agregados a mano |
-| `secret` | Con contraseña: de él salen la clave de los overlays y las sesiones |
+| `secret` | Con contraseña o control remoto: de él salen la clave de los overlays y las sesiones |
+| `remote-code` | El código del control remoto. Mientras existe, la app se abre con él activado |
 | `ttwid` | La cookie de visitante de TikTok |
 | `obs.password`, `minecraft.password`, `streamerbot.password`, `spotify.json`, `vtube-studio.token` | Permisos de otros programas, cada uno aparte y fuera de la copia de seguridad |
 | `open`, `open-port` | La copia que está abierta |

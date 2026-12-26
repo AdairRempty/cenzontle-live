@@ -60,6 +60,11 @@ const showAuction = gameBox($("#auction"), [auctionItem[0], auctionMinutes[0]],
 
 const QUIZZES = { word: "Hidden word", letters: "Jumbled letters", number: "Guess the number", sum: "Quick sums", questions: "My questions" };
 const whichQuiz = el("select", {}, ...Object.entries(QUIZZES).map(([v, n]) => new Option(t(n), v)));
+/** Without overlays, the audience can only follow what is said aloud. */
+function onlySpokenGames(yes) {
+  for (const o of whichQuiz.options) o.hidden = o.disabled = yes && o.value !== "questions";
+  if (yes) whichQuiz.value = "questions";
+}
 const showQuiz = gameBox($("#quiz"), [el("label", {}, t("Game") + " ", whichQuiz)], () => startGame("/quiz", { game: whichQuiz.value }), "quiz", "Remove the game?");
 
 const raceWord = askFor("Word to enter", { maxLength: 40, placeholder: t("e.g. race") });

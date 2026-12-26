@@ -9,7 +9,7 @@
 <style>
   :root { color-scheme: dark; --line: #31343d; --border: #747988; --soft: #abafbc; --accent: #ff6b92; --ok: #6fdc9c; --highlight: #cbb5ff; --bad: #ff9db0; --background: #16171b; --box: #202228; }
   * { box-sizing: border-box; }
-  [hidden] { display: none !important; }
+  [hidden], .on-phone [data-for-overlay] { display: none !important; }
   /* The page never scrolls: only the content does. The controls always stay under the thumb. */
   html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   body { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; height: 100dvh; background: var(--background); color: #eceef2; font: 16px/1.45 system-ui, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent;
@@ -171,6 +171,7 @@
         <label>Your TikTok username <input name="username" placeholder="without @" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" required></label>
         <button class="primary">Connect</button>
       </form>
+      <div id="or-remote" class="box links" hidden><a href="/#remote" data-icon="phone">Control my computer from here</a></div>
       <button id="listen" class="primary" hidden></button>
       <div id="robot" class="box" role="alert" hidden>
         <p><b>TikTok wants to check that a person is there.</b></p>
@@ -231,7 +232,7 @@
         <div id="song-requests"></div>
       </div>
     </div>
-    <div class="box">
+    <div class="box" data-for-overlay>
       <h2>Timer</h2>
       <div id="clock" class="large">00:00:00</div>
       <button data-command="timer" id="clock-button" class="primary"></button>
@@ -245,7 +246,7 @@
       <form id="raffle" class="row"><input class="grows" aria-label="Word to enter" placeholder="Word to enter" enterkeyhint="go" required><button data-icon="try-it">Open</button></form>
       <div class="two-columns" id="raffle-buttons" hidden><button data-command="winner" class="primary" data-icon="winner">Pick a winner</button><button data-command="raffle-remove" data-icon="erase" data-confirm="Remove the giveaway? The list of participants is lost.">Remove</button></div>
     </div>
-    <div class="box">
+    <div class="box" data-for-overlay>
       <h2>Poll</h2>
       <form id="poll" class="box" style="padding: 0; border: 0">
         <label>Question <input name="question" enterkeyhint="next"></label>
@@ -258,11 +259,11 @@
       <div class="two-columns" id="poll-buttons" hidden><button data-command="poll-close" data-icon="ready">Close voting</button><button data-command="poll-remove" data-icon="erase" data-confirm="Remove the poll? The votes are lost.">Remove</button></div>
     </div>
     <div class="box"><h2>Chat games</h2><div id="quiz"></div></div>
-    <div class="box"><h2>Marble race</h2><div id="race"></div></div>
-    <div class="box" id="counters"><h2>Counters</h2></div>
-    <div class="box" id="wheel" hidden><h2>Wheel</h2></div>
-    <div class="box" id="duel"><h2>Duel</h2></div>
-    <div class="box" id="auction"><h2>Auction</h2></div>
+    <div class="box" data-for-overlay><h2>Marble race</h2><div id="race"></div></div>
+    <div class="box" data-for-overlay id="counters"><h2>Counters</h2></div>
+    <div class="box" data-for-overlay id="wheel" hidden><h2>Wheel</h2></div>
+    <div class="box" data-for-overlay id="duel"><h2>Duel</h2></div>
+    <div class="box" data-for-overlay id="auction"><h2>Auction</h2></div>
     <div class="box links"><a href="/#songs">Song settings</a><a href="/#activities">Game settings</a></div>
   </section>
 
@@ -271,6 +272,7 @@
     <div class="box links" id="links"></div>
     <h2>Test without going live</h2>
     <div class="three-columns" id="simulate"></div>
+    <button id="stop-remote" data-icon="quit" hidden>Stop controlling the computer</button>
     <div class="box">
       <label>Language <select id="ui_language"></select></label>
       <button id="install" data-icon="download" hidden>Install on this phone</button>
@@ -507,13 +509,20 @@ async function load() {
   const languages = [...new Set([...environment.catalog.map(([v]) => v.split("_")[0]), "ja", "ko", config.language])];
   $("[name=language]").replaceChildren(...languages.map(i => new Option(languageName(i), i)).sort((a, b) => a.text.localeCompare(b.text)));
   for (const c of settings) { const [place, key] = within(c); if (c.type === "checkbox") c.checked = place[key]; else c.value = place[key]; showValue(c); }
+  document.body.classList.toggle("on-phone", environment.android); // hides what the audience could only follow in an overlay
+  onlySpokenGames(environment.android);
   $("#start").hidden = !!config.username;
+  $("#or-remote").hidden = !environment.android || !!config.username;
+  $("#stop-remote").hidden = !controlling();
   $("#connection").hidden = !config.username;
   $("#start input").value = config.username;
   if (panel) write($("#title span"), config.username ? "@" + (panel.username || config.username) : "Cenzontle Live");
   setLinks();
   setListening();
 }
+/** The Android app shows the page of a computer. */
+const controlling = () => navigator.userAgent.includes("CenzontleLive") && !environment.android;
+$("#stop-remote").onclick = () => location.href = "/control-stop"; // the app catches this address
 function setLinks() {
   if ($("#links").childElementCount) return; // rebuilding them would take the focus from whoever comes back from one
   const list = [["phrases", "Phrases"], ["gifts", "Gifts"], ["alerts", "Alerts"], ["read", "What is read aloud"], ...environment.android ? [] : [["overlays", "Overlays"], ["vtuber", "VTuber"]], ["history-page", "History"], ["settings", "Settings"], ["help", "Help"]];
@@ -546,11 +555,12 @@ let listens = null, said = "", blocked = false;
 const shouldPlay = () => environment.no_speakers || config?.voice === "device";
 function setListening() {
   // On Android the app itself provides it, in the background too.
-  $("#aqui").hidden = !!environment.android;
+  $("#aqui").hidden = !!environment.android || controlling();
   $("#voice-here").checked = !!listens;
   const b = $("#listen");
   // On Android the app itself provides it; in an OBS panel it would be heard twice.
-  b.hidden = !config || !!environment.android || / OBS\//.test(navigator.userAgent) || listens && !blocked;
+  // As a remote control, a tap by mistake would take the voice away from the computer: it is turned on in Voice.
+  b.hidden = !config || !!environment.android || / OBS\//.test(navigator.userAgent) || (listens ? !blocked : environment.remote);
   b.disabled = $("#voice-here").disabled = down;
   draw(b, "listen", blocked ? "Tap to turn on sound" : "Play the voice here");
   const voices = listens ? usefulVoices(config.language) : [];

@@ -80,7 +80,8 @@ game or call a monster in Minecraft.
 ![Live, voice, games and settings on the phone](docs/phone.webp)
 
 The same app has a view made for the thumb. The voice can play on the phone, and from there you pause, skip messages or
-open a giveaway. On Android it also works on its own, without a computer.
+open a giveaway. To [connect it](docs/MANUAL.md#use-the-phone-as-a-remote-control), turn on **Settings** › **Remote control** and point the camera at the drawing: there is
+nothing to install. On Android it also works on its own, without a computer.
 
 ## Everything it does
 

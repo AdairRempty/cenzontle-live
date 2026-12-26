@@ -103,7 +103,7 @@ const ICONS = {
   phrases: "M4 20l1-4L16 5l3 3L8 19zM14 7l3 3", gifts: "M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7S10 3 8 3.5 7 7 12 7zM12 7s2-4 4-3.5S17 7 12 7z", alerts: "M6 16v-6a6 6 0 0 1 12 0v6l2 2H4zM10 21h4", activities: "M12 7a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 10v4l2 2M10 3h4M12 3v3",
   obs: "M3 6h13v12H3zM16 10l5-3v10l-5-3", clip: "M5 4v16M19 4v16M5 8h14M5 16h14M9 8v8M15 8v8", record: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z", stop: "M6 6h12v12H6z",
   settings: "M10.3 3h3.4l.5 2.6 1.9 1.1 2.5-.9 1.7 3-2 1.7v2.2l2 1.7-1.7 3-2.5-.9-1.9 1.1-.5 2.6h-3.4l-.5-2.6-1.9-1.1-2.5.9-1.7-3 2-1.7v-2.2l-2-1.7 1.7-3 2.5.9 1.9-1.1zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
-  less: "M5 12h14", quit: "M12 3v9M6.6 6.6a7.6 7.6 0 1 0 10.8 0", wheel: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4",
+  less: "M5 12h14", phone: "M7 2h10v20H7zM11 18.5h2", search: "M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM16 16l5 5", quit: "M12 3v9M6.6 6.6a7.6 7.6 0 1 0 10.8 0", wheel: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4",
   songs: "M9 18V6l11-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM20 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z",
   // Its logo, which its rules require next to all of its data. Registered trademark of Spotify AB. It is
   // filled, not stroked.
@@ -121,7 +121,7 @@ function icon(name) {
 
 /** TikTok's own page, when it wants to check that a person is there. The Android app catches that address and shows it itself. */
 async function visitTikTok() {
-  if (environment.android) return void (location.href = "/visit-tiktok");
+  if (environment.android) return void (top.location.href = "/visit-tiktok"); // from a frame, the app would not find out
   await send("/visit-tiktok");
   if (!["127.0.0.1", "localhost"].includes(location.hostname)) notify(t("It opened on the computer that runs the app."));
 }

@@ -77,7 +77,7 @@ In PowerShell: `$env:TTS_TEST_SERVER="127.0.0.1:9000"` before opening the app.
 
 `python3 tools/icon.py` draws the icon again for every system.
 
-All of them except the load one and the pictures run by themselves on GitHub with every proposal and every change to `main`, on Windows, Linux x64 and
+All of them except the load one and the pictures run by themselves on GitHub with every proposal and every change to `main` or to the branch of the next version, on Windows, Linux x64 and
 Linux ARM, along with the format, `clippy`, the code's documentation and the list of licences. OBS, the pages and the
 container are tried only on Linux.
 
@@ -120,6 +120,10 @@ If dependencies change, `python3 tools/licenses.py` makes `THIRD-PARTY-LICENSES.
 ## Releasing
 
 For whoever maintains the project:
+
+The next version is made in a branch with its number, such as `1.2.0`, documents included. Its trial versions come out of there, so
+`main` always explains the version that everybody downloads. When a trial is good enough to be the final one, the whole branch goes
+into `main` at once.
 
 1. Write what changed in `CHANGELOG.md` and `docs/es/CAMBIOS.md`, change `version` in `Cargo.toml` and run
    `cargo check`, which updates `Cargo.lock`. For a trial version, put it next to the release in the download table of both

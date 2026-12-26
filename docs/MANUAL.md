@@ -42,10 +42,28 @@ of your browser, and closing it does not stop the app. **Quit the app**, in the 
 ![Live, voice, games and settings on the phone](phone.webp)
 
 - **Only Android, without a computer:** install the APK.
-- **As a remote control:** open the app on the computer with `cenzontle-live --password "at least 8 characters"`. On
-  the phone, on the same network, open the computer's IP and the port, for example `http://192.168.1.20:8765`, and
-  type the password. Only on a network you trust: the password is not encrypted.
+- **As a remote control** of the app on your computer: it is explained [right below](#use-the-phone-as-a-remote-control).
 - **From anywhere:** put it on a server, as explained in [this guide](HOSTING.md).
+
+Without a computer there are no overlays, so the Android app only shows what works by voice: reading, songs, giveaways, points and
+the chat game with your own questions.
+
+### Use the phone as a remote control
+
+![Remote control: the box to turn it on, the drawing for the camera, and the address and the code](remote.webp)
+
+On the computer, go to **Settings** › **Remote control** and tick **Control this app from my phone** (1). If Windows asks, allow private
+networks. Then, with the phone on the same wifi, any of these:
+
+- **With the camera:** point it at the drawing (2) and open the link. It works on any phone, with nothing to install. Keep the page
+  in your bookmarks: it stays signed in.
+- **With the Android app:** in **More** › **Settings** › **Remote control**, press **Find my computer**, choose it and type the code (3).
+  From then on the app opens as a remote control. To use the phone by itself again: **More** › **Stop controlling the computer**.
+- **By hand:** write the address (3) in the phone's browser, and then the code.
+
+Whoever has the code can use the whole app, so it is hidden until you press **Show how to connect**: do not show it on your live. If
+someone saw it, **Change the code** throws everybody out. What travels between the phone and the computer is not encrypted: use it only
+on a wifi you trust. Turned off, as it comes, the app does not listen to the network at all.
 
 ### Choose the voice
 
@@ -475,7 +493,7 @@ Find what you see. The words between quotes are the ones the app shows, in the p
 | [Overlays](#overlays) | The link is not accepted, or nothing shows |
 | [Songs and Spotify](#songs-and-spotify) | |
 | [Opening and closing the app](#opening-and-closing-the-app) | Opening it twice, the port |
-| [On the phone](#on-the-phone) | Password, the voice stops |
+| [On the phone](#on-the-phone) | Code, password, the voice stops |
 | [Settings and other programs](#settings-and-other-programs) | Something looks as if it was not saved, OBS |
 
 ### Connecting to your live
@@ -728,6 +746,11 @@ because the number is part of them. With Spotify, also [add the new address](SPO
 
 ### On the phone
 
+#### It asks for a code
+
+**What to do:** look at it on the computer, in **Settings** › **Remote control** › **Show how to connect**. It does not matter if you type it
+in capitals or with the dash. If it worked before, someone changed it there.
+
 #### It asks for a password
 
 **Why:** the app was opened with one, so that nobody else on your network can control your live.
@@ -739,12 +762,17 @@ Wait a minute.”**: wait and try again. If you forgot it, close the app and ope
 
 **Why:** the app was opened without a password. For your safety, then only its own computer can control it.
 
-**What to do:** close it and [open it with a password](#use-it-from-your-phone).
+**What to do:** turn on the [remote control](#use-the-phone-as-a-remote-control) on the computer, and use the address it shows.
 
 #### The page does not open at all
 
-Check that the phone and the computer are on the same Wi-Fi, that the app is open, and that you typed the computer's IP with
-`:8765` at the end. If Windows asked whether to allow it on the network, the answer has to be yes, for private networks.
+1. Check that the app is open on the computer and that **Settings** › **Remote control** is on.
+2. Check that both are on the same wifi. The guest wifi of many houses does not let devices see each other.
+3. Look at the address again: some routers give the computer another one when it is turned on.
+4. In Windows, open **Settings** › **Network & internet** › the properties of your wifi and choose **Private network**. On a public one,
+   Windows lets nobody in.
+5. If you answered no when Windows asked, look for “Allow an app through Windows Firewall” in the Start menu and tick Cenzontle Live.
+6. If the computer uses a VPN, turn it off and look at the address again.
 
 #### The voice does not play on the phone
 
@@ -804,7 +832,7 @@ None of this is needed for normal use. On Windows, put the name of your file ins
 | `cenzontle-live username` | Connects to that live, without opening the panel |
 | `--port 8770` | Another port. The usual is 8765 |
 | `--lan` | Other computers on your network can open the overlays, but not the panel |
-| `--password "…"` | Also the panel, with that password of at least 8 characters |
+| `--password "…"` | Also the panel, with that password of at least 8 characters. For your phone, the [remote control](#use-the-phone-as-a-remote-control) is easier |
 | `--no-voice` | Nothing is read: only overlays and alerts |
 | `--server` | For a computer without speakers. It needs a password: see [the guide](HOSTING.md) |
 | `--bind 127.0.0.1` | On which address of the computer it answers |

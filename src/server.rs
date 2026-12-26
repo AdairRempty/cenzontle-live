@@ -8,9 +8,11 @@
 //! - With a password, the panel asks for a session and the overlays for their key, wherever they come from:
 //!   behind a proxy everything looks local.
 
+use crate::access::Access;
 use crate::config::{self, Config, OwnVoice};
 use crate::counters::{self, Change, Counter};
 use crate::queue::Message;
+use crate::remote::{self, Door};
 use crate::sounds::Sounds;
 use crate::state::{self, State};
 use crate::text::clean;
@@ -105,11 +107,23 @@ struct Request {
     /// The body comes in pieces, without saying how long it is.
     in_pieces: bool,
     body: Vec<u8>,
+    /// It came in through the remote control's door.
+    door: Option<Arc<Door>>,
 }
 
 impl Request {
     fn param(&self, name: &str) -> &str {
         self.query.split('&').filter_map(|p| p.split_once('=')).find(|(n, _)| *n == name).map_or("", |(_, v)| v)
+    }
+
+    /// The password as it was typed, or the code of the remote control, which can be written in several ways.
+    fn typed(&self, key: &str) -> String {
+        if self.door.is_some() { remote::tidy(key) } else { key.into() }
+    }
+
+    /// Who decides if whoever asks may come in. None if the panel only opens from this computer.
+    fn access<'a>(&'a self, state: &'a State) -> Option<&'a Access> {
+        self.door.as_ref().map(|d| &d.access).or(state.access.as_ref())
     }
 }
 
@@ -145,11 +159,11 @@ fn can_visit(state: &State) -> bool {
 }
 
 fn permission(p: &Request, state: &State) -> Permission {
-    if let Some(a) = &state.access {
+    if let Some(a) = p.access(state) {
         // A password in the header comes from a program; `login` slows down whoever tries many.
-        return if a.is_session(&p.session) || !p.key.is_empty() && a.login(&p.key, p.from).is_ok() {
+        return if a.is_session(&p.session) || !p.key.is_empty() && a.login(&p.typed(&p.key), p.from).is_ok() {
             Permission::All
-        } else if a.is_overlay_key(p.param("k")) {
+        } else if p.door.is_none() && a.is_overlay_key(p.param("k")) {
             Permission::View
         } else {
             Permission::Nothing
@@ -176,6 +190,7 @@ fn on_behalf_of(ip: IpAddr, claimed: Option<IpAddr>, behind_proxy: bool) -> IpAd
 static BEHIND_PROXY: LazyLock<bool> = LazyLock::new(|| std::env::var("TTS_BEHIND_PROXY").is_ok_and(|v| v == "1"));
 static OFFLOADED: AtomicUsize = AtomicUsize::new(0);
 static LATE: AtomicUsize = AtomicUsize::new(0);
+static LATE_AT_THE_DOOR: AtomicUsize = AtomicUsize::new(0);
 static SLOW: AtomicUsize = AtomicUsize::new(0);
 
 /// Does it in another thread, or returns false if there are already too many.
@@ -200,24 +215,31 @@ fn offload(count: &'static AtomicUsize, max: usize, job: impl FnOnce() + Send + 
 
 pub fn serve(listener: TcpListener, state: &'static State) {
     for connection in listener.incoming() {
-        match connection {
-            Ok(c) => _ = handle(c, state),
-            // e.g. no free descriptors: do not spin.
-            Err(_) => std::thread::sleep(Duration::from_millis(100)),
-        }
+        attend(connection, state, None);
+    }
+}
+
+pub fn attend(connection: std::io::Result<TcpStream>, state: &'static State, door: Option<Arc<Door>>) {
+    match connection {
+        Ok(c) => _ = handle(c, state, door),
+        // e.g. no free descriptors: do not spin.
+        Err(_) => std::thread::sleep(Duration::from_millis(100)),
     }
 }
 
 /// Almost always the whole request has already arrived. Slow ones are awaited in another thread, so nobody else
 /// has to wait for them.
-fn handle(mut c: TcpStream, state: &'static State) -> std::io::Result<()> {
+fn handle(mut c: TcpStream, state: &'static State, door: Option<Arc<Door>>) -> std::io::Result<()> {
     c.set_write_timeout(Some(DEADLINE))?;
     let mut data = Vec::new();
-    if let Some((p, length)) = read_header(&mut c, &mut data, QUICK)? {
+    if let Some((mut p, length)) = read_header(&mut c, &mut data, QUICK)? {
+        p.door = door;
         return process(c, p, length, data, state);
     }
-    offload(&LATE, MAX_LATE, move || {
-        if let Ok(Some((p, length))) = read_header(&mut c, &mut data, DEADLINE) {
+    // Whoever is at the computer does not share them with the rest of the house.
+    offload(if door.is_some() { &LATE_AT_THE_DOOR } else { &LATE }, MAX_LATE, move || {
+        if let Ok(Some((mut p, length))) = read_header(&mut c, &mut data, DEADLINE) {
+            p.door = door;
             _ = process(c, p, length, data, state);
         }
     });
@@ -228,7 +250,7 @@ fn handle(mut c: TcpStream, state: &'static State) -> std::io::Result<()> {
 fn process(mut c: TcpStream, mut p: Request, length: usize, extra: Vec<u8>, state: &'static State) -> std::io::Result<()> {
     let ip = c.peer_addr()?.ip().to_canonical();
     // What a proxy brings is not from this computer, even if it looks like it.
-    p.local = ip.is_loopback() && !p.via_proxy;
+    p.local = ip.is_loopback() && !p.via_proxy && p.door.is_none();
     p.from = Some(on_behalf_of(ip, p.from, *BEHIND_PROXY));
     let permission = permission(&p, state);
     p.permission = permission;
@@ -252,7 +274,7 @@ fn process(mut c: TcpStream, mut p: Request, length: usize, extra: Vec<u8>, stat
     let file = p.method == "GET" && permission >= Permission::View && (p.path.starts_with("/files/") || p.path.starts_with("/audio/"));
     // If the body has not fully arrived, nobody else should wait for it.
     let incomplete = extra.len() < length;
-    let slow = p.path == "/voice-delete";
+    let slow = ["/voice-delete", "/computers"].contains(&p.path.as_str());
     let job = move || {
         let complete = read_body(&mut c, extra, length, deadline).unwrap_or(None);
         let Some(body) = complete else { return Ok(()) };
@@ -263,9 +285,14 @@ fn process(mut c: TcpStream, mut p: Request, length: usize, extra: Vec<u8>, stat
         if wait && p.path == "/events" {
             return stream(&mut c, &p, state);
         }
-        reply(&mut c, &p, respond(&p, permission, wait, state), state)
+        let response = respond(&p, permission, wait, state);
+        // The door may have closed while it waited.
+        if wait && p.door.as_ref().is_some_and(|d| !state.remote.is_open(d)) {
+            return Ok(());
+        }
+        reply(&mut c, &p, response, state)
     };
-    // Deleting a voice waits for its engine to close.
+    // Deleting a voice waits for its engine to close, and looking for computers, for those that do not answer.
     if !(wait || file || incomplete || slow) {
         return job();
     }
@@ -346,7 +373,7 @@ fn header(p: &Request, code: u16, kind: &str, length: u64, state: &State) -> Str
     // LIVE Studio or OBS can embed the overlays; the panel, only the phone view.
     let frame = if p.path == "/overlay" { "" } else { "X-Frame-Options: SAMEORIGIN\r\n" };
     let csp = if kind.starts_with("text/html") { CSP } else { "" };
-    let session = match &state.access {
+    let session = match p.access(state) {
         Some(a) if p.path == "/login" && code == 200 => {
             let secure = if p.https { "; Secure" } else { "" };
             // Lax and not Strict, so opening the panel from a link does not ask for the password again: the
@@ -366,7 +393,9 @@ fn header(p: &Request, code: u16, kind: &str, length: u64, state: &State) -> Str
 /// user visits would know what happens in their live. Without a password there is no key, and only pages served
 /// from this same computer can.
 fn allow_origin(p: &Request, state: &State) -> &'static str {
-    let can = match &state.access {
+    let can = match p.access(state) {
+        // Whoever comes in by remote control brings a session, and no other site has it.
+        Some(_) if p.door.is_some() => false,
         Some(a) => a.is_overlay_key(p.param("k")),
         None => {
             let from_here = p.origin.split_once("://").is_some_and(|(_, host)| is_local(host));
@@ -527,21 +556,26 @@ fn respond(p: &Request, permission: Permission, wait: bool, state: &'static Stat
             }
             "/licenses" => return (200, "text/plain; charset=utf-8", crate::LICENSES.as_bytes().to_vec()),
             "/icon.svg" => return (200, "image/svg+xml", include_bytes!("web/icon.svg").to_vec()),
-            "/" | "/mobile" | "/help" if permission < Permission::All && state.access.is_some() => {
-                return (200, HTML, include_bytes!("web/login.html").to_vec());
+            "/remote.json" if p.door.is_some() => return as_json(remote::who()),
+            // The link of the drawing brings the code after "#", which only the page sees: with a new one, it comes in again.
+            "/" | "/mobile" | "/help" | "/remote" if p.access(state).is_some() && (permission < Permission::All || p.path == "/remote") => {
+                let page = include_str!("web/login.html");
+                return (200, HTML, if p.door.is_some() { page.replacen("<html", "<html data-remote", 1) } else { page.into() }.into());
             }
             _ => {}
         }
     }
     if p.method == "POST" && p.path == "/login" && p.from_panel {
         let key = serde_json::from_slice::<Value>(&p.body).unwrap_or_default();
-        return match &state.access {
-            Some(a) => a.login(key["password"].as_str().unwrap_or_default(), p.from).map_or_else(|e| error(401, e), |_| as_json(json!({}))),
+        let key = key["password"].as_str().unwrap_or_default();
+        return match p.access(state) {
+            Some(a) => a.login(&p.typed(key), p.from).map_or_else(|e| error(401, e), |_| as_json(json!({}))),
             None => error(404, "Not found."),
         };
     }
     if permission == Permission::Nothing {
-        let missing = match state.access {
+        let missing = match p.access(state) {
+            Some(_) if p.door.is_some() => "The code is needed.",
             Some(_) => "The password is needed.",
             None => "You can't get in from this address. Use the computer's IP, or start the app with --password.",
         };
@@ -611,8 +645,15 @@ fn respond(p: &Request, permission: Permission, wait: bool, state: &'static Stat
                     "streamerbot_actions": state.streamerbot_actions(),
                     "spotify_callback": spotify::callback(&p.host, p.https),
                     "overlay_key": state.access.as_ref().map(|a| a.for_overlays()),
+                    "port": state.port,
+                    // From the phone, and whether from here it can be turned on or off.
+                    "remote": p.door.is_some(),
+                    "can_remote": p.local && !state.no_speakers,
                 }))
             }
+            "/remote-control" if p.local => as_json(remote::view(state)),
+            #[cfg(target_os = "android")]
+            "/computers" => as_json(remote::computers().into_iter().map(|(name, address)| json!({"name": name, "address": address})).collect()),
             "/gifts" => as_json(gifts::table(&state.config().language).into()),
             "/obs" => as_json(state.obs_view().map(|v| v.lists()).into()),
             "/history" => as_json(state::history().into()),
@@ -654,6 +695,13 @@ fn run_command(p: &Request, state: &'static State) -> Result<(), (u16, String)> 
                 state.quit()
             });
             Ok(())
+        }
+        // Only from the computer: whoever has the code must not be able to give themselves another one.
+        path if path.starts_with("/remote-") => {
+            if !p.local {
+                return Err((403, "The remote control is turned on and off from its own computer.".into()));
+            }
+            remote::run_command(&path["/remote-".len()..], state).map_err(|e| (400, e))
         }
         // The program changes for another: it takes the same as closing it.
         #[cfg(any(windows, target_os = "linux"))]
@@ -1036,6 +1084,45 @@ mod tests {
     }
 
     #[test]
+    fn the_remote_control_needs_its_code() {
+        let state: &'static State = Box::leak(Box::new(test_state()));
+        let door = remote::door_for_tests(state);
+        let request = |header: &str, body: &str| {
+            let (mut p, _) = parse(&format!("{header}\r\nHost: 192.168.1.5:8766\r\nX-Panel: 1")).unwrap();
+            (p.door, p.body) = (Some(door.clone()), body.into());
+            let r = respond(&p, permission(&p, state), false, state);
+            (r.0, String::from_utf8_lossy(&r.2).into_owned())
+        };
+        let get = |path: &str| request(&format!("GET {path} HTTP/1.1"), "");
+        for path in ["/", "/mobile", "/remote"] {
+            assert!(get(path).1.contains("data-remote"), "{path}");
+        }
+        // Not even with the key of the overlays, which end up in other programs.
+        let k = door.access.for_overlays();
+        for path in ["/panel", "/config", "/state?m=feed", &format!("/state?m=feed&k={k}"), "/remote-control"] {
+            assert_eq!(get(path).0, 401, "{path}");
+        }
+        assert!(get("/remote.json").1.contains("cenzontle-live"));
+        assert_eq!(request("POST /login HTTP/1.1", r#"{"password":"bad"}"#).0, 401);
+        let with = |line: &str, body: &str| request(&format!("{line} HTTP/1.1\r\nCookie: session={}", door.access.session()), body);
+        let config: Value = serde_json::from_str(&with("GET /config", "").1).unwrap();
+        assert_eq!(
+            (&config["remote"], &config["can_remote"], &config["can_quit"], &config["overlay_key"]),
+            (&json!(true), &json!(false), &json!(false), &Value::Null)
+        );
+        assert_eq!(with("POST /skip", "").0, 200);
+        // It uses the app, but does not decide who comes in, nor closes it.
+        for path in ["/remote-on", "/remote-off", "/remote-code", "/quit"] {
+            assert_eq!(with(&format!("POST {path}"), "").0, 403, "{path}");
+        }
+        assert_eq!(with("GET /remote-control", "").0, 404);
+        // With another code there is another door, and this one no longer counts.
+        assert!(state.remote.is_open(&door));
+        remote::door_for_tests(state);
+        assert!(!state.remote.is_open(&door));
+    }
+
+    #[test]
     fn other_sites_read_only_with_the_key() {
         let mut state = test_state();
         let request = |k: &str| parse(&format!("GET /events?k={k} HTTP/1.1\r\nOrigin: https://otra.com")).unwrap().0;
@@ -1069,7 +1156,7 @@ mod tests {
         let mut c = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
         c.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
         c.write_all(request).unwrap();
-        handle(listener.accept().unwrap().0, state).unwrap();
+        handle(listener.accept().unwrap().0, state, None).unwrap();
         let (mut received, mut buf) = (String::new(), [0; 1024]);
         while !received.contains(until) {
             let n = c.read(&mut buf).unwrap();

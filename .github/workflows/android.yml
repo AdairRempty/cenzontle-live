@@ -1,7 +1,8 @@
 name: Android
 on:
   push:
-    branches: [main]
+    # And the next version, which is made in a branch with its number.
+    branches: [main, '[0-9]+.[0-9]+.[0-9]+']
   # Without the secrets, a proposal is signed with a key that is thrown away.
   pull_request:
   workflow_dispatch:

@@ -19,7 +19,7 @@
 <form>
   <img src="/icon.svg" alt="">
   <h1>Cenzontle Live</h1>
-  <label><span>Password</span> <input type="password" name="password" autocomplete="current-password" required autofocus></label>
+  <label><span id="what">Password</span> <input type="password" name="password" autocomplete="current-password" required autofocus></label>
   <button>Sign in</button>
   <p id="error" role="alert"></p>
   <a href="/terms">Terms of use</a>
@@ -29,15 +29,29 @@
 <script>
 const t = text => TEXTS[text] ?? text, form = document.forms[0], error = document.getElementById("error");
 document.documentElement.lang = uiLanguage;
+/** The remote control asks for the code shown on the computer: it is typed looking at it, so there is nothing to hide. */
+const remote = "remote" in document.documentElement.dataset, field = form.elements.password;
+if (remote) {
+  document.getElementById("what").textContent = "Code";
+  Object.assign(field, { type: "text", autocomplete: "off", autocapitalize: "characters", spellcheck: false, placeholder: "ABCD-EFGH" });
+}
 for (const e of document.querySelectorAll("label span, button, a")) e.textContent = t(e.textContent);
+/** The link of the drawing leads to /remote, which only serves to come in. */
+const enter = () => location.pathname !== "/remote" ? location.reload() : location.replace(navigator.userAgent.includes("CenzontleLive") ? "/mobile" : "/");
 form.onsubmit = async e => {
   e.preventDefault();
   error.textContent = "";
   try {
-    const r = await fetch("/login", { method: "POST", headers: { "X-Panel": "1" }, body: JSON.stringify({ password: form.elements.password.value }) });
-    if (r.ok) return location.reload();
-    error.textContent = t(await r.text());
+    const r = await fetch("/login", { method: "POST", headers: { "X-Panel": "1" }, body: JSON.stringify({ password: field.value }) });
+    if (r.ok) return enter();
+    const why = await r.text();
+    error.textContent = t(remote && why === "Wrong password." ? "That is not the code. Look at it on the computer: Settings › Remote control." : why);
   } catch { error.textContent = t("The app is not responding. Was it closed?"); }
-  form.elements.password.select();
+  field.select();
 };
+if (location.pathname === "/remote" && location.hash) {
+  field.value = decodeURIComponent(location.hash.slice(1));
+  history.replaceState(null, "", "/remote"); // it does not stay in the history
+  form.requestSubmit();
+}
 </script>

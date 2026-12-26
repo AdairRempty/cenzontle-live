@@ -6,7 +6,7 @@
 
 It checks that it connects, that it reads aloud, that skipping cuts the voice, that it keeps reading without the screen and that it goes away at the end. It leaves screenshots next to the APK and shows the RAM.
 """
-import io, itertools, json, os, re, subprocess, sys, time, urllib.request, wave
+import http.server, io, itertools, json, os, re, subprocess, sys, threading, time, urllib.request, wave
 from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
@@ -111,6 +111,24 @@ def pitch():
 
 def capture(name):
     (apk.parent / f"capture-{name}.png").write_bytes(adb("exec-out", "screencap", "-p", text=False))
+
+
+class Computer(http.server.BaseHTTPRequestHandler):
+    """The app of a computer with the remote control on. Its page goes back to the phone when it is told to."""
+
+    asked, leave = [], False
+
+    def do_GET(self):
+        Computer.asked.append((self.path, self.headers["User-Agent"]))
+        body = b"<h1>The computer</h1><script>setInterval(() => fetch('/leave').then(r => r.ok && (location.href = '/control-stop')), 1000)</script>"
+        self.send_response(404 if self.path == "/leave" and not Computer.leave else 200)
+        self.send_header("Content-Type", "text/html")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *_):
+        pass
 
 
 print("Voice engines:", adb("shell", "cmd", "package", "query-services", "--brief", "-a", "android.intent.action.TTS_SERVICE", must_work=False).split(), flush=True)
@@ -228,6 +246,28 @@ try:
     if adb("shell", "id", "-u").strip() == "0":
         assert "session.json" in adb("shell", "ls", "-R", f"/data/data/{APP}"), "the live was not saved when closing"
         print("ok: saves the live when closing", flush=True)
+
+    # As a remote control: the page of the computer, which the emulator sees at 10.0.2.2, and nothing of the app on the phone.
+    computer = http.server.ThreadingHTTPServer(("127.0.0.1", 8766), Computer)
+    threading.Thread(target=computer.serve_forever, daemon=True).start()
+    services = lambda: adb("shell", "dumpsys", "activity", "services", APP)
+    adb("shell", "am", "start", "-W", "-n", f"{APP}/.Panel", "--es", "password", PASSWORD, "--es", "control", "10.0.2.2:8766#ABCD-EFGH")
+    wait("opens the page of the computer", lambda: any(path == "/remote" and "CenzontleLive" in agent for path, agent in Computer.asked), 90)
+    wait("meanwhile, the phone reads nothing", lambda: "LiveService" not in services(), 30)
+    capture("computer")
+    adb("shell", "am", "force-stop", APP)
+    Computer.asked.clear()
+    adb("shell", "am", "start", "-W", "-n", f"{APP}/.Panel", "--es", "password", PASSWORD)
+    wait("remembers the computer", lambda: any(path == "/mobile" for path, _ in Computer.asked), 60)
+    assert "LiveService" not in services(), "it also started on the phone"
+    Computer.leave = True
+    wait("goes back to being the app of the phone", lambda: request("/config")["android"] and "LiveService" in services(), 60)
+    adb("shell", "am", "force-stop", APP)
+    computer.shutdown()
+    computer.server_close()
+    adb("shell", "am", "start", "-W", "-n", f"{APP}/.Panel", "--es", "password", PASSWORD, "--es", "control", "10.0.2.2:8766#ABCD-EFGH")
+    wait("says that the computer does not answer, and how to go on without it", lambda: tap("Use only this phone"), 90)
+    wait("and goes on without it", lambda: "LiveService" in services(), 60)
     assert APP not in adb("logcat", "-b", "crash", "-d", must_work=False), adb("logcat", "-b", "crash", "-d")
 finally:
     simulator.kill()
