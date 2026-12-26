@@ -16,6 +16,11 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y las 
   dibujo, o deja que la app de Android encuentre la computadora. Está apagado hasta que lo activas.
 - **Estilos ya hechos** en **Overlays** › **Aspecto**: Clásico, Noche, Mar, Neón, Retro, Pastel, Papel y Cómic. Un clic y todos los
   overlays combinan, y otro los deja como estaban.
+- **Una guía para la primera vez**: tu usuario, la voz, qué lee y qué no debe leer nunca, el estilo, el chat en tu directo, una alerta
+  para los regalos y una meta. Se puede omitir cada paso, o todos, y se vuelve a abrir desde **Ayuda**.
+- **Créditos al final**, un overlay nuevo: los nombres de quien regaló, se suscribió, te siguió, compartió y moderó suben como en una
+  película, con tu despedida. Empiezan con un botón en **Dinámicas**, un atajo de teclado, o solos cuando el temporizador termina. Quien
+  bloqueas nunca sale.
 - Una [declaración de accesibilidad](ACCESIBILIDAD.md), con todas las páginas revisadas en cada cambio, y un
   [código de conducta](CONDUCTA.md).
 

@@ -74,7 +74,13 @@
     "quiz_sum": "Quanto é?",
     "quiz_questions": "Pergunta",
     "quiz_between": "Entre {a} e {b}",
-    "race": "Corrida de bolinhas: escreva"
+    "race": "Corrida de bolinhas: escreva",
+    "credits_gifts": "Obrigado pelos presentes",
+    "credits_subscriptions": "Inscritos",
+    "credits_follows": "Novos seguidores",
+    "credits_shares": "Compartilharam a live",
+    "credits_moderators": "Moderadores",
+    "credits_thanks": "Obrigado por assistir!"
   },
   "songs": {
     "empty": "escreva {} e o nome da música",

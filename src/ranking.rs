@@ -80,6 +80,10 @@ impl Ranking {
         self.totals.shrink_to_fit();
     }
 
+    pub fn of(&self, id: i64) -> i64 {
+        self.totals.get(&id).copied().unwrap_or_default()
+    }
+
     pub fn has(&self, id: i64) -> bool {
         self.totals.contains_key(&id)
     }

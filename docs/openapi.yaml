@@ -664,6 +664,27 @@ paths:
           $ref: '#/components/responses/Text'
         '403':
           $ref: '#/components/responses/Text'
+  /credits:
+    post:
+      summary: Starts the credits at the end, or stops them
+      tags:
+      - Commands
+      operationId: credits
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
   /duel:
     post:
       summary: Opens a duel between two teams
@@ -1712,6 +1733,7 @@ paths:
           - quiz
           - throne
           - race
+          - credits
           - jar
           - fireworks
           - hearts

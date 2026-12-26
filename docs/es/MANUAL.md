@@ -18,6 +18,14 @@ significa cada opción está en la **Ayuda** de la app, al final del menú.
 
 ## Tu primer directo
 
+La primera vez, una guía configura contigo lo más importante: tu usuario, la voz, qué lee y qué no debe leer nunca, cómo se ve en tu
+directo, el chat, una alerta para los regalos y una meta. **Omitir este paso** deja ese como estaba, y **Saltar todo** cierra la
+guía. Puedes volver a abrirla desde **Ayuda**.
+
+![La guía: dónde transmites y tu usuario ahí](guide.webp)
+
+Si prefieres hacerlo por tu cuenta:
+
 ![El panel, con el usuario, la prueba de la voz, los overlays y el regalo de mentira marcados](first-live.webp)
 
 1. Abre el programa. Se abre el panel. Si Windows muestra un aviso, [lee esto antes](#windows-dice-que-protegió-tu-pc).
@@ -298,6 +306,20 @@ respuesta correcta: quien la eligió gana puntos. Participar es gratis, así que
 
 1. Escribe qué se subasta y por cuántos minutos.
 2. Pulsa **Abrir**. Gana quien envíe más diamantes. Un regalo en los últimos 10 segundos la alarga.
+
+#### Créditos al final
+
+<img src="credits.webp" width="400" alt="Créditos al final: el botón que los empieza, la despedida y la casilla para empezarlos con el temporizador">
+
+Antes, agrega el overlay **Créditos** a tu directo, lo más alto que puedas. Fuera de un directo, el botón muestra nombres de prueba, para
+ver cómo queda.
+
+1. Cuando vayas a terminar, pulsa **Empezar los créditos**. Los nombres de quien regaló, se suscribió, te siguió, compartió y moderó suben
+   como en una película. El mismo botón los para, y en **Ajustes** › **Atajos de teclado** puedes darle una tecla.
+2. Escribe tu despedida. Es lo que se queda al final.
+3. Marca esto para que empiecen solos cuando el temporizador del directo termine.
+
+Salen hasta 100 nombres de cada tipo y, de los regalos, quienes más dieron. Quien bloqueas nunca sale.
 
 #### Puntos
 
@@ -897,8 +919,8 @@ Nada de esto hace falta para el uso normal. En Windows, pon el nombre de tu arch
 | `--command skip` | Manda una orden a la app: desde un Stream Deck, un acceso directo o un script. Con contraseña, agrega `--password` |
 
 Las órdenes son `pause`, `mute`, `skip`, `clear`, `connect`, `disconnect`, `reset`, `quit`, `timer`, `timer-more`, `timer-less`,
-`timer-reset`, `winner`, `raffle-remove`, `poll-close`, `poll-remove`, `wheel`, `duel-end`, `duel-remove`, `auction-end` y
-`auction-remove`. Con OBS conectado, también `obs-clip`, `obs-stream`, `obs-stream-stop`, `obs-record`, `obs-record-stop` y,
+`timer-reset`, `winner`, `raffle-remove`, `poll-close`, `poll-remove`, `wheel`, `duel-end`, `duel-remove`, `auction-end`,
+`auction-remove` y `credits`. Con OBS conectado, también `obs-clip`, `obs-stream`, `obs-stream-stop`, `obs-record`, `obs-record-stop` y,
 con un nombre, `"obs-scene Juego"`, `"obs-show Cámara"`, `"obs-hide Cámara"` y `"obs-mute Micro"`. Qué hace cada una está en la
 [API](API.md#órdenes).
 

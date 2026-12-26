@@ -129,6 +129,7 @@ the connection was cut.
 | `/duel` | `{"teams":[{"name":"Red"},{"name":"Blue","gift":"Rose"}],"minutes":3}` | Two teams compete with gifts, for up to 24 hours. Then, `/duel-end` and `/duel-remove` |
 | `/auction` | `{"item":"A drawing","minutes":2}` | Whoever sends the most wins. A gift in the last 10 seconds extends it. Then, `/auction-end` and `/auction-remove` |
 | `/quiz` | `{"game":"word"}` | A chat game: `word`, `letters`, `number`, `sum` or `questions`. The first one to answer wins, and another round follows. Then, `/quiz-end` and `/quiz-remove` |
+| `/credits` | | Starts the credits at the end, or stops them |
 | `/race` | `{"word":"go"}` | A marble race: the first 30 people to type the word are in. Then, `/race-start` and `/race-remove` |
 | `/points` | `{"id":"100","give":50}` | Gives points to that person; with a negative number, takes them away |
 | `/counter` | `{"name":"Deaths","add":1}` | Adds to that counter; with a negative number, takes away; and with `{"value":0}` leaves it there. `/counter-new` and `/counter-delete`, with `name` |
@@ -192,6 +193,7 @@ and then. It also brings `language`, that of the live. The values of `m` that ar
 | `auction` | `{"item":"A drawing","open":true,"t":114395,"top":[{"nick":"Ana","photo":"","value":5}]}`. `null` if there is none |
 | `quiz` | `{"game":"number","open":true,"t":52000,"text":"","between":[21,69]}`. When the round is over it brings `answer` and `winner`, empty if nobody got it. `null` if there is none |
 | `throne` | Whoever sent the biggest gift: `{"diamonds":1000,"nick":"Ana","photo":"","text":"Galaxy","what":"biggest"}`, or `null` |
+| `credits` | `{"n":81250,"t":3000,"lasts":15300,"message":"","parts":[{"what":"gifts","names":["Ana","Beto"]}]}`. `t` and `lasts` in milliseconds. `message` is empty if nobody wrote one. `what`: `gifts`, `subscriptions`, `follows`, `shares` or `moderators`. `null` if they are not on |
 | `race` | `{"word":"go","open":false,"runners":[{"nick":"Ana","photo":""},{"nick":"Beto","photo":""}],"order":[1,0],"t":3000,"finished":false}`. `order` is `null` until it starts. `null` if there is none |
 | `jar` | The latest gifts, up to 120: `[{"n":7,"image":"https://…","diamonds":1}]`, or `null` if it is off, like the next two |
 | `fireworks` | `[{"n":8,"nick":"Ana","photo":"","image":"https://…","diamonds":1000}]` |

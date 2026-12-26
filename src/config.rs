@@ -98,6 +98,7 @@ pub struct Config {
     pub wheel: Vec<String>,
     pub quiz: crate::quiz::Settings,
     pub effects: crate::effects::Settings,
+    pub credits: Goodbye,
     /// What sounds at each moment that has no rule with its own.
     pub sounds: BTreeMap<String, Sounds>,
     pub reminders: Vec<Reminder>,
@@ -309,6 +310,19 @@ pub struct Timer {
     pub end_message: String,
 }
 
+/// Letters of the goodbye: it has to fit in the middle of a phone.
+const MAX_GOODBYE: usize = 200;
+
+/// The credits at the end of the live.
+#[derive(Default, Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(default)]
+pub struct Goodbye {
+    /// Empty = the one of the language.
+    pub message: String,
+    /// They also start when the timer ends.
+    pub after_timer: bool,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default)]
 pub struct Style {
@@ -481,7 +495,8 @@ fn is_overlay_name(name: &str) -> bool {
 
 /// Where each overlay goes if nothing else is chosen. panel.html has the same list.
 fn usual_place(name: &str) -> (&'static str, &'static str) {
-    let centered = ["wheel", "duel", "auction", "quiz", "throne", "race", "fireworks", "alerts", "raffle", "timer", "viewers", "subtitles"].contains(&name);
+    let centered =
+        ["wheel", "duel", "auction", "quiz", "throne", "race", "fireworks", "alerts", "raffle", "timer", "viewers", "subtitles", "credits"].contains(&name);
     (if centered { "center" } else { "left" }, if name == "feed" { "bottom" } else { "top" })
 }
 
@@ -560,6 +575,7 @@ impl Default for Config {
             wheel: vec![],
             quiz: Default::default(),
             effects: Default::default(),
+            credits: Goodbye::default(),
             sounds: BTreeMap::new(),
             reminders: vec![],
             counters: vec![],
@@ -851,6 +867,7 @@ impl Config {
         self.wheel.retain(|o| !o.is_empty());
         self.wheel.truncate(MAX_ON_WHEEL);
         self.quiz = self.quiz.normalize();
+        self.credits.message = self.credits.message.trim().chars().take(MAX_GOODBYE).collect();
         hotkeys::normalize(&mut self.shortcuts);
         for r in &mut self.reminders {
             r.text = r.text.trim().to_string();

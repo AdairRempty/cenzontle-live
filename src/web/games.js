@@ -1,5 +1,5 @@
 // The time of the timer, the wheel, the duel, the auction and the counters, the same in the panel and in the phone view:
-// they fill #timer-time, #wheel, #duel, #auction, #quiz, #race and #counters.
+// they fill #timer-time, #wheel, #credits, #duel, #auction, #quiz, #race and #counters.
 const startGame = (path, data) => attempt(() => send(path, data)).then(ok => { now.hurry(); return ok; });
 const askFor = (text, extra = {}) => { const field = el("input", { autocomplete: "off", ...extra }); return [el("label", {}, t(text) + " ", field), field]; };
 const minutesFor = value => askFor("Minutes", { type: "number", min: 0.5, max: 600, step: "any", value, inputMode: "decimal" });
@@ -46,6 +46,9 @@ function gameBox(box, fields, open, name, warning, [drawing, text, last] = ["rea
 
 const spinWheel = buttonWith("wheel", "Spin", () => startGame("/wheel"), { className: "primary" }), wheelState = el("div", { role: "status" });
 $("#wheel").firstElementChild.after(el("div", { className: "row" }, spinWheel, wheelState));
+
+const credits = buttonWith("credits", "Start the credits", () => startGame("/credits"));
+$("#credits").firstElementChild.after(el("div", { className: "row" }, credits));
 
 const teams = [1, 2].map(n => [askFor(`Team ${n}`, { maxLength: 40 }), askFor("Its gift", { placeholder: t("optional") })]), duelMinutes = minutesFor(3);
 for (const [, [, gift]] of teams) gift.setAttribute("list", "gifts-list");
@@ -127,6 +130,8 @@ function setGames(d) {
 function tickGames() {
   if (!games) return;
   spinWheel.disabled = !config?.wheel?.length;
+  const next = t(games.credits ? "Stop the credits" : "Start the credits");
+  if (credits.lastChild.data !== next) credits.lastChild.data = next;
   // Where its options can't be written, an empty wheel is of no use.
   if (!$("#wheel").dataset.list) $("#wheel").hidden = spinWheel.disabled;
   const passed = performance.now() - games.arrived, { wheel, duel, auction, quiz, race } = games, left = d => d.open ? ` · ${clock(Math.max(0, d.t - passed))}` : "";

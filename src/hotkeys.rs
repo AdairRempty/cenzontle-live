@@ -5,7 +5,7 @@ use crate::game;
 use std::collections::BTreeMap;
 
 /// What a shortcut can do. The first four have one from the start.
-pub const COMMANDS: [&str; 7] = ["pause", "skip", "clear", "mute", "timer", "winner", "wheel"];
+pub const COMMANDS: [&str; 8] = ["pause", "skip", "clear", "mute", "timer", "winner", "wheel", "credits"];
 const MODIFIERS: [&str; 3] = ["ctrl", "alt", "shift"];
 
 pub fn usual() -> BTreeMap<String, String> {

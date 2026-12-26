@@ -104,6 +104,7 @@ const ICONS = {
   obs: "M3 6h13v12H3zM16 10l5-3v10l-5-3", clip: "M5 4v16M19 4v16M5 8h14M5 16h14M9 8v8M15 8v8", record: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z", stop: "M6 6h12v12H6z",
   settings: "M10.3 3h3.4l.5 2.6 1.9 1.1 2.5-.9 1.7 3-2 1.7v2.2l2 1.7-1.7 3-2.5-.9-1.9 1.1-.5 2.6h-3.4l-.5-2.6-1.9-1.1-2.5.9-1.7-3 2-1.7v-2.2l-2-1.7 1.7-3 2.5.9 1.9-1.1zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
   less: "M5 12h14", phone: "M7 2h10v20H7zM11 18.5h2", search: "M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM16 16l5 5", quit: "M12 3v9M6.6 6.6a7.6 7.6 0 1 0 10.8 0", wheel: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4",
+  credits: "M6 3h12v18H6zM9.5 8h5M9.5 12h5M9.5 16h3",
   songs: "M9 18V6l11-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM20 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z",
   // Its logo, which its rules require next to all of its data. Registered trademark of Spotify AB. It is
   // filled, not stroked.
@@ -168,6 +169,6 @@ function dress(e, { look = "", text_color, nick_color, accent_color, background 
 
 /** How much of the scene each one takes when it is added, in the 540 × 960 its letters are thought for. */
 const ROOM = { feed: [378, 290], alerts: [540, 220], subtitles: [540, 110], avatar: [220, 220], goals: [270, 210], poll: [270, 210], last: [270, 230], song: [378, 120],
-  wheel: [270, 300], duel: [540, 160], auction: [378, 260], gifters: [270, 230], likes: [270, 230], points: [270, 230],
+  credits: [540, 700], wheel: [270, 300], duel: [540, 160], auction: [378, 260], gifters: [270, 230], likes: [270, 230], points: [270, 230],
   quiz: [378, 200], race: [400, 420], throne: [270, 200], gifts: [270, 230], jar: [300, 380], fireworks: [540, 600], hearts: [160, 500],
   counters: [270, 90], viewers: [270, 90], timer: [270, 90], raffle: [270, 90] };

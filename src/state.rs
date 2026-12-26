@@ -6,6 +6,7 @@ use crate::audio::Audio;
 use crate::config::{self, Config, GiftGoal, MAX_GIFT_GOALS, Overlay, Rule};
 use crate::connection::{Listener, Phase};
 use crate::counters::{self, Change};
+use crate::credits::{Cast, Credits};
 use crate::effects::{self, Effects};
 use crate::games::{self, Auction, Duel, Poll, Raffle, Timer, Wheel};
 use crate::notices::{self, Joins, Streaks};
@@ -136,6 +137,8 @@ struct Stats {
     #[serde(skip)]
     streaks: Streaks,
     last_followers: VecDeque<i64>,
+    /// For the credits at the end.
+    cast: Cast,
 }
 
 /// What is followed on one platform.
@@ -191,6 +194,7 @@ struct Inner {
     auction: Auction,
     quiz: Quiz,
     race: Race,
+    credits: Credits,
     /// Which one of several came out the last time, for each rule or moment.
     last_sounds: HashMap<String, usize>,
     points: Points,
@@ -613,12 +617,16 @@ impl Inner {
                 if e.who.roles.is_boss() && self.bosses.len() < MAX_BOSSES && !self.bosses.contains(&who) {
                     self.bosses.push(who);
                 }
+                self.stats.cast.add(&e.who, &e.kind, 0);
                 self.welcome(&e, x);
                 if self.obeyed(&e, t, x) {
                     return;
                 }
             }
             _ => {}
+        }
+        if !matches!(e.kind, Kind::Chat(_)) {
+            self.stats.cast.add(&e.who, &e.kind, self.stats.top_gifters.of(e.who.id));
         }
         let e = Arc::new(e);
         match &e.kind {
@@ -798,6 +806,11 @@ impl Inner {
         }
     }
 
+    fn start_credits(&mut self, now: u64) {
+        let live = self.is_live();
+        self.credits.start(&self.stats.cast, &self.config, live, now);
+    }
+
     fn announce(&mut self, phrase: &str, nick: &str, values: &[(&str, &str)], x: &Context) {
         let moment = match phrase {
             "tie" => "duel",
@@ -830,6 +843,7 @@ impl Inner {
     fn step_games(&mut self, x: &Context) {
         // The wheel leaves without a word.
         self.changes += u64::from(self.next_step().is_some_and(|t| t <= x.now));
+        self.credits.step(x.now);
         let news = self.quiz.step(&self.config.language, &self.config.quiz, x.now);
         self.tell_quiz(news, "", x);
         if let Some(winner) = self.race.step(x.now) {
@@ -877,7 +891,10 @@ impl Inner {
 
     /// When there is something to look at again.
     fn next_step(&self) -> Option<u64> {
-        [self.timer.next(), self.wheel.next(), self.duel.next(), self.auction.next(), self.quiz.next(), self.race.next()].into_iter().flatten().min()
+        [self.timer.next(), self.wheel.next(), self.duel.next(), self.auction.next(), self.quiz.next(), self.race.next(), self.credits.next()]
+            .into_iter()
+            .flatten()
+            .min()
     }
 
     /// When the first line that the chat overlay showed at `then` disappears, if they last a set time. Nothing
@@ -1434,6 +1451,7 @@ impl State {
                     self.failure("The wheel has no options yet.");
                 }
             }
+            "credits" => self.with(|i, x| if i.credits.running() { i.credits.stop() } else { i.start_credits(x.now) }),
             "duel-end" => self.with(|i, x| i.duel.finish_now(x.now)),
             "duel-remove" => self.with(|i, _| i.duel = Duel::default()),
             "auction-end" => self.with(|i, x| i.auction.finish_now(x.now)),
@@ -1801,6 +1819,9 @@ impl State {
                 x.queue.urgent(i.with_its_sound("end", &m));
                 i.alert("", m.clone(), "", 6);
                 i.log("goal", "", m);
+                if i.config.credits.after_timer {
+                    i.start_credits(x.now);
+                }
             }
             let due = i.stats.start > 0 && x.now - i.saved >= SAVE_EVERY_MS;
             if due {
@@ -1954,6 +1975,7 @@ impl State {
                 "auction" => i.auction.json(&i.config, x.now),
                 "quiz" => i.quiz.json(x.now),
                 "race" => i.race.json(i.config.photos, x.now),
+                "credits" => i.credits.json(x.now),
                 "jar" | "fireworks" | "hearts" => i.stats.effects.json(module, &i.config.effects),
                 "throne" => i.last_ones(&usual).as_array_mut().and_then(|l| l.pop()).filter(|l| l["what"] == "biggest").unwrap_or_default(),
                 "points" if i.config.points.enabled => i.points.on_screen(&i.config),
@@ -2047,6 +2069,7 @@ impl State {
                 "auction": i.auction.json(&i.config, x.now),
                 "quiz": i.quiz.json(x.now),
                 "race": i.race.json(false, x.now),
+                "credits": i.credits.running(),
                 "songs": x.songs.json(&i.config),
                 "vts": i.vts_hotkeys,
                 "obs": i.obs.as_ref().map(|o| o.1.json()),
@@ -2812,6 +2835,32 @@ mod tests {
             shorten(e);
             finished();
         }
+    }
+
+    #[test]
+    fn the_credits_thank_everybody_but_the_blocked() {
+        let timer = config::Timer { minutes: 0, ..Default::default() };
+        let goodbye = config::Goodbye { message: "Bye!".into(), after_timer: true };
+        let (e, _rx) = state(Config { timer, credits: goodbye, ..Config::for_language("es") });
+        [(1, gift(5)), (2, gift(9)), (3, Kind::Follow), (4, Kind::Share)].into_iter().for_each(|(id, kind)| send(&e, id, kind));
+        block(&e, &["u4"], &[]);
+        assert!(e.public("credits")["data"].is_null());
+        assert!(e.command("credits"));
+        let rolling = e.public("credits")["data"].clone();
+        assert_eq!(rolling["message"], "Bye!");
+        assert_eq!(rolling["parts"], json!([{"what": "gifts", "names": ["u2", "u1"]}, {"what": "follows", "names": ["u3"]}]));
+        // The clock wakes up to take them away, and the same command stops them.
+        assert!(e.with(|i, _| i.next_step().is_some()));
+        assert!(e.command("credits"));
+        assert!(e.public("credits")["data"].is_null());
+        // They also come out by themselves when the timer ends, if asked.
+        e.command("timer");
+        std::thread::sleep(Duration::from_millis(5));
+        e.check_clock();
+        assert_eq!(e.panel(0)["credits"], true);
+        // Another live starts with nobody, and there only the goodbye is left.
+        e.command("reset");
+        assert!(e.with(|i, _| i.stats.cast.parts(&i.config).is_empty()));
     }
 
     #[test]

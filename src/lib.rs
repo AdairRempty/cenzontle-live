@@ -9,6 +9,7 @@ mod backup;
 mod config;
 mod connection;
 mod counters;
+mod credits;
 mod downloads;
 mod effects;
 mod game;

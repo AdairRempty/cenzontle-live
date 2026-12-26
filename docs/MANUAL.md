@@ -18,6 +18,14 @@ steps. What each option means is in the app's own **Help**, at the bottom of the
 
 ## Your first live
 
+The first time, a guide sets up the most important things with you: your username, the voice, what it reads and what it never does, how
+it looks on your live, the chat, an alert for gifts and a goal. **Skip this step** leaves that one as it was, and **Skip all** closes
+the guide. You can open it again from **Help**.
+
+![The guide: where you go live and your username there](guide.webp)
+
+If you'd rather do it by yourself:
+
 ![The panel, with the username, the test of the voice, the overlays and the pretend gift marked](first-live.webp)
 
 1. Open the program. The panel opens. If Windows shows a warning, [read this first](#windows-says-it-protected-your-pc).
@@ -293,6 +301,19 @@ right answer: whoever chose it earns points. Taking part is free, so nobody can 
 
 1. Write what is auctioned and for how many minutes.
 2. Press **Open**. Whoever sends the most diamonds wins. A gift in the last 10 seconds makes it longer.
+
+#### Credits at the end
+
+<img src="credits.webp" width="400" alt="Credits at the end: the button that starts them, the goodbye and the box to start them with the timer">
+
+First, add the overlay **Credits** to your live, as tall as you can. Before a live, the button shows pretend names, to see how it looks.
+
+1. When you are about to finish, press **Start the credits**. The names of who gave, subscribed, followed, shared and moderated go up like in
+   a film. The same button stops them, and in **Settings** › **Keyboard shortcuts** you can give it a key.
+2. Write your goodbye. It is what stays at the end.
+3. Tick this so that they start by themselves when the stream timer ends.
+
+Up to 100 names of each kind come out, and of the gifts, those who gave the most. Whoever you block never shows.
 
 #### Points
 
@@ -887,8 +908,8 @@ None of this is needed for normal use. On Windows, put the name of your file ins
 | `--command skip` | Sends an order to the app: from a Stream Deck, a shortcut or a script. With a password, add `--password` |
 
 The orders are `pause`, `mute`, `skip`, `clear`, `connect`, `disconnect`, `reset`, `quit`, `timer`, `timer-more`, `timer-less`,
-`timer-reset`, `winner`, `raffle-remove`, `poll-close`, `poll-remove`, `wheel`, `duel-end`, `duel-remove`, `auction-end` and
-`auction-remove`. With OBS connected, also `obs-clip`, `obs-stream`, `obs-stream-stop`, `obs-record`, `obs-record-stop` and,
+`timer-reset`, `winner`, `raffle-remove`, `poll-close`, `poll-remove`, `wheel`, `duel-end`, `duel-remove`, `auction-end`,
+`auction-remove` and `credits`. With OBS connected, also `obs-clip`, `obs-stream`, `obs-stream-stop`, `obs-record`, `obs-record-stop` and,
 with a name, `"obs-scene Game"`, `"obs-show Camera"`, `"obs-hide Camera"` and `"obs-mute Mic"`. What each one does is in the
 [API](API.md#commands).
 

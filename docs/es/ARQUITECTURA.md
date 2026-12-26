@@ -95,7 +95,7 @@ flowchart TB
 | `people.rs`, `moderation.rs` | A quién se lee, a quién se bloquea, palabras bloqueadas, comandos de moderadores |
 | `notices.rs`, `gifts.rs`, `text.rs`, `phonetics.rs`, `languages.rs` | Qué se dice, y cómo, en cada idioma |
 | `queue.rs`, `voice.rs`, `neural.rs`, `audio.rs`, `downloads.rs` | En qué orden, con qué voz, y sus archivos |
-| `state.rs`, `ranking.rs`, `games.rs`, `quiz.rs`, `race.rs`, `effects.rs`, `points.rs`, `counters.rs` | Rankings, metas, reglas, temporizador, sorteo, encuesta, ruleta, duelo, subasta, juegos de chat, carrera de canicas, efectos, puntos y contadores |
+| `state.rs`, `ranking.rs`, `games.rs`, `quiz.rs`, `race.rs`, `credits.rs`, `effects.rs`, `points.rs`, `counters.rs` | Rankings, metas, reglas, temporizador, sorteo, encuesta, ruleta, duelo, subasta, juegos de chat, carrera de canicas, créditos, efectos, puntos y contadores |
 | `actions.rs`, `game.rs`, `obs.rs`, `streamerbot.rs` | VTube Studio, webhooks, teclas, Minecraft, OBS y Streamer.bot |
 | `songs.rs`, `spotify.rs` | Canciones que pide el público |
 | `shutdown.rs` | Linux: guarda cuando le piden terminar (`SIGTERM`, `SIGINT`) |

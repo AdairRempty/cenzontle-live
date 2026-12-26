@@ -61,7 +61,7 @@ Copy each one's link in the panel and paste it in your program: a “Link” sou
 
 There are twenty-six: chat, alerts, audio, subtitles, avatar, top gifters, top likes, latest and biggest gift, goals,
 viewers, timer, giveaway, poll, song, wheel, duel, auction, points, chat games, throne, counters, what each gift
-does, marble race, gift jar, fireworks and hearts.
+does, marble race, credits, gift jar, fireworks and hearts.
 You change colours, font and size, or everything with your own CSS.
 
 ## Play with your viewers

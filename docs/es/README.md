@@ -61,7 +61,7 @@ Copia el enlace de cada uno en el panel y pégalo en tu programa: una fuente «E
 
 Son veintiséis: chat, alertas, audio, subtítulos, avatar, top de donadores, top de likes, último y mayor regalo, metas,
 espectadores, temporizador, sorteo, encuesta, canción, ruleta, duelo, subasta, puntos, juegos de chat, trono,
-contadores, qué hace cada regalo, carrera de canicas, frasco de regalos, fuegos artificiales y corazones. Cambias colores, letra y tamaño, o todo con tu propio CSS.
+contadores, qué hace cada regalo, carrera de canicas, créditos, frasco de regalos, fuegos artificiales y corazones. Cambias colores, letra y tamaño, o todo con tu propio CSS.
 
 ## Juega con tu público
 

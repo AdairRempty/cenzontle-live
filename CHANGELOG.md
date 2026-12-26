@@ -16,6 +16,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   drawing, or let the Android app find the computer. It is off until you turn it on.
 - **Ready-made looks** in **Overlays** › **Look**: Classic, Night, Sea, Neon, Retro, Pastel, Paper and Comic. One click and every
   overlay matches, and another one goes back to how it was.
+- **A guide for the first time**: your username, the voice, what it reads and what it never does, the look, the chat on your live, an
+  alert for gifts and a goal. Each step can be skipped, or all of them, and it opens again from **Help**.
+- **Credits at the end**, a new overlay: the names of who gave, subscribed, followed, shared and moderated go up like in a film, with your
+  goodbye. They start with a button in **Games**, a keyboard shortcut, or by themselves when the timer ends. Whoever you block never shows.
 - An [accessibility statement](ACCESSIBILITY.md), with every page checked on each change, and a [code of conduct](CODE_OF_CONDUCT.md).
 
 ### Changed

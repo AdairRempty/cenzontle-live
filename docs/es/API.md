@@ -128,6 +128,7 @@ es que la conexión se cortó.
 | `/duel` | `{"teams":[{"name":"Rojo"},{"name":"Azul","gift":"Rose"}],"minutes":3}` | Dos equipos compiten con regalos, hasta 24 horas. Después, `/duel-end` y `/duel-remove` |
 | `/auction` | `{"item":"Un dibujo","minutes":2}` | Gana quien más envíe. Un regalo en los últimos 10 segundos la alarga. Después, `/auction-end` y `/auction-remove` |
 | `/quiz` | `{"game":"word"}` | Un juego de chat: `word` (palabra oculta), `letters` (letras revueltas), `number` (adivina el número), `sum` (cuentas) o `questions` (tus preguntas). Gana quien responde primero, y sigue otra ronda. Después, `/quiz-end` y `/quiz-remove` |
+| `/credits` | | Empieza los créditos del final, o los para |
 | `/race` | `{"word":"corre"}` | Una carrera de canicas: entran las primeras 30 personas que escriban la palabra. Después, `/race-start` y `/race-remove` |
 | `/points` | `{"id":"100","give":50}` | Da puntos a esa persona; con un número negativo, se los quita |
 | `/counter` | `{"name":"Muertes","add":1}` | Suma a ese contador; con un número negativo, le resta, y con `{"value":0}` lo deja ahí. `/counter-new` y `/counter-delete`, con `name` |
@@ -192,6 +193,7 @@ son de los overlays.
 | `auction` | `{"item":"A drawing","open":true,"t":114395,"top":[{"nick":"Ana","photo":"","value":5}]}`. `null` si no hay |
 | `quiz` | `{"game":"number","open":true,"t":52000,"text":"","between":[21,69]}`. Al terminar la ronda trae `answer` y `winner`, vacío si nadie acertó. `null` si no hay |
 | `throne` | Quien envió el mayor regalo: `{"diamonds":1000,"nick":"Ana","photo":"","text":"Galaxia","what":"biggest"}`, o `null` |
+| `credits` | `{"n":81250,"t":3000,"lasts":15300,"message":"","parts":[{"what":"gifts","names":["Ana","Beto"]}]}`. `t` y `lasts` en milisegundos. `message` va vacío si nadie escribió uno. `what`: `gifts`, `subscriptions`, `follows`, `shares` o `moderators`. `null` si no están en pantalla |
 | `race` | `{"word":"corre","open":false,"runners":[{"nick":"Ana","photo":""},{"nick":"Beto","photo":""}],"order":[1,0],"t":3000,"finished":false}`. `order` es `null` hasta que empieza. `null` si no hay |
 | `jar` | Los últimos regalos, hasta 120: `[{"n":7,"image":"https://…","diamonds":1}]`, o `null` si está apagado, igual que los dos siguientes |
 | `fireworks` | `[{"n":8,"nick":"Ana","photo":"","image":"https://…","diamonds":1000}]` |

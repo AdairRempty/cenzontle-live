@@ -87,6 +87,11 @@
   #song .bar { height: .18em; margin: .27em 0; border: 0; }
   #song .bar div { transform-origin: left; transition: none; }
   /* All the height that the two lines below leave free; it is 1.04 times as tall as it is wide. */
+  #credits { position: fixed; inset: 0; padding: 0; overflow: hidden; text-align: center; font-size: 1.35em; }
+  .roll { position: relative; padding-inline: 12px; }
+  .roll > * + * { margin-top: 1.4em; }
+  .roll .big { overflow-wrap: anywhere; }
+  .names { display: flex; flex-wrap: wrap; justify-content: center; gap: .15em 1.1em; }
   .wheel { display: block; margin: auto; width: min(100%, max(45vh, (100vh - 24px - 4.2em) / 1.04)); }
   .wheel text { font-weight: 700; text-shadow: none; }
   .what { font-size: .75em; }
@@ -420,10 +425,22 @@ function scene(d) {
   }
 }
 
+/** Like those of a film. The goodbye stops in the middle, and rests there until the app takes them away. */
+function credits(d) {
+  if (!d) return box.replaceChildren();
+  const goodbye = el("box big", d.message || t("credits_thanks"));
+  const roll = el("roll", "", ...d.parts.map(p => el("box", "", el("what", t("credits_" + p.what)), el("names", "", ...p.names.map(n => el("nick", n))))), goodbye);
+  box.replaceChildren(roll);
+  const REST = 4000, to = innerHeight / 2 - goodbye.offsetTop - goodbye.offsetHeight / 2;
+  const up = roll.animate([{ transform: `translateY(${innerHeight}px)` }, { transform: `translateY(${to}px)` }], { duration: d.lasts - REST, fill: "forwards" });
+  up.currentTime = Math.min(d.t, d.lasts - REST);
+}
+
 const paint = {
   scene,
   song,
   wheel,
+  credits,
   duel(d) {
     clearInterval(advancing);
     if (!d) return box.replaceChildren();
@@ -510,7 +527,7 @@ const paint = {
 };
 
 /** These fill whatever they are given, or, like the chat, let go of the oldest. */
-const FILLS = ["scene", "audio", "avatar", "feed", "jar", "fireworks", "hearts", "race"];
+const FILLS = ["scene", "audio", "avatar", "feed", "jar", "fireworks", "hearts", "race", "credits"];
 /** The letters are as large as chosen if everything fits, and smaller if not: nothing is cut because its box is small. In a scene they
     also grow with their box. */
 function fit() {

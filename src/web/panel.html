@@ -105,10 +105,15 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   .box > h3 + .note { margin-top: 3px; }
   small { color: var(--soft); font-weight: 400; font-size: 13px; }
   .link { display: inline-block; padding: 6px 0; }
-  #looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
-  #looks button { display: grid; gap: 6px; padding: 8px; justify-items: stretch; }
-  #looks [aria-pressed=true] { outline: 2px solid #7fe9e4; }
-  #looks [aria-pressed=true] > :last-child::before { content: "✓ "; }
+  #first-steps h4 { margin: 0; font-size: 16px; }
+  #first-steps h4:focus { outline: 0; }
+  #first-steps [data-step] > * + * { margin-top: 12px; }
+  #first-steps li + li { margin-top: 10px; }
+  #guide-platforms { flex-wrap: wrap; }
+  .looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+  .looks button { display: grid; gap: 6px; padding: 8px; justify-items: stretch; }
+  .looks [aria-pressed=true] { outline: 2px solid #7fe9e4; }
+  .looks [aria-pressed=true] > :last-child::before { content: "✓ "; }
   .sample { display: grid; gap: 5px; padding: 7px 8px; background: linear-gradient(120deg, #41506b, #6b4a63); border-radius: 5px; font-weight: 700; }
   .sample > span { color: var(--text); background: rgb(var(--paper) / calc(var(--background) * 1%)); border: var(--edge); border-radius: min(var(--corner), 9px); padding: 2px 6px; white-space: nowrap; }
   .sample b { color: var(--nick); }
@@ -298,12 +303,82 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
     <div data-page="read">
       <h2>What is read aloud</h2>
       <div class="box" id="first-steps" hidden>
-        <div class="row"><h3 class="grows">Getting started</h3><button type="button" id="start-close" class="icon" data-icon="remove" title="Close" aria-label="Close"></button></div>
-        <ol>
-          <li><a href="#accounts">Add your account</a> and press “Connect”.</li>
-          <li><a href="#voice" class="link">Pick your voice</a></li>
-          <li><a href="#overlays">Copy the links for LIVE Studio or OBS</a></li>
-        </ol>
+        <div class="row"><h3 class="grows">Getting started</h3><span id="step-number" class="note"></span><button type="button" id="start-close">Skip all</button></div>
+        <div data-step="account">
+          <h4>Where do you go live?</h4>
+          <div id="guide-platforms" class="row" role="group" aria-label="Where do you go live?"></div>
+          <label>Your username there <input id="guide-username" placeholder="without @" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+          <p class="note">Never your password or your stream key.</p>
+        </div>
+        <div data-step="voice" hidden>
+          <h4>Choose the voice</h4>
+          <label>Voice <select id="guide-voice" data-sets="voice"></select></label>
+          <button type="button" id="guide-listen" data-icon="listen"><span>Listen</span></button>
+          <details><summary>I can't hear it</summary><ul>
+            <li>Turn up the volume of your computer and press “Listen” again.</li>
+            <li>Check that your speakers or headphones are the ones your computer is using.</li>
+            <li>Choose another one from the list.</li>
+          </ul></details>
+          <a href="#voice" class="link">Download more voices</a>
+        </div>
+        <div data-step="read" hidden>
+          <h4>What should it read?</h4>
+          <div class="fields">
+            <label><input type="checkbox" data-sets="read_chat">Chat</label>
+            <label><input type="checkbox" data-sets="read_gifts">Gifts</label>
+            <label><input type="checkbox" data-sets="read_subscriptions">Subscriptions</label>
+            <label><input type="checkbox" data-sets="read_follows">Followers</label>
+            <label><input type="checkbox" data-sets="read_shares">Shares</label>
+            <label><input type="checkbox" data-sets="read_likes">Likes</label>
+          </div>
+        </div>
+        <div data-step="words" hidden>
+          <h4>What should it never read?</h4>
+          <label>Block <select id="guide-level"></select></label>
+          <p class="note">What is blocked is not shown on your live either.</p>
+        </div>
+        <div data-step="look" data-for-overlay hidden>
+          <h4>How should it look on your live?</h4>
+          <div id="guide-looks" class="looks" role="group" aria-label="Ready-made looks"></div>
+        </div>
+        <div data-step="chat" data-for-overlay hidden>
+          <h4>Show the chat on your live</h4>
+          <label>What do you go live with? <select id="guide-program"><option value="studio">TikTok LIVE Studio</option><option value="other">OBS or another program</option></select></label>
+          <ol>
+            <li><button type="button" data-copies="feed" data-icon="copyText"><span>Copy link</span></button></li>
+            <li data-for="studio">In LIVE Studio, add a “Link” source and paste it there.</li>
+            <li data-for="other">In OBS, add a “Browser” source and paste it where it says URL.</li>
+            <li><button type="button" id="guide-test" data-icon="try-it"><span>Send a test message</span></button> <span>It should show up there.</span></li>
+          </ol>
+        </div>
+        <div data-step="alerts" data-for-overlay hidden>
+          <h4>An alert when a gift arrives</h4>
+          <ol>
+            <li><button type="button" data-copies="alerts" data-icon="copyText"><span>Copy link</span></button></li>
+            <li>Add it to your live the same way as the chat.</li>
+            <li><button type="button" id="guide-gift" data-icon="try-it"><span>Send a test gift</span></button> <span>It should show up there.</span></li>
+          </ol>
+        </div>
+        <div data-step="goal" data-for-overlay hidden>
+          <h4>A goal for this live</h4>
+          <div class="row"><label>Goal <select id="guide-goal"><option value="follower_goal">New followers</option><option value="like_goal">Likes</option><option value="diamond_goal">Diamonds</option></select></label>
+            <label>How many <input type="number" id="guide-goal-number" min="1" step="1" required></label></div>
+          <ol>
+            <li><button type="button" data-copies="goals" data-icon="copyText"><span>Copy link</span></button></li>
+            <li>Add it to your live the same way as the chat.</li>
+          </ol>
+        </div>
+        <div data-step="more" hidden>
+          <h4>There is more, for when you want it</h4>
+          <ul>
+            <li><a href="#alerts" class="link">Alerts</a> <span class="note">A sound, an image or something else for each gift.</span></li>
+            <li><a href="#activities" class="link">Games</a> <span class="note">Timer, giveaways, polls and points.</span></li>
+            <li><a href="#songs" class="link">Songs</a> <span class="note">Your viewers ask for them in the chat.</span></li>
+            <li data-for-overlay><a href="#vtuber" class="link">VTuber</a> <span class="note">An avatar that moves its mouth with the voice.</span></li>
+            <li data-for-overlay><a href="#settings" class="link">Settings</a> <span class="note">Control the app from your phone or with the keyboard.</span></li>
+          </ul>
+        </div>
+        <div class="row right"><button type="button" id="guide-back">Back</button><button type="button" id="guide-skip">Skip this step</button><button type="button" id="guide-next" class="primary">Next</button></div>
       </div>
       <div class="box">
         <h3>Read aloud</h3>
@@ -521,6 +596,12 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
         <div class="box" data-for-overlay id="wheel" data-list="wheel"><h3>Wheel</h3></div>
         <div class="box" data-for-overlay id="duel"><h3>Duel</h3></div>
         <div class="box" data-for-overlay id="auction"><h3>Auction</h3></div>
+        <div class="box" data-for-overlay id="credits">
+          <h3>Credits at the end</h3>
+          <p class="note">They thank everybody who sent gifts, followed, shared or moderated. They show in the overlay “Credits”.</p>
+          <label>Goodbye <input name="credits.message" maxlength="200" placeholder="Thanks for watching!"></label>
+          <label><input type="checkbox" name="credits.after_timer">Start them when the timer ends</label>
+        </div>
         <div class="box">
           <h3>Points</h3>
           <label><input type="checkbox" name="points.enabled">Reward viewers with points</label>
@@ -636,7 +717,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
       </div>
       <div class="box">
         <h3>Look</h3>
-        <div id="looks" role="group" aria-label="Ready-made looks"></div>
+        <div id="looks" class="looks" role="group" aria-label="Ready-made looks"></div>
         <button type="button" id="look-undo" data-icon="restore" hidden>Go back to how it was</button>
         <div class="fields">
           <label>Letter size, for all <input type="number" name="style.size" min="8" max="200" required></label>
@@ -890,13 +971,14 @@ const onEnter = (field, b) => field.addEventListener("keydown", e => { if (e.key
 // ---- Sections: normal links, so the keyboard, the Back button and bookmarks work. ----
 const pages = [...document.querySelectorAll("[data-page]")];
 function openIt() {
-  const written = location.hash.slice(1) || "read", asked = Object.hasOwn(INSIDE_SETTINGS, written) ? "settings" : written, now = asked === "now";
+  const written = location.hash.slice(1) || "read", asked = written === "start" ? "read" : Object.hasOwn(INSIDE_SETTINGS, written) ? "settings" : written, now = asked === "now";
   document.body.classList.toggle("now", now);
   const available = pages.some(p => p.dataset.page === asked);
   if (available || pages.every(p => !p.hidden)) for (const p of pages) p.hidden = p.dataset.page !== (available ? asked : "read");
   for (const a of document.querySelectorAll("nav a")) a.getAttribute("href") === "#" + asked ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   scrollTo(0, 0);
-  if (asked !== written) INSIDE_SETTINGS[written]();
+  if (written === "start") { localStorage.starting = 1; goToStep(0); }
+  else if (asked !== written) INSIDE_SETTINGS[written]();
   if (asked !== "overlays" && openRow === "scene") editOverlay("scene"); // its picture is one more page at work
   if (asked === "history-page") attempt(showHistory);
   if (asked === "settings") attempt(showProfiles);
@@ -1002,7 +1084,7 @@ async function load(if_free) {
   factory = await request("/phrases?l=" + config.language);
   buildModeration();
   if (!myAccounts().length) localStorage.starting = 1;
-  $("#first-steps").hidden = !localStorage.starting;
+  if (localStorage.starting) goToStep(step);
   $("#obs-password").placeholder = d.obs_password ? "•••••••• " + t("saved") : "";
   $("#minecraft-password").placeholder = d.minecraft_password ? "•••••••• " + t("saved") : "";
   $("#streamerbot-password").placeholder = d.streamerbot_password ? "•••••••• " + t("saved") : "";
@@ -1261,9 +1343,101 @@ form.addEventListener("keydown", e => {
   if (e.target.value.trim() && (panel?.username == null || other())) attempt(connect).then(() => now.hurry());
   else attempt(save);
 });
+// ---- The guide of the first time: each step is kept with “Next” and left as it was with “Skip”. From the help, with #start. ----
+let step = 0, guidePlatform = "tiktok", guideLook = "";
+const steps = () => [...document.querySelectorAll("[data-step]")].filter(e => !(environment.android && "forOverlay" in e.dataset)); // an overlay needs a computer
+const GOALS = { follower_goal: 50, like_goal: 10000, diamond_goal: 1000 };
+/** What each step shows on arriving, and what it does with “Next”: false if something is missing. */
+const GUIDE = {
+  account: {
+    fill() { choosePlatform(myAccounts()[0] ?? guidePlatform); },
+    keep() {
+      const field = $("#guide-username"), typed = guidePlatform === "tiktok" ? onlyUsername(field.value) : field.value.trim();
+      if (!typed) return field.focus(), false;
+      put(usernameOf(guidePlatform), typed);
+      put(`platforms.${guidePlatform}.on`, true);
+    },
+  },
+  voice: { fill() { $("#guide-voice").replaceChildren(...[...form.elements.voice.querySelectorAll(":scope > *")].map(o => o.cloneNode(true))); } },
+  words: {
+    fill() {
+      $("#guide-level").replaceChildren(...Object.entries(LEVELS).map(([v, name]) => new Option(t(name), v)));
+      $("#guide-level").value = config.moderation[config.language] ?? "off";
+    },
+    keep() { if (config.language in config.moderation || $("#guide-level").value !== "off") config.moderation[config.language] = $("#guide-level").value; },
+  },
+  look: { fill() { chooseLook(config.style.look ?? ""); }, keep() { if (guideLook !== (config.style.look ?? "")) wear(guideLook); } },
+  goal: {
+    fill() { $("#guide-goal").value = Object.keys(GOALS).find(k => config[k]) ?? "follower_goal"; $("#guide-goal").onchange(); },
+    keep() {
+      if (!$("#guide-goal-number").reportValidity()) return false;
+      config[$("#guide-goal").value] = Number($("#guide-goal-number").value);
+    },
+  },
+};
+$("#guide-goal").onchange = () => { const k = $("#guide-goal").value; $("#guide-goal-number").value = config[k] || GOALS[k]; };
+function goToStep(n, byHand) {
+  $("#first-steps").hidden = false;
+  step = n;
+  const all = steps(), now = all[n], last = n === all.length - 1;
+  for (const e of document.querySelectorAll("[data-step]")) e.hidden = e !== now;
+  $("#step-number").textContent = `${n + 1} / ${all.length}`;
+  $("#guide-back").hidden = !n;
+  $("#guide-skip").hidden = $("#start-close").hidden = last;
+  $("#guide-next").textContent = t(last ? "Finish" : "Next");
+  if (config.platforms) {
+    GUIDE[now.dataset.step]?.fill();
+    for (const c of now.querySelectorAll("[data-sets]")) c[c.type === "checkbox" ? "checked" : "value"] = read(c.dataset.sets);
+  }
+  if (byHand) focusOn(now.querySelector("h4"));
+}
+function chooseLook(key) {
+  guideLook = key;
+  for (const b of $("#guide-looks").children) b.setAttribute("aria-pressed", b.dataset.look === key);
+}
+function choosePlatform(key) {
+  guidePlatform = key;
+  for (const b of $("#guide-platforms").children) b.setAttribute("aria-pressed", b.dataset.platform === key);
+  if (config.platforms) $("#guide-username").value = read(usernameOf(key));
+}
+$("#guide-platforms").append(...Object.keys(PLATFORMS).map(key => {
+  const b = el("button", { type: "button", onclick: () => { choosePlatform(key); $("#guide-username").focus(); } }, icon(key), PLATFORMS[key].name);
+  b.dataset.platform = key;
+  return b;
+}));
+$("#guide-next").onclick = () => attempt(async () => {
+  const now = steps()[step], before = JSON.stringify(config);
+  if (GUIDE[now.dataset.step]?.keep?.() === false) return;
+  for (const c of now.querySelectorAll("[data-sets]")) put(c.dataset.sets, c.type === "checkbox" ? c.checked : c.value);
+  if (JSON.stringify(config) !== before) {
+    if (now.dataset.step === "words") buildModeration();
+    paint();
+    await save();
+  }
+  if (step + 1 < steps().length) return goToStep(step + 1, true);
+  begun();
+  notify(t("Ready. When you go live, press “Connect”."));
+  $("#connection").focus();
+});
+$("#guide-back").onclick = () => goToStep(step - 1, true);
+$("#guide-skip").onclick = () => goToStep(step + 1, true);
+onEnter($("#guide-username"), $("#guide-next"));
+onEnter($("#guide-goal-number"), $("#guide-next"));
+$("#guide-listen").onclick = () => environment.no_speakers ? $("#open-listening").click() : testVoice({ voice: $("#guide-voice").value, speed: config.speed, pitch: config.pitch });
+$("#guide-program").onchange = e => { $("#program").value = localStorage.program = e.target.value; showProgram(); };
+for (const b of document.querySelectorAll("[data-copies]")) b.onclick = () => copyText(forProgram(link(b.dataset.copies)));
+$("#guide-test").onclick = () => attempt(() => send("/simulate", { kind: "chat", message: t("Hello! This is a test."), count: 1 }));
+$("#guide-gift").onclick = () => attempt(() => send("/simulate", { kind: "gift", gift: "Rose", diamonds: 1, count: 1 }));
+function showProgram() {
+  $("#guide-program").value = localStorage.program ?? "studio";
+  for (const e of document.querySelectorAll("#first-steps [data-for]")) e.hidden = e.dataset.for !== $("#guide-program").value;
+}
+showProgram();
 function begun() {
   delete localStorage.starting;
+  step = 0;
   $("#first-steps").hidden = true;
+  if (location.hash === "#start") history.replaceState(null, "", "#read");
 }
 $("#start-close").onclick = begun;
 $("#test").value = t("Hello, this is how the voice you picked sounds.");
@@ -1783,7 +1957,7 @@ onEnter($("#remote-to"), $("#remote-go"));
 onEnter($("#remote-with"), $("#remote-go"));
 
 // ---- Keyboard shortcuts ----
-const SHORTCUTS = { pause: "Pause", skip: "Skip message", clear: "Clear queue", mute: "Mute", timer: "Start or pause the timer", winner: "Pick a winner", wheel: "Spin the wheel" };
+const SHORTCUTS = { pause: "Pause", skip: "Skip message", clear: "Clear queue", mute: "Mute", timer: "Start or pause the timer", winner: "Pick a winner", wheel: "Spin the wheel", credits: "Start or stop the credits" };
 const inCapitals = keys => keys.split("+").map(k => k[0]?.toUpperCase() + k.slice(1)).join("+");
 /** Why those keys can't be used; empty if they can. The app decides the same: see hotkeys.rs. */
 function whyNot(command, keys) {
@@ -2168,7 +2342,7 @@ const link = (m, extra = "") => `${environment.overlay_key ? location.origin : "
 const WITH_IP = /^(https?:\/\/\d+\.\d+\.\d+\.\d+)(?=[:/])/;
 const forProgram = url => $("#program").value === "studio" ? url.replace(WITH_IP, "$1.nip.io") : url;
 $("#program").value = localStorage.program ?? "studio";
-$("#program").onchange = e => localStorage.program = e.target.value;
+$("#program").onchange = e => { localStorage.program = e.target.value; showProgram(); };
 $("#renew-links").onclick = () => {
   if (confirm(t("The current links will stop working and you'll have to enter the password again. Change them?")))
     attempt(async () => { await send("/renew-links"); location.reload(); });
@@ -2185,22 +2359,23 @@ $("#open-listening").onclick = () => open(link("audio", "&listen"), "_blank");
 /** How it was before the first click, until the panel is closed. */
 let lookBefore = null;
 const COLOURS_OF = { text_color: "text", nick_color: "nick", accent_color: "accent", background: "background" };
-$("#looks").append(...Object.entries(LOOKS).map(([key, look]) => {
+/** One button per look, with what it looks like. */
+const lookButtons = choose => Object.entries(LOOKS).map(([key, look]) => {
   const sample = el("span", { className: "sample", "aria-hidden": "true" }, el("span", {}, el("b", { textContent: "Ana" }), " ♥"), el("i"));
   dress(sample, { look: key, ...Object.fromEntries(Object.entries(COLOURS_OF).map(([k, from]) => [k, look[from]])) });
   if (look.font) sample.style.fontFamily = look.font + ", sans-serif";
-  const b = el("button", { type: "button" }, sample, el("span", { textContent: t(look.name) }));
+  const b = el("button", { type: "button", onclick: () => choose(key) }, sample, el("span", { textContent: t(look.name) }));
   b.dataset.look = key;
-  b.onclick = () => {
-    lookBefore ??= structuredClone(config.style);
-    config.style.look = key;
-    for (const k in COLOURS_OF) config.style[k] = look[COLOURS_OF[k]];
-    for (const o of Object.values(config.style.overlays)) o.own_colors = false;
-    paint();
-    attempt(save);
-  };
   return b;
-}));
+});
+function wear(key) {
+  lookBefore ??= structuredClone(config.style);
+  config.style.look = key;
+  for (const k in COLOURS_OF) config.style[k] = LOOKS[key][COLOURS_OF[k]];
+  for (const o of Object.values(config.style.overlays)) o.own_colors = false;
+}
+$("#looks").append(...lookButtons(key => { wear(key); paint(); attempt(save); }));
+$("#guide-looks").append(...lookButtons(chooseLook));
 function showLooks() {
   for (const b of $("#looks").children) b.setAttribute("aria-pressed", b.dataset.look === (config.style.look ?? ""));
   $("#look-undo").hidden = !lookBefore;
@@ -2217,7 +2392,7 @@ $("#look-undo").onclick = () => {
   $("#looks [aria-pressed=true]").focus();
 };
 /** The same as in config.rs. */
-const CENTRED = ["wheel", "duel", "auction", "quiz", "throne", "race", "fireworks", "alerts", "raffle", "timer", "viewers", "subtitles"];
+const CENTRED = ["wheel", "duel", "auction", "quiz", "throne", "race", "fireworks", "alerts", "raffle", "timer", "viewers", "subtitles", "credits"];
 const AS_IT_COMES = { size: 100, own_colors: false, seconds: 0, newest_first: false, hide: [], title: true, rows: 5 };
 const KINDS = {
   feed: { chat: "Chat", gift: "Gifts", follow: "New followers", subscription: "Subscriptions", share: "Shares", likes: "Likes", join: "Joins", notice: "Goals, songs and reminders" },
@@ -2404,7 +2579,7 @@ const OVERLAYS = {
   feed: "Chat and events", alerts: "Alerts", audio: "Audio", subtitles: "Captions", avatar: "Avatar", gifters: "Top gifters", likes: "Top likers",
   last: "Latest and biggest gift", goals: "Goals", viewers: "Viewers", timer: "Timer", raffle: "Giveaway", poll: "Poll", song: "Song",
   wheel: "Wheel", duel: "Duel", auction: "Auction", points: "Most points",
-  quiz: "Chat games", throne: "Throne of the biggest gift", counters: "Counters", gifts: "What each gift does", race: "Marble race",
+  quiz: "Chat games", throne: "Throne of the biggest gift", counters: "Counters", gifts: "What each gift does", race: "Marble race", credits: "Credits",
   jar: "Gift jar", fireworks: "Fireworks", hearts: "Hearts",
 };
 /** Those that move just for show, and the memory that was measured in each one: see docs/ARCHITECTURE.md. */

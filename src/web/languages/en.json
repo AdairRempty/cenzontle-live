@@ -74,7 +74,13 @@
     "quiz_sum": "How much is it?",
     "quiz_questions": "Question",
     "quiz_between": "Between {a} and {b}",
-    "race": "Marble race: type"
+    "race": "Marble race: type",
+    "credits_gifts": "Thank you for the gifts",
+    "credits_subscriptions": "Subscribers",
+    "credits_follows": "New followers",
+    "credits_shares": "Shared the live",
+    "credits_moderators": "Moderators",
+    "credits_thanks": "Thanks for watching!"
   },
   "songs": {
     "empty": "type {} and the song's name",
