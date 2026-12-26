@@ -1,12 +1,13 @@
 //! How a gift is said depending on how many there are: "una Rosa", "3 Rosas", "veintiuna Rosas", "2 veces un Te
 //! Quiero".
 //!
-//! The table is text inside the executable and is walked when a gift arrives: nothing is loaded into RAM. For
-//! another language, just add its table in `table`. What the user writes goes before the table and works in any
-//! language.
+//! The table is text inside the executable and is walked when a gift arrives: nothing is loaded into RAM, except 4 KB
+//! once a name arrives that is not in its first column. For another language, just add its table in `table` and in
+//! `by_name`. What the user writes goes before the table and works in any language.
 
 use crate::config::GiftName;
 use std::cmp::Ordering;
+use std::sync::LazyLock;
 
 /// "original name (tab) one, with article (tab) many". Without a natural plural (phrases and proper names), the
 /// third column is empty. What takes no article is written "el regalo ¡Vamos!".
@@ -19,13 +20,42 @@ pub fn table(language: &str) -> &'static str {
     if language == "es" { ES } else { "" }
 }
 
+/// Where each row of the table begins, in the order of its translated name. Walking the whole table for each name it
+/// does not have, several times per gift, was a fifth of all the CPU in a huge live.
+fn by_name(language: &str) -> &'static [u32] {
+    static OF_ES: LazyLock<Box<[u32]>> = LazyLock::new(|| {
+        let ends = ES.match_indices('\n').map(|(i, _)| i as u32 + 1);
+        let mut rows: Vec<_> = std::iter::once(0).chain(ends).filter(|r| name_in(ES, *r).is_some()).collect();
+        // Of two with the same name, the first one of the table stays first.
+        rows.sort_by(|a, b| lowercase(name_in(ES, *a).unwrap_or_default()).cmp(lowercase(name_in(ES, *b).unwrap_or_default())));
+        rows.into()
+    });
+    if language == "es" { &OF_ES } else { &[] }
+}
+
+/// (one, many) of a row.
+fn names(row: &str) -> Option<(&str, &str)> {
+    row.split_once('\t')?.1.split_once('\t')
+}
+
+/// The same, of the row that begins there.
+fn names_in(table: &'static str, start: u32) -> Option<(&'static str, &'static str)> {
+    table[start as usize..].lines().next().and_then(names)
+}
+
+/// The translated name alone, without its article: "Rosa".
+fn name_in(table: &'static str, start: u32) -> Option<&'static str> {
+    let (_, name) = names_in(table, start)?.0.split_once(' ')?;
+    Some(name.strip_prefix("regalo ").unwrap_or(name))
+}
+
+fn lowercase(name: &str) -> impl Iterator<Item = char> {
+    name.chars().flat_map(char::to_lowercase)
+}
+
 /// TikTok puts curly apostrophes, hard spaces and extra spaces in some names.
 fn normalize(name: &str) -> String {
     name.replace('’', "'").split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase()
-}
-
-fn same(name: &str, normalized: &str) -> bool {
-    name.chars().flat_map(char::to_lowercase).eq(normalized.chars())
 }
 
 /// (one, many) from what the user wrote or the table.
@@ -34,10 +64,15 @@ fn search<'a>(name: &str, language: &str, own: &'a [GiftName]) -> Option<(&'a st
     if let Some(p) = own.iter().find(|p| !p.one.is_empty() && normalize(&p.original) == wanted) {
         return Some((&p.one, &p.many));
     }
-    let split_text = |row: &'static str| row.split_once('\t')?.1.split_once('\t');
+    let table = table(language);
     // TikTok sends some names already translated: "Rosa" instead of "Rose", "¡Vamos!" instead of "Come On!".
-    let translated = |one: &str| one.split_once(' ').is_some_and(|(_, n)| same(n.strip_prefix("regalo ").unwrap_or(n), &wanted));
-    row(table(language), &wanted).and_then(split_text).or_else(|| table(language).lines().filter_map(split_text).find(|f| translated(f.0)))
+    let compare = |start: u32| lowercase(name_in(table, start).unwrap_or_default()).cmp(wanted.chars());
+    let translated = || {
+        let rows = by_name(language);
+        let start = *rows.get(rows.partition_point(|r| compare(*r).is_lt()))?;
+        names_in(table, start).filter(|_| compare(start).is_eq())
+    };
+    row(table, &wanted).and_then(names).or_else(translated)
 }
 
 /// A gift's row by its original name. The table is in alphabetical order: it is searched by bisection in the
@@ -47,7 +82,7 @@ fn row<'a>(mut table: &'a str, normalized: &str) -> Option<&'a str> {
         let half = table.as_bytes()[..table.len() / 2].iter().rposition(|b| *b == b'\n').map_or(0, |i| i + 1);
         let row = table[half..].lines().next()?;
         let name = row.split('\t').next()?;
-        match name.chars().flat_map(char::to_lowercase).cmp(normalized.chars()) {
+        match lowercase(name).cmp(normalized.chars()) {
             Ordering::Equal => return Some(row),
             Ordering::Less => table = table.get(half + row.len() + 1..).unwrap_or_default(),
             Ordering::Greater => table = &table[..half],
@@ -71,6 +106,11 @@ pub fn matches(name: &str, filter: &str, language: &str, own: &[GiftName]) -> bo
         Some(f) => translated == Some(f),
         None => current.contains(&filter) || translated.is_some_and(|(one, _)| one.to_lowercase().contains(&filter)),
     }
+}
+
+/// `filter` is the whole name of the gift, as TikTok sends it.
+pub fn is_whole_name(name: &str, filter: &str) -> bool {
+    normalize(name) == normalize(filter)
 }
 
 /// The name alone, to show it: "Rose" -> "Rosa". `matches` still understands it.
@@ -362,13 +402,29 @@ mod tests {
         }
     }
 
+    /// The order by translated name is only to go faster: the result has to be that of walking the whole table.
+    #[test]
+    fn translated_names_are_found_as_if_walking_the_table() {
+        let alone = |one: &'static str| one.split_once(' ').map(|(_, n)| n.strip_prefix("regalo ").unwrap_or(n)).unwrap();
+        let walking = |name: &str| rows().find(|[_, one, _]| normalize(alone(one)) == normalize(name)).map(|[_, one, many]| (one, many));
+        for [_, one, _] in rows() {
+            let name = alone(one).to_uppercase();
+            let expected = row(ES, &normalize(&name)).and_then(names).or_else(|| walking(&name));
+            assert!(expected.is_some() && search(&name, "es", &[]) == expected, "{one}");
+        }
+        for absent in ["", "Regalo Raro", "una Rosa", "rosaa", "0", "zzz", "ñ"] {
+            assert_eq!((walking(absent), search(absent, "es", &[])), (None, None), "{absent}");
+        }
+        assert_eq!(search("Rosa", "en", &[]), None);
+    }
+
     /// Rules every row must meet, so nobody breaks the table when extending it.
     #[test]
     fn the_table_is_well_formed() {
         let mut previous = String::new();
         for [original, one, many] in rows() {
             let key = normalize(original);
-            assert!(same(original, &key), "{original}");
+            assert!(lowercase(original).eq(key.chars()), "{original}");
             assert!(previous < key, "repetido o sin ordenar: {original}");
             previous = key;
             for c in [one, many] {

@@ -47,6 +47,7 @@
     <dt>Downloaded</dt><dd>The most natural. Offline; they use memory only while speaking.</dd>
     <dt>The listening phone or browser's voice</dt><dd>The other device speaks. No memory used here.</dd></dl>
     <p>If a voice asks for credit, put it in your profile or stream description.</p>
+    <p>⚠ TikTok Shop does not allow artificial voices in LIVEs that sell its products. If you sell there, check its rules first or turn reading off.</p>
     <p>“Personal voices” gives another voice to whoever you choose, or to gifts above a certain value; the person's voice comes first. Downloaded voices don't change pitch. Two downloaded voices at once use the memory of both.</p></details>
   <details data-theme="phone"><summary>Using it from a phone</summary><ul>
     <li>Open the panel's address in the phone's browser and tap “Play the voice here”. Turn it off in the Voice section.</li>
@@ -68,10 +69,14 @@
     <li>The number next to “Gifts” counts the ones that arrived and have no name in your language yet.</li>
   </ul></details>
   <details data-theme="alerts"><summary>Rules and alerts</summary><ul>
-    <li>A rule links something that happens to what you choose in “Add action”: a sound, an image, a phrase, the wheel, OBS, VTube Studio, keys, Minecraft or another program.</li>
+    <li>A rule links something that happens to what you choose in “Add action”: a sound, an image, a phrase, the wheel, OBS, VTube Studio, keys, Minecraft, Streamer.bot or another program.</li>
     <li>If several match, the most specific one wins.</li>
     <li>Press keys (Windows): goes to the window in front. “Held for” keeps them down, for example 2000 to walk for two seconds. Some online games forbid it and can ban you: check their rules.</li>
+    <li>Streamer.bot: in its window, open Servers/Clients › WebSocket Server and press “Start Server”. Then connect here and choose one of its actions in the rule. The action gets who and what as arguments: <code>%nick%</code>, <code>%message%</code>, <code>%gift%</code>, <code>%count%</code>, <code>%diamonds%</code>.</li>
     <li>Price in points: only for commands, and only if points are on. Tests are free.</li>
+    <li>Sound of each moment: with several, they take turns, and the tone can vary so that it doesn't get tiring. “Without the voice” leaves only the sound.</li>
+    <li>The sounds “From the app” were made for it: you can use them in your live without crediting anyone.</li>
+    <li>An alert can show a video (MP4 or WebM, up to 20 MB). Short and small ones cost less memory.</li>
     <li>Use only music and sounds you have permission for: TikTok can mute or cut your stream.</li>
   </ul></details>
   <details data-theme="activities"><summary>Games, points and timer</summary><ul>
@@ -79,8 +84,13 @@
     <li>Poll: chat votes with the number. Voting again changes the vote.</li>
     <li>Timer: every gift, like or follower adds the time you set. You can also change it by hand.</li>
     <li>Wheel: write what it can land on and spin it here, or from a rule with “Spin the wheel”.</li>
+    <li>⚠ If you sell with TikTok Shop, check its rules before using the wheel or a giveaway: it does not allow games of chance to sell.</li>
     <li>Duel: chat types the name of a team to join, and from then on their gifts count for it. If a team has its own gift, that one always counts for it.</li>
     <li>Auction: whoever sends the most diamonds before the end wins. A gift in the last 10 seconds extends it.</li>
+    <li>Chat games: guess the hidden word, put letters in order, guess the number, a quick sum or your own questions. The first to type the answer wins the points you choose.</li>
+    <li>Prediction: make a poll, close it and say which option was right. Whoever chose it earns points. Taking part is free.</li>
+    <li>Marble race: whoever types the word gets a marble, up to 30 people. It starts when you press “Start the race”.</li>
+    <li>Counters: for deaths, wins or anything else. Change them here, from the chat or with a rule.</li>
     <li>Points: viewers earn them by taking part and see them with <code>!points</code>. They have no money value.</li>
     <li>Minecraft (Java server): put <code>enable-rcon=true</code> and a <code>rcon.password</code> in <code>server.properties</code>, restart it and connect here. In commands you can use <code>{nick}</code>, <code>{gift}</code> and <code>{count}</code>.</li>
     <li>⚠ Giving prizes by chance in exchange for gifts can count as gambling in many countries and break TikTok's rules. Make taking part free.</li>
@@ -105,10 +115,12 @@
     <li>TikTok LIVE Studio: add a “Link” source and paste the link. It does not accept links with an IP: copy them with “The links are for: TikTok LIVE Studio”. They go through nip.io, a public name that leads back to your own computer; what you stream does not pass through it.</li>
     <li>The sliders next to each overlay open its settings: size, place, colors and, in the chat, what shows and whether messages stay or disappear. It changes at once: there is no need to paste the link again.</li>
     <li>OBS: add a “Browser” source.</li>
+    <li>“Several in one link” is a single page for all the overlays you tick in its settings: it takes less memory than one link for each. Drag them into place, or use their sliders. In OBS, give the source the width and height chosen there.</li>
     <li>Frozen? Copy the link again and replace the old one. Every copy is different, which forces a reload.</li>
     <li>Streaming from another computer? Open the app with <code>--lan</code> and replace <code>127.0.0.1</code> with this computer's IP.</li>
-    <li>Each overlay loads profile and gift pictures straight from TikTok; the app does not store them. If a picture doesn't load, only the name is shown. Turn them off in Overlays.</li>
+    <li>Each overlay loads profile and gift pictures straight from TikTok; the app does not store them. If a picture doesn't load, only the name is shown. Turn them off in Overlays: each overlay with pictures takes about 30 MB more after a while.</li>
     <li>“Latest and biggest gift” can show just one: add <code>&amp;only=follow</code>, <code>&amp;only=gift</code> or <code>&amp;only=biggest</code> to the link.</li>
+    <li>Gift jar, fireworks and hearts are off until you turn them on in Overlays, because they need more memory in your streaming program. The figure is the most that was measured. They stop as soon as nothing moves.</li>
     <li>“Audio” is sound only: it sends the voice straight into your streaming program.</li>
     <li>Did a link show up on your stream? “Change links” makes the old one stop working. It only appears if the app has a password.</li>
   </ul></details>
@@ -127,10 +139,16 @@
     <li>VTube Studio: turn on Settings › Start API and press “Connect”. The first time it asks for permission in its window.</li>
     <li>After that, each rule can trigger one of your model's hotkeys.</li>
   </ul></details>
+  <details data-theme="settings"><summary>Settings: languages, window and backup</summary><ul>
+    <li>The stream language decides the voices, the phrases and the commands. The menu language, only what you read in this app.</li>
+    <li>On Windows, when you close the window the app asks whether to keep reading in the background or quit. In “When I close the window” you pick one of them for good, or to be asked again.</li>
+    <li>On Android it is the same when you leave with “Back” during a live. The home button and turning the screen off never close it. If you swipe it away from the recent apps, it only closes if you picked “Quit the app”.</li>
+    <li>The backup takes your settings and the points, for another computer or just in case.</li>
+  </ul></details>
   <details data-theme="programs"><summary>Stream Deck, shortcuts and other programs</summary><ul>
     <li><code>cenzontle-live --command skip</code> sends a command to the open app. Also: <code>pause</code>, <code>mute</code>, <code>clear</code>, <code>winner</code>.</li>
     <li>With OBS: <code>--command "obs-scene Game"</code> switches scenes. Also: <code>obs-show</code>, <code>obs-hide</code> and <code>obs-mute</code> with a name; <code>obs-clip</code>, <code>obs-stream</code>, <code>obs-stream-stop</code>, <code>obs-record</code> and <code>obs-record-stop</code>.</li>
-    <li>On Windows, “Keyboard shortcuts” in VTuber lets you pause, skip, clear and mute from any window: Ctrl+Alt+P, S, C and M. They start working when you reopen the app.</li>
+    <li>On Windows, “Keyboard shortcuts” in Settings lets you pause, skip, clear and mute from any window: Ctrl+Alt+P, S, C and M. They start working when you reopen the app.</li>
     <li>Your own program can receive the events at <code>/events</code>. See <code>API.md</code>.</li>
   </ul></details>
   <details data-theme="problems"><summary>Something does not work</summary><dl>
@@ -174,6 +192,7 @@
     <dt>Descargadas</dt><dd>Las más naturales. Sin internet; ocupan memoria solo mientras hablan.</dd>
     <dt>La del celular o navegador que escucha</dt><dd>Habla el otro dispositivo. Aquí no gasta memoria.</dd></dl>
     <p>Si la voz pide crédito, ponlo en tu perfil o en la descripción del directo.</p>
+    <p>⚠ TikTok Shop no permite voces artificiales en los directos que venden sus productos. Si vendes ahí, revisa antes sus reglas o apaga la lectura.</p>
     <p>«Voces propias» da otra voz a quien elijas o a los regalos desde cierto valor; la de la persona va primero. Las descargadas no cambian de tono. Con dos descargadas a la vez se ocupa la memoria de ambas.</p></details>
   <details data-theme="phone"><summary>Usarla desde el celular</summary><ul>
     <li>Abre la dirección del panel en el navegador del teléfono y toca «Poner la voz aquí». Se apaga en la sección Voz.</li>
@@ -195,10 +214,12 @@
     <li>El número junto a «Regalos» son los que llegaron y aún no tienen nombre en tu idioma.</li>
   </ul></details>
   <details data-theme="alerts"><summary>Reglas y alertas</summary><ul>
-    <li>Una regla une algo que pasa con lo que elijas en «Agregar acción»: un sonido, una imagen, una frase, la ruleta, OBS, VTube Studio, teclas, Minecraft u otro programa.</li>
+    <li>Una regla une algo que pasa con lo que elijas en «Agregar acción»: un sonido, una imagen, una frase, la ruleta, OBS, VTube Studio, teclas, Minecraft, Streamer.bot u otro programa.</li>
     <li>Si se cumplen varias, gana la más específica.</li>
     <li>Pulsar teclas (Windows): llegan a la ventana que esté delante. «Pulsadas» las mantiene, por ejemplo 2000 para caminar dos segundos. Algunos juegos en línea lo prohíben y pueden expulsarte: mira sus reglas.</li>
+    <li>Streamer.bot: en su ventana, abre Servers/Clients › WebSocket Server y pulsa «Start Server». Después conéctalo aquí y elige una de sus acciones en la regla. La acción recibe quién y qué como argumentos: <code>%nick%</code>, <code>%message%</code>, <code>%gift%</code>, <code>%count%</code>, <code>%diamonds%</code>.</li>
     <li>Precio en puntos: solo para comandos y con los puntos activados. Las pruebas son gratis.</li>
+    <li>Una alerta puede mostrar un video (MP4 o WebM, de hasta 20 MB). Los cortos y pequeños gastan menos memoria.</li>
     <li>Usa solo música y sonidos con permiso: TikTok puede silenciar o cortar el directo.</li>
   </ul></details>
   <details data-theme="activities"><summary>Juegos, puntos y temporizador</summary><ul>
@@ -206,8 +227,13 @@
     <li>Encuesta: el chat vota con el número. Votar otra vez cambia el voto.</li>
     <li>Temporizador: cada regalo, like o seguidor suma el tiempo que indiques. También puedes cambiarlo a mano.</li>
     <li>Ruleta: escribe en qué puede caer y gírala aquí, o desde una regla con «Girar la ruleta».</li>
+    <li>⚠ Si vendes con TikTok Shop, revisa sus reglas antes de usar la ruleta o un sorteo: no permite juegos de azar para vender.</li>
     <li>Duelo: el chat escribe el nombre de un equipo para unirse, y desde ahí sus regalos cuentan para él. Si un equipo tiene su propio regalo, ese siempre cuenta para él.</li>
     <li>Subasta: gana quien envíe más diamantes antes del final. Un regalo en los últimos 10 segundos la alarga.</li>
+    <li>Juegos de chat: adivinar la palabra oculta, ordenar letras, adivinar el número, una suma rápida o tus propias preguntas. Gana los puntos que elijas quien escriba primero la respuesta.</li>
+    <li>Predicción: haz una encuesta, ciérrala y di qué opción fue la correcta. Quien la eligió gana puntos. Participar es gratis.</li>
+    <li>Carrera de canicas: quien escribe la palabra tiene una canica, hasta 30 personas. Empieza cuando pulsas «Empezar la carrera».</li>
+    <li>Contadores: de muertes, victorias o lo que quieras. Cámbialos aquí, desde el chat o con una regla.</li>
     <li>Puntos: el público los gana participando y los ve con <code>!puntos</code>. No valen dinero.</li>
     <li>Minecraft (servidor Java): pon <code>enable-rcon=true</code> y un <code>rcon.password</code> en <code>server.properties</code>, reinícialo y conéctalo aquí. En los comandos puedes usar <code>{nick}</code>, <code>{regalo}</code> y <code>{cantidad}</code>.</li>
     <li>⚠ Dar premios al azar a cambio de regalos puede contar como juego de apuestas en muchos países y romper las reglas de TikTok. Haz que participar sea gratis.</li>
@@ -215,7 +241,7 @@
   <details data-theme="songs"><summary>Canciones que pide el público</summary><ul>
     <li>El chat pide con <code>!cancion Hey Jude</code> (el comando se puede cambiar), y cada quien quita la última que pidió con <code>!quitar</code>, nunca la de otra persona. Tras quitarla hay que esperar 10 segundos.</li>
     <li>«Quién puede pedir»: basta cumplir una de las casillas. Si además pones un regalo, hacen falta las dos cosas.</li>
-    <li>Sin Spotify es una lista: marca ✓ cuando termines cada una. Sirve para tocar en vivo o pinchar.</li>
+    <li>Sin Spotify es una lista: marca ✓ cuando termines cada una. Sirve para tocar en vivo o poner música.</li>
     <li>Con «Regalo que hace falta», cada regalo de esos da derecho a una canción, sin esperar turno.</li>
     <li>Tu propia app de Spotify, una sola vez y con cuenta Premium:<ol>
       <li>Entra en <a href="https://developer.spotify.com/dashboard" rel="noreferrer">developer.spotify.com/dashboard</a> y pulsa «Create app».</li>
@@ -232,10 +258,12 @@
     <li>TikTok LIVE Studio: agrega una fuente «Link» y pega el enlace. No acepta enlaces con una IP: cópialos con «Los enlaces son para: TikTok LIVE Studio». Usan nip.io, un nombre público que lleva de vuelta a tu propia computadora; lo que transmites no pasa por ahí.</li>
     <li>Los controles junto a cada overlay abren sus ajustes: tamaño, lugar, colores y, en el chat, qué se muestra y si los mensajes se quedan o desaparecen. Cambia al momento: no hace falta pegar el enlace otra vez.</li>
     <li>OBS: agrega una fuente «Navegador».</li>
+    <li>«Varios en un solo enlace» es una sola página para todos los overlays que marques en sus ajustes: gasta menos memoria que un enlace para cada uno. Arrástralos a su lugar o usa sus controles. En OBS, dale a la fuente el ancho y alto elegido ahí.</li>
     <li>¿Se congeló? Copia el enlace otra vez y reemplaza el anterior. Cada copia es distinta y obliga a recargar.</li>
     <li>¿Transmites desde otra computadora? Abre la app con <code>--lan</code> y cambia <code>127.0.0.1</code> por la IP de esta.</li>
-    <li>Las fotos y los dibujos de los regalos los pide cada overlay a TikTok; la app no los guarda. Si una foto no carga, se muestra solo el nombre. Se apagan en Overlays.</li>
-    <li>«Últimos y mayor regalo» puede mostrar uno solo: agrega <code>&amp;only=follow</code>, <code>&amp;only=gift</code> o <code>&amp;only=biggest</code> al enlace.</li>
+    <li>Las fotos y los dibujos de los regalos los pide cada overlay a TikTok; la app no los guarda. Si una foto no carga, se muestra solo el nombre. Se apagan en Overlays: cada overlay con fotos ocupa unos 30 MB más al cabo de un rato.</li>
+    <li>«Último y mayor regalo» puede mostrar uno solo: agrega <code>&amp;only=follow</code>, <code>&amp;only=gift</code> o <code>&amp;only=biggest</code> al enlace.</li>
+    <li>El frasco de regalos, los fuegos artificiales y los corazones están apagados hasta que los enciendes en Overlays, porque piden más memoria en tu programa de transmisión. La cifra es lo máximo que se midió. En cuanto nada se mueve, se detienen.</li>
     <li>«Audio» solo suena: sirve para que la voz entre directo a tu programa.</li>
     <li>¿Se vio un enlace en tu directo? «Cambiar enlaces» hace que el anterior deje de funcionar. Solo aparece si la app tiene contraseña.</li>
   </ul></details>
@@ -254,10 +282,16 @@
     <li>VTube Studio: activa Ajustes › Start API y pulsa «Conectar». La primera vez pide permiso en su ventana.</li>
     <li>Después, cada regla puede activar un atajo de tu modelo.</li>
   </ul></details>
+  <details data-theme="settings"><summary>Ajustes: idiomas, ventana y copia</summary><ul>
+    <li>El idioma del directo decide las voces, las frases y los comandos. El de los menús, solo lo que se lee en esta app.</li>
+    <li>En Windows, al cerrar la ventana la app pregunta si sigue leyendo en segundo plano o se cierra. En «Al cerrar la ventana» eliges una de las dos para siempre, o que vuelva a preguntar.</li>
+    <li>En Android pasa lo mismo al salir con «Atrás» durante un directo. El botón de inicio y apagar la pantalla nunca la cierran. Si la quitas de las apps recientes, solo se cierra si elegiste «Cerrar la app».</li>
+    <li>La copia lleva tus ajustes y los puntos, para otra computadora o por si acaso.</li>
+  </ul></details>
   <details data-theme="programs"><summary>Stream Deck, atajos y otros programas</summary><ul>
     <li><code>cenzontle-live --command skip</code> manda una orden a la app abierta. También: <code>pause</code> (pausar), <code>mute</code> (silenciar), <code>clear</code> (vaciar), <code>winner</code> (ganador).</li>
     <li>Con OBS: <code>--command "obs-scene Juego"</code> cambia de escena. También: <code>obs-show</code> (mostrar), <code>obs-hide</code> (ocultar) y <code>obs-mute</code> (silenciar) con un nombre; <code>obs-clip</code>, <code>obs-stream</code> (transmitir), <code>obs-stream-stop</code>, <code>obs-record</code> (grabar) y <code>obs-record-stop</code>.</li>
-    <li>En Windows, «Atajos de teclado», en VTuber, deja pausar, saltar, vaciar y silenciar desde cualquier ventana: Ctrl+Alt+P, S, C y M. Funcionan al volver a abrir la app.</li>
+    <li>En Windows, «Atajos de teclado», en Ajustes, deja pausar, saltar, vaciar y silenciar desde cualquier ventana: Ctrl+Alt+P, S, C y M. Funcionan al volver a abrir la app.</li>
     <li>Tu propio programa puede recibir los eventos en <code>/events</code>. Está en <code>API.md</code>.</li>
   </ul></details>
   <details data-theme="problems"><summary>Algo no funciona</summary><dl>

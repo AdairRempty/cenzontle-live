@@ -95,6 +95,9 @@ assert "@test" in line or "Waiting" in line, line
 print("ok: the Python example receives events", flush=True)
 wait("the voice speaks", lambda p: p["voice_ram"], 30)
 wait("reconnects after an outage", lambda p: p["connected"] and any("Trying again" in l["text"] for l in p["feed"]), 20)
+last = [(l["kind"], l["text"]) for l in request("/panel")["feed"] if l["nick"] == "Fer"]
+assert [k for k, _ in last] == ["chat", "subscription", "gift"] and "6" in last[2][1], f"before the outage: {last}"
+print("ok: the question, the super fan and the streak cut by the outage are not lost", flush=True)
 p = request("/panel")
 print(f"RAM: app {p['ram']} MB, voice {p['voice_ram']} MB", flush=True)
 assert p["ram"] <= MAX_RAM, "the app uses too much RAM"
@@ -112,6 +115,50 @@ def window_processes():
     return [int(n) for n in r.stdout.split()]
 
 
+WM_CLOSE, CLICK_BUTTON, TICK = 0x10, 0x400 + 102, 0x400 + 113
+KEEP, LEAVE = 100, 101
+
+
+def find_windows(kind):
+    """The visible ones called “Cenzontle Live” of that class."""
+    import ctypes
+
+    user, found, last = ctypes.WinDLL("user32"), [], None
+    user.FindWindowExW.restype = ctypes.c_void_p
+    user.FindWindowExW.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_wchar_p]
+    while last := user.FindWindowExW(None, last, kind, None):
+        title = ctypes.create_unicode_buffer(99)
+        user.GetWindowTextW(ctypes.c_void_p(last), title, 99)
+        if title.value.startswith("Cenzontle Live") and user.IsWindowVisible(ctypes.c_void_p(last)):
+            found.append(last)
+    return found
+
+
+def tell(window, what, w=0, l=0):
+    import ctypes
+
+    ctypes.WinDLL("user32").PostMessageW(ctypes.c_void_p(window), what, ctypes.c_void_p(w), ctypes.c_void_p(l))
+
+
+def until(what, condition, seconds=40):
+    limit = time.time() + seconds
+    while time.time() < limit:
+        if r := condition():
+            print("ok:", what, flush=True)
+            return r
+        time.sleep(0.5)
+    raise SystemExit(f"FAILED: {what}")
+
+
+def open_and_close(*args):
+    """As a person: opens the app, waits for its window and closes it."""
+    launch(exe, *args, "--port", PORT, env=environment)
+    window = until("the panel opens", lambda: find_windows("Chrome_WidgetWin_1"))[0]
+    time.sleep(3)
+    tell(window, WM_CLOSE)
+    until("its window goes away", lambda: not window_processes())
+
+
 if os.name == "nt":
     query = f"$v = (Get-Item '{exe}').VersionInfo; \"$($v.FileDescription)|$($v.CompanyName)|$($v.ProductVersion)\""
     version = next(l for l in (here.parent / "Cargo.toml").read_text().splitlines() if l.startswith("version")).split('"')[1]
@@ -127,15 +174,38 @@ if os.name == "nt":
     mb = window_processes()
     print(f"RAM: the panel's window, {sum(mb)} MB in {len(mb)} processes", flush=True)
     assert mb, f"the panel did not open in its own window: {said}"
-    told = request("/panel")["window_ram"]
-    print(f"RAM: the app says that window takes {told} MB", flush=True)
-    assert told and abs(told - sum(mb)) <= max(25, sum(mb) // 4), "the app does not tell what its window takes"
+
+    def agree():
+        # Edge opens helpers that last seconds, and the app does not measure at the same moment as this test.
+        mb, told = sum(window_processes()), request("/panel")["window_ram"]
+        print(f"RAM: the window takes {mb} MB and the app says {told}", flush=True)
+        return told and abs(told - mb) <= max(25, mb // 4)
+
+    until("the app tells what its window takes", agree)
     request("/config", json.dumps({"panel_in_browser": True}).encode())
     limit = time.time() + 30
     while window_processes() and time.time() < limit:
         time.sleep(1)
     assert not window_processes(), "in browser mode its own window is still open"
     print(f"RAM: in browser mode, only the app: {request('/panel')['ram']} MB", flush=True)
+
+    # Closing the window: the app asks, does it, and remembers it if told to.
+    request("/config", json.dumps({"panel_in_browser": False}).encode())
+    assert not find_windows("#32770"), "it asked although the app itself closed the window"
+    open_and_close()
+    question = until("closing the window asks what to do", lambda: find_windows("#32770"))[0]
+    tell(question, CLICK_BUTTON, KEEP)
+    until("and it is answered", lambda: not find_windows("#32770"))
+    assert request("/config")["config"]["on_close"] == "ask", "it remembered an answer without being told to"
+    open_and_close()
+    question = until("the next time it asks again", lambda: find_windows("#32770"))[0]
+    tell(question, TICK, 1)
+    tell(question, CLICK_BUTTON, KEEP)
+    until("“Always do this” is remembered", lambda: request("/config")["config"]["on_close"] == "background")
+    open_and_close()
+    time.sleep(3)
+    assert not find_windows("#32770") and request("/panel"), "it asked again, or it closed"
+    print("ok: and it goes on in the background without asking", flush=True)
 for command in ["disconnect", "clear", "skip"]:
     run_loop("--command", command, "--port", PORT)
 # The 45 s the voice takes to close leave time to check the web service.
@@ -178,4 +248,15 @@ else:
 if os.name == "nt":
     assert not window_processes(), "the panel's window was left open"
     print("ok: and its window gives back all its RAM")
+    settings = next(f for f in house.rglob("config.json") if "service" not in f.parts)
+    settings.write_text(json.dumps({**json.loads(settings.read_text("utf-8")), "on_close": "quit"}), "utf-8")
+    open_and_close()
+
+    def closed():
+        try:
+            return not request("/panel")
+        except OSError:
+            return True
+
+    until("with “Quit the app” chosen, closing the window quits", closed)
 print("All good.")

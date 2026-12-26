@@ -7,7 +7,9 @@ mod android;
 mod audio;
 mod config;
 mod connection;
+mod counters;
 mod downloads;
+mod effects;
 mod game;
 mod games;
 mod gifts;
@@ -23,13 +25,20 @@ mod obs;
 mod paths;
 mod people;
 mod points;
+mod profiles;
 mod protobuf;
 mod queue;
+mod quiz;
+mod race;
 mod ranking;
 mod server;
+#[cfg(target_os = "linux")]
+mod shutdown;
 mod songs;
+mod sounds;
 mod spotify;
 mod state;
+mod streamerbot;
 mod text;
 mod tiktok;
 #[cfg(not(target_os = "android"))]
@@ -248,7 +257,7 @@ fn run() -> Result<(), String> {
     if let Some(t) = o.test {
         let mut voice = Voice::new(&o.voice, &o.language)?;
         let wav = voice.synthesize(&text::pronounce(&text::clean(&t), &o.language, &[]), 1.0, 1.0)?;
-        let audio = Audio::new(wav, 100).ok_or("The voice returned audio that can't be read.")?;
+        let audio = Audio::new(wav, 100, 1.0).ok_or("The voice returned audio that can't be read.")?;
         println!("Audio: {:.1} s", audio.duration.as_secs_f64());
         println!("App RAM: {}", ram());
         if let Voice::VoiceChild(h) = &voice {
@@ -330,17 +339,23 @@ fn start(o: &Options, on_lan: bool) -> Result<(&'static State, u16), String> {
     })?;
     state::recover_session();
     let port = listener.local_addr().map_err(|e| e.to_string())?.port();
-    let config = Config::load();
+    let (config, lost) =
+        Config::load().map_err(|e| format!("Could not read the settings: {e}. Nothing was changed: close whatever is using them and open the app again."))?;
     let (actions, pending) = std::sync::mpsc::sync_channel(50);
     let mut state = State::new(config, actions);
     state.access = access;
     state.no_speakers = o.server;
     let state: &'static State = Box::leak(Box::new(state));
+    if let Some(lost) = lost {
+        state.failure(&lost);
+    }
 
     std::thread::spawn(move || server::serve(listener, state));
     std::thread::spawn(move || actions::run(pending, state));
     obs::adjust(state, false);
     std::thread::spawn(|| state.watch());
+    #[cfg(target_os = "linux")]
+    shutdown::save_on_signal(state);
     if o.no_voice {
         state.queue.toggle_mute();
     } else {
@@ -460,18 +475,19 @@ fn speak(state: &State) {
     loop {
         let message = state.queue.wait(wait);
         let c = state.config();
-        wait = voices.close(Instant::now(), |v| v == c.voice || c.person_voices.iter().chain(&c.gift_voices).any(|p| p.voice == v));
+        // The automatic one also speaks when the voice is that of a device and nobody is listening.
+        let automatic = |v: &str| v.is_empty() && c.voice == voice::DEVICE;
+        wait = voices.close(Instant::now(), |v| v == c.voice || automatic(v) || c.person_voices.iter().chain(&c.gift_voices).any(|p| p.voice == v));
         let Some((message, hurry)) = message else {
             state.voice_ram(voices.ram());
             continue;
         };
         let in_overlay = plays_in_overlay(state, &c);
-        if !message.sound.is_empty() {
-            // The name comes from the panel, which only offers uploaded files.
-            let file = std::path::Path::new(&message.sound).file_name().map(|n| paths::files().join(n));
-            match file.and_then(|a| std::fs::read(a).ok()).and_then(|w| Audio::new(w, c.volume)) {
+        if let Some(sound) = &message.sound {
+            let volume = u16::from(c.volume) * u16::from(sound.volume) / 100;
+            match sound.read().and_then(|w| Audio::new(w, volume as u8, sound.pitch)) {
                 Some(a) => play_out(state, "", a, in_overlay),
-                None => state.failure(&format!("Could not open the sound {}.", message.sound)),
+                None => state.failure(&format!("Could not open the sound {}.", sound.file)),
             }
         }
         if message.text.is_empty() {
@@ -497,7 +513,7 @@ fn speak(state: &State) {
                 break;
             }
             let audio = voices.synthesize(which, &c.language, &spoken, speed, pitch);
-            let audio = audio.and_then(|wav| Audio::new(wav, c.volume).ok_or("The voice returned audio that can't be read.".into()));
+            let audio = audio.and_then(|wav| Audio::new(wav, c.volume, 1.0).ok_or("The voice returned audio that can't be read.".into()));
             state.voice_ram(voices.ram());
             match audio {
                 Ok(a) => {

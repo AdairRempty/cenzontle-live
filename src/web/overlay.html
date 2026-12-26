@@ -13,6 +13,9 @@
   .green { background: #0f0; text-shadow: 1px 1px #000, -1px 1px #000, 1px -1px #000, -1px -1px #000; }
   .green * { animation: none !important; }
   body > div { flex: none; }
+  .inside { background: none; }
+  body > #scene { position: fixed; top: 0; left: 0; margin: 0; }
+  #scene iframe { position: absolute; border: 0; }
   .center { text-align: center; align-self: center; }
   .right { text-align: right; align-self: flex-end; }
   .top { margin-block: 0 auto; }
@@ -22,10 +25,11 @@
   #feed.center { align-items: center; }
   #feed.right { align-items: flex-end; }
   #feed.newest { flex-direction: column-reverse; }
-  .leaving { opacity: 0; transition: opacity .4s; }
   .line, .row, .box { background: rgb(0 0 0 / calc(var(--background) * 1%)); border-radius: 8px; padding: calc(var(--filler, 0) * 1px) calc(var(--filler, 0) * 2px); }
   .line { width: fit-content; margin-top: 6px; overflow-wrap: anywhere; animation: login .25s ease-out; }
-  .nick { color: var(--nick); }
+  /* Without `none`, the entry that ended long ago keeps the browser from fading it in the compositor. */
+  .line.leaving { opacity: 0; transition: opacity .4s; animation: none; }
+  .nick { color: var(--nick); unicode-bidi: isolate; }
   .gift, .goal { color: #cbb5ff; }
   .follow, .subscription { color: #ff9db8; }
   h2 { margin: 0 0 6px; font-size: .95em; }
@@ -35,9 +39,14 @@
   .row .photo { margin: 0; }
   .row .nick { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* As wide as their longest line: at the full width of the source, the number would be far from its name. */
-  #gifters, #likes, #points, #last { width: fit-content; max-width: 100%; }
+  #gifters, #likes, #points, #last, #counters, #gifts { width: fit-content; max-width: 100%; }
   #duel { width: min(100%, 22em); }
-  #goals, #poll, #auction, #alerts, #raffle, #timer, #viewers, #subtitles, #feed, #wheel { width: 100%; }
+  #quiz .big { overflow-wrap: anywhere; }
+  #quiz .asked { font-size: 1.4em; }
+  #throne .crown { font-size: 2em; line-height: 1; }
+  #throne .photo { width: 4em; height: 4em; margin: 0; }
+  #throne .big { overflow-wrap: anywhere; }
+  #goals, #poll, #auction, #quiz, #throne, #alerts, #raffle, #timer, #viewers, #subtitles, #feed, #wheel { width: 100%; }
   .bar { height: .8em; margin: 4px 0 12px; border: 2px solid var(--text); border-radius: 1em; overflow: hidden; background: #0008; }
   .bar div { height: 100%; background: var(--accent); transition: width .4s; }
   .big { font-size: 2.4em; line-height: 1.1; font-variant-numeric: tabular-nums; }
@@ -47,7 +56,7 @@
   #alerts .own { max-width: 100%; max-height: 60vh; }
   #alerts .drawing { width: auto; height: 5em; margin: 0; }
   #alerts .photo { width: 1.8em; height: 1.8em; }
-  #last { display: grid; gap: .6em; }
+  #last { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6em; }
   #last .row { margin: 0; }
   #last .photo, #last .drawing { width: 2.4em; height: 2.4em; }
   #last .row > div { min-width: 0; overflow-wrap: anywhere; }
@@ -91,13 +100,13 @@
 // ?m=<module>. The modules are the keys of `paint`, below. &k=<key>: the app asks for it if it has a password.
 // &only=follow|gift|biggest: in `last`, only that one. &listen: opened on purpose so that this device provides
 // the voice. &view: opened from the panel to see how it looks. &background=green: to capture the window and
-// remove the colour, if it can't be loaded by link.
+// remove the colour, if it can't be loaded by link. &inside: in a scene, whose page asks for all of them.
 const module = options.get("m") || "feed";
 if (options.get("background") === "green") document.body.classList.add("green");
 
 let language, texts = {}, style = { lines: 8 };
 const t = k => texts[k] ?? "";
-const number = n => n.toLocaleString(language);
+const number = n => n.toLocaleString(countryOf(language));
 
 // Everything goes in with textContent: anyone can write the nicks and messages.
 function el(className, text, ...children) {
@@ -131,6 +140,7 @@ function fromTikTok(className, address) {
 const box = el("", "");
 box.id = module;
 if (options.has("view")) document.body.classList.add("test-only");
+if (options.has("inside")) document.body.classList.add("inside");
 document.body.append(box);
 
 let last = null;
@@ -159,15 +169,20 @@ function bar(text, part) {
 const queue = [];
 let showing = null, change = 0;
 function nextAlert() {
-  const a = showing = queue.shift();
+  const a = showing = queue.shift(), film = box.querySelector("video");
+  if (film) film.removeAttribute("src"), film.load(); // a video holds its memory until told otherwise
   if (!a) return box.replaceChildren();
   const children = [];
   if (a.image) {
-    const img = document.createElement("img");
-    img.src = withKey("/files/" + a.image);
-    img.alt = "";
-    img.className = "own";
-    children.push(img);
+    const video = /\.(mp4|webm)$/.test(a.image), own = document.createElement(video ? "video" : "img");
+    own.className = "own";
+    own.src = withKey("/files/" + a.image);
+    if (video) {
+      // Outside a streaming program, a page may not sound until someone taps it.
+      own.playsInline = true;
+      own.play().catch(() => { own.muted = true; own.play().catch(() => {}); });
+    } else own.alt = "";
+    children.push(own);
   } else children.push(...fromTikTok("drawing", a.drawing));
   children.push(el("box", "", ...fromTikTok("photo", a.photo), ...withNick(a.nick, a.text)));
   box.replaceChildren(el("alert", "", ...children));
@@ -192,8 +207,11 @@ function avatar(d) {
     // Both stay loaded: changing src on every syllable flickers.
     bodies.splice(0, 2, ...empty.map((src, i) => Object.assign(document.createElement("img"), { src, alt: "", className: "body", hidden: i === 1 })));
     box.replaceChildren(...bodies);
+    box.classList.remove("speaking");
   }
   const mouth = open => {
+    // Writing the same again 20 times per second would also cost.
+    if (bodies[0].hidden === open) return;
     bodies[0].hidden = open;
     bodies[1].hidden = !open;
     box.classList.toggle("speaking", open);
@@ -267,15 +285,16 @@ function song(d) {
   box.replaceChildren(...parts, data);
 }
 
-/** Time left, kept by this page. */
-function countdown(d, className) {
+const two = n => String(n).padStart(2, "0");
+/** Time left, kept by this page: it wakes up once per second, just when the text changes. */
+function countdown(ms, className, write = s => `${Math.floor(s / 60)}:${two(s % 60)}`) {
   const e = el(className, ""), arrived = performance.now();
   const show = () => {
-    const s = Math.ceil(Math.max(0, d.t - (performance.now() - arrived)) / 1000), text = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-    if (e.textContent !== text) e.textContent = text;
+    const left = Math.max(0, ms - (performance.now() - arrived));
+    e.textContent = write(Math.ceil(left / 1000));
+    if (left) advancing = setTimeout(show, left % 1000 || 1000);
   };
   show();
-  advancing = setInterval(show, 250);
   return e;
 }
 
@@ -308,7 +327,92 @@ function wheel(d) {
   advancing = setTimeout(() => { result.style.visibility = ""; }, SPIN_MS - d.t);
 }
 
+// ---- Scene: several overlays in one link. Each in a frame of its own, so none has to know that it is not alone. ----
+/** What each one sees, and whom to tell. */
+let seen = {}, scenery;
+const tell = {};
+/** Each frame is one more page in memory. Those that have shown nothing for a while are removed, and here is the last thing they
+    saw: with it, on waking up they know what is new. */
+const asleep = {}, quiet = {}, SLEEP_MS = 60000;
+/** These only show what happens from now on. */
+const startsAsleep = m => {
+  const d = seen[m]?.data;
+  return !options.has("view") && (["alerts", "fireworks", "hearts"].includes(m) || !d || Array.isArray(d) && !d.length
+    || m === "raffle" && !d.open && !d.winner || m === "poll" && !d.options.length || m === "subtitles" && !d.speech?.text);
+};
+const without = d => JSON.stringify(d?.data, (k, v) => k === "t" ? undefined : v);
+const frameOf = m => [...box.children].find(f => f.name === m);
+function removeFrame(m) {
+  delete tell[m];
+  delete quiet[m];
+  frameOf(m)?.remove();
+}
+/** What nothing is seen of, for whoever asks from the scene. effects.js says when its own is finished. */
+function resting() {
+  return !box.firstElementChild || typeof finished === "function" && finished();
+}
+function rest() {
+  if (options.has("view")) return;
+  for (const m in tell) {
+    if (!frames[m]?.resting?.()) delete quiet[m];
+    else if (performance.now() - (quiet[m] ??= performance.now()) > SLEEP_MS) {
+      asleep[m] = seen[m];
+      removeFrame(m);
+    }
+  }
+}
+/** For the pages inside. */
+function join(module, receive) {
+  tell[module] = receive;
+  if (asleep[module]) receive(asleep[module]);
+  delete asleep[module];
+  if (seen[module]) receive(seen[module]);
+}
+/** The letters grow with the scene: those that fit an overlay on its own are too small at 1080 across. A `transform` would
+    grow their shadows too, which are half the work of drawing them. */
+function zoom() {
+  return options.has("inside") ? parent.zoom() : scenery ? Math.min(innerWidth / scenery[0], innerHeight / scenery[1]) : 1;
+}
+function fitScene() {
+  if (scenery) [box.style.width, box.style.height] = scenery.map(n => n * zoom() + "px");
+}
+const tellAll = () => {
+  for (const m in seen) {
+    if (tell[m]) tell[m](seen[m]);
+    else if (asleep[m] && !frameOf(m) && without(asleep[m]) !== without(seen[m])) loadFrame(m);
+  }
+};
+addEventListener("resize", () => { fitScene(); tellAll(); });
+let places = {};
+function loadFrame(m) {
+  const f = document.createElement("iframe");
+  f.name = f.title = m;
+  f.src = withKey(`/overlay?m=${m}&inside${["view", "background"].filter(o => options.has(o)).map(o => `&${o}=${options.get(o)}`).join("")}`);
+  // The app may be closed just then: the browser's error page would stay there.
+  f.onload = () => tell[m] || setTimeout(() => f.src = f.src, 2000);
+  box.append(f);
+  putFrame(f);
+}
+function putFrame(f) {
+  const p = places[f.name];
+  Object.assign(f.style, { left: p.x + "%", top: p.y + "%", width: p.wide + "%", height: p.tall + "%", zIndex: f.name === "alerts" ? 1 : 0 });
+}
+function scene(d) {
+  scenery = d.shape === "wide" ? [960, 540] : [540, 960];
+  fitScene();
+  places = d.places;
+  for (const m of new Set([...[...box.children].map(f => f.name), ...Object.keys(asleep)])) if (!(m in places)) { removeFrame(m); delete asleep[m]; }
+  for (const m in places) {
+    const f = frameOf(m);
+    if (f) putFrame(f);
+    else if (asleep[m]) continue;
+    else if (startsAsleep(m)) asleep[m] = seen[m];
+    else loadFrame(m);
+  }
+}
+
 const paint = {
+  scene,
   song,
   wheel,
   duel(d) {
@@ -317,13 +421,13 @@ const paint = {
     const [a, b] = d.teams, total = a.total + b.total, share = el("", "");
     share.style.width = (total ? 100 * a.total / total : 50) + "%";
     const team = e => el("team" + (!d.open && e.total > (e === a ? b : a).total ? " won" : ""), "", el("nick", e.name), el("big", number(e.total)), ...d.open && e.gift ? [el("what", e.gift)] : []);
-    box.replaceChildren(el("versus", "", team(a), d.open ? countdown(d, "box") : el("", t("versus")), team(b)), el("bar", "", share), ...d.open ? [el("what", t("type_team"))] : []);
+    box.replaceChildren(el("versus", "", team(a), d.open ? countdown(d.t, "box") : el("", t("versus")), team(b)), el("bar", "", share), ...d.open ? [el("what", t("type_team"))] : []);
   },
   auction(d) {
     clearInterval(advancing);
     if (!d) return box.replaceChildren();
     const top = d.top.slice(0, 3).map((p, i) => el("row", "", el("", i + 1 + "."), ...fromTikTok("photo", p.photo), el("nick", p.nick), el("", number(p.value))));
-    box.replaceChildren(el("big", d.item), d.open ? countdown(d, "box") : el("box", t("ends")), ...top.length ? top : [el("", t("nobody"))], ...d.open ? [el("what", t("bid"))] : []);
+    box.replaceChildren(el("big", d.item), d.open ? countdown(d.t, "box") : el("box", t("ends")), ...top.length ? top : [el("", t("nobody"))], ...d.open ? [el("what", t("bid"))] : []);
   },
   points: d => d ? top5(t("points"), d) : box.replaceChildren(),
   // What is blocked disappears, and if it is undone it returns to its place.
@@ -362,11 +466,22 @@ const paint = {
   },
   gifters: d => top5(t("gifters"), d),
   likes: d => top5(t("top_likes"), d),
-  goals: d => box.replaceChildren(...d.filter(m => m.goal > 0).flatMap(m => bar(`${t(m.what)}: ${number(m.current)} / ${number(m.goal)}`, m.current / m.goal))),
+  goals: d => box.replaceChildren(...d.filter(m => m.goal > 0).flatMap(m => bar(`${m.name ?? t(m.what)}: ${number(m.current)} / ${number(m.goal)}`, m.current / m.goal).concat(m.helped.length ? el("what", "🙌 " + m.helped.join(" · ")) : []))),
+  quiz(d) {
+    clearTimeout(advancing);
+    if (!d) return box.replaceChildren();
+    const asked = d.game === "number" ? t("quiz_between").replace("{a}", d.between[0]).replace("{b}", d.between[1]) : d.text, over = d.answer !== null;
+    const question = d.game === "questions" ? [el("asked", asked)] : !over || d.game === "sum" ? [el("big", asked)] : [];
+    box.replaceChildren(el("what", t("quiz_" + d.game)), ...question, ...over ? [el("big", d.answer), ...d.winner ? [el("asked nick", "🏆 " + d.winner)] : []] : [countdown(d.t, "box")]);
+  },
+  throne: d => box.replaceChildren(...d ? [el("crown", "👑"), ...fromTikTok("photo", d.photo), el("big nick", d.nick), el("", d.text), el("", `${number(d.diamonds)} 💎`)] : []),
+  counters: d => box.replaceChildren(...d.map(c => el("row", "", el("nick", c.name), el("", number(c.value))))),
+  gifts: d => box.replaceChildren(...d.map(g => el("row", "", el("nick", [g.name, g.min > 1 && `≥ ${number(g.min)} 💎`, g.cost && `(${g.cost})`].filter(Boolean).join(" ")), el("", g.does)))),
   viewers: d => box.replaceChildren(el("box", "👁 " + number(d) + " " + t("watching"))),
   timer(d) {
-    const s = Math.ceil(d.remaining / 1000), two = n => String(n).padStart(2, "0");
-    box.replaceChildren(el("box big", `${two(Math.floor(s / 3600))}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`));
+    clearTimeout(advancing);
+    const write = s => `${two(Math.floor(s / 3600))}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
+    box.replaceChildren(d.running ? countdown(d.remaining, "box big", write) : el("box big", write(Math.ceil(d.remaining / 1000))));
   },
   raffle(d) {
     const children = d.winner && !d.open ? [el("", t("winner")), el("big nick", d.winner)]
@@ -374,10 +489,11 @@ const paint = {
     box.replaceChildren(...children);
   },
   poll(d) {
+    if (!d.options.length) return box.replaceChildren();
     const total = d.options.reduce((s, o) => s + o.votes, 0) || 1;
     const h = document.createElement("h2");
     h.textContent = d.question;
-    box.replaceChildren(h, ...d.options.flatMap((o, i) => bar(`${i + 1}. ${o.text}: ${Math.round(100 * o.votes / total)} % (${number(o.votes)})`, o.votes / total)));
+    box.replaceChildren(h, ...d.options.flatMap((o, i) => bar(`${i === d.right ? "✅ " : ""}${i + 1}. ${o.text}: ${Math.round(100 * o.votes / total)}\u00a0% (${number(o.votes)})`, o.votes / total)));
   },
   subtitles: d => box.replaceChildren(...(d.speech?.text ? [el("box", d.speech.text)] : [])),
   avatar,
@@ -389,8 +505,10 @@ document.head.append(own);
 function stylize(e) {
   style = e;
   const s = document.documentElement.style;
-  s.setProperty("--size", e.size + "px");
+  s.setProperty("--size", e.size * zoom() + "px");
   box.className = `${e.side} ${e.height}${e.newest_first ? " newest" : ""}`;
+  // When not everything fits, what is cut in the chat is the oldest.
+  document.body.style.justifyContent = module === "feed" && !e.newest_first ? "flex-end" : "";
   s.setProperty("--text", e.text_color);
   s.setProperty("--nick", e.nick_color);
   s.setProperty("--accent", e.accent_color);
@@ -401,15 +519,20 @@ function stylize(e) {
 }
 
 // What goes along with the voice needs to know before the rest.
-const IN_VOICE = ["avatar", "audio", "subtitles"].includes(module);
+const IN_VOICE = ["avatar", "audio", "subtitles", "scene"].includes(module);
 let before = {}, said = "", now;
 async function receive(d) {
   said = "";
+  if (module === "scene") {
+    seen = d.overlays;
+    tellAll();
+    rest();
+  }
   if (d.language !== language) {
     texts = await (await fetch("/language.json?l=" + d.language)).json();
     language = d.language;
   }
-  const look = JSON.stringify([d.style, d.language]);
+  const look = JSON.stringify([d.style, d.language, zoom()]);
   // `t` advances by itself: it does not count as a change.
   const data = JSON.stringify(d.data, (k, v) => k === "t" ? undefined : v);
   if (look !== before.look) {
@@ -420,5 +543,37 @@ async function receive(d) {
   if (!before.data && options.has("listen")) askForTap();
   before = { look, data };
 }
-if (paint[module]) now = follow(v => withKey(`/state?m=${module}&v=${IN_VOICE ? v : ""}&said=${said}`), receive, IN_VOICE ? {} : { min: 700 });
+let turn = Promise.resolve();
+/** Asking the app on its own. What does not go with the voice settles for a bit more than once per second. */
+const alone = () => now = follow(v => withKey(`/state?m=${module}&v=${IN_VOICE ? v : ""}&said=${said}`), receive, IN_VOICE ? {} : { min: 700 });
+/** One request for every overlay open in the same program: see together.js. */
+function together() {
+  const { port } = Object.assign(new SharedWorker(withKey("/together.js")), { onerror: leave });
+  let silence = setTimeout(leave, 5000);
+  // The worker lives in one of the pages and ends if that one crashes: better alone than frozen.
+  function leave() {
+    clearTimeout(silence);
+    port.close();
+    if (!now) alone();
+  }
+  port.onmessage = async ({ data }) => {
+    try {
+      if (data) await receive(JSON.parse(data));
+    } catch { return leave(); }
+    clearTimeout(silence);
+    silence = setTimeout(leave, 45000);
+    port.postMessage(module);
+  };
+  port.postMessage(module);
+}
+function begin() {
+  if (options.has("inside")) return parent.join(module, d => turn = turn.then(() => receive(d)).catch(() => {}));
+  if (paint[module]) try {
+    if (IN_VOICE || !window.SharedWorker) alone();
+    else together();
+  } catch { alone(); } // a browser that does not let this page share anything
+}
+// Whoever does not use the effects does not even download them.
+if (!["jar", "fireworks", "hearts", "race"].includes(module)) begin();
+else document.head.append(Object.assign(document.createElement("script"), { src: "/effects.js", onload: begin }));
 </script>

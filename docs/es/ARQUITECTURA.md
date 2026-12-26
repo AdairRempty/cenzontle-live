@@ -13,9 +13,9 @@ Sigue las secciones de [arc42](https://arc42.org) que aquí aportan algo, con di
 | Seguir un directo sabiendo solo el usuario, esperar a que empiece y volver tras un corte | `connection.rs`, `tiktok.rs` | `cargo test`, `smoke.py` |
 | Leer en voz alta lo que se elija, a quien se elija y con la voz que se elija | `people.rs`, `queue.rs`, `voice.rs` | `cargo test`, `smoke.py` |
 | Ocultar y saltar lo que no se quiere, también en pantalla | `moderation.rs`, `people.rs` | `cargo test` |
-| Dieciocho overlays que cualquier programa acepta por enlace | `web/overlay.html`, `State::public` | `pages.js` |
+| Veintiséis overlays que cualquier programa acepta por enlace | `web/overlay.html`, `State::public` | `pages.js` |
 | Reglas: pasa algo, se hace algo | `state.rs`, `actions.rs`, `game.rs`, `obs.rs` | `cargo test`, `obs.py` |
-| Dinámicas y puntos | `games.rs`, `ranking.rs`, `points.rs` | `cargo test`, `pages.js` |
+| Dinámicas y puntos | `games.rs`, `quiz.rs`, `ranking.rs`, `points.rs` | `cargo test`, `pages.js` |
 | Peticiones de canciones, como lista o con Spotify | `songs.rs`, `spotify.rs` | `songs.py` |
 | Una API para otros programas | `server.rs`, `openapi.yaml` | `smoke.py`: cada ruta del archivo tiene que existir |
 | Probar todo sin un directo | `State::simulate` | `cargo test` |
@@ -48,6 +48,7 @@ flowchart LR
   app -->|escenas, clips| obs[OBS WebSocket]
   app -->|atajos| vts[VTube Studio]
   app -->|comandos| mc[Minecraft RCON]
+  app -->|acciones| bot[Streamer.bot]
   app -->|cola, qué suena| spotify[API web de Spotify]
   app -->|voces, solo si se piden| hub[GitHub / Hugging Face]
   app <-->|eventos, órdenes, webhooks| other[Otros programas]
@@ -90,12 +91,13 @@ flowchart TB
 | `people.rs`, `moderation.rs` | A quién se lee, a quién se bloquea, palabras bloqueadas, comandos de moderadores |
 | `notices.rs`, `gifts.rs`, `text.rs`, `languages.rs` | Qué se dice, y cómo, en cada idioma |
 | `queue.rs`, `voice.rs`, `neural.rs`, `audio.rs`, `downloads.rs` | En qué orden, con qué voz, y sus archivos |
-| `state.rs`, `ranking.rs`, `games.rs`, `points.rs` | Rankings, metas, reglas, temporizador, sorteo, encuesta, ruleta, duelo, subasta y puntos |
-| `actions.rs`, `game.rs`, `obs.rs` | VTube Studio, webhooks, teclas, Minecraft y OBS |
+| `state.rs`, `ranking.rs`, `games.rs`, `quiz.rs`, `race.rs`, `effects.rs`, `points.rs`, `counters.rs` | Rankings, metas, reglas, temporizador, sorteo, encuesta, ruleta, duelo, subasta, juegos de chat, carrera de canicas, efectos, puntos y contadores |
+| `actions.rs`, `game.rs`, `obs.rs`, `streamerbot.rs` | VTube Studio, webhooks, teclas, Minecraft, OBS y Streamer.bot |
 | `songs.rs`, `spotify.rs` | Canciones que pide el público |
+| `shutdown.rs` | Linux: guarda cuando le piden terminar (`SIGTERM`, `SIGINT`) |
 | `server.rs`, `access.rs`, `web/` | Panel, vista del celular, overlays, API y contraseña |
 | `window.rs`, `hotkeys.rs` | Solo en Windows: el icono junto al reloj, la ventana del panel y los atajos de teclado |
-| `config.rs`, `lib.rs`, `main.rs`, `android.rs`, `paths.rs`, `memory.rs` | Ajustes, arranque, una sola copia a la vez y lo que cambia en cada sistema |
+| `config.rs`, `profiles.rs`, `lib.rs`, `main.rs`, `android.rs`, `paths.rs`, `memory.rs` | Ajustes, arranque, una sola copia a la vez y lo que cambia en cada sistema |
 | `gifts_es.tsv`, `voices.tsv`, `licenses.tsv` | Datos: nombres de los regalos en español, las voces que se pueden descargar y qué permite cada una |
 | `android/` | La pantalla de la app, el servicio que la mantiene viva y la voz del celular, en Java y sin Gradle |
 | `windows/` | El paquete para Microsoft Store |
@@ -150,6 +152,18 @@ Nadie inicia sesión, y solo se lee esa cookie. Un servidor no tiene pantalla, a
 
 **Las páginas** no preguntan cada segundo. Preguntan «¿hay algo después de la versión N?» y la respuesta espera a que lo haya
 (long polling). `/events` deja la conexión abierta, y agrupa lo que pasa en 10 ms.
+Los overlays abiertos en un mismo programa comparten un worker (`web/together.js`) que pregunta una vez por todos y despierta
+a cada uno solo cuando cambia lo que muestra. Sin ese worker, o si se termina, cada uno pregunta por su cuenta. Los que van
+con la voz siempre lo hacen: no pueden esperar a los demás.
+
+**La escena** son varios overlays en una página, `/overlay?m=scene`, cada uno en su propio marco. Solo esa página pregunta, por
+todos a la vez: un navegador mantiene como mucho seis peticiones abiertas al mismo sitio, contando todas sus páginas, y la
+séptima esperaría. La app compara lo que verían cada 700 ms y contesta cuando algo es distinto.
+
+**El sueño.** En la escena, un overlay sin nada que mostrar no tiene marco: un sorteo que no está abierto, o las alertas cuando no
+hay. Tras un minuto así, su marco se quita con toda su memoria. Despierta cuando cambian sus datos y parte de lo último que vio,
+así que nada se pierde ni se repite. También se probó vaciar el lienzo o recargar la página: el navegador se quedaba con la
+memoria.
 
 **El motor de voz** es otro proceso, que se cierra tras 45 segundos de silencio: es la única forma segura de que su RAM vuelva
 al sistema. Hay como mucho dos abiertos, para que dos voces que se turnan no arranquen uno con cada mensaje.
@@ -183,13 +197,13 @@ En Android todo está en la carpeta privada de la app, y en el contenedor, en `/
 
 | En la carpeta de ajustes | |
 |---|---|
-| `config.json` | Todo lo elegido en el panel. Si no se puede leer, pasa a llamarse `config.json.damaged` y la app empieza de cero |
+| `config.json` | Todo lo elegido en el panel. Si una parte no se entiende, esa parte toma sus valores de fábrica, queda una copia en `config.json.damaged` y el panel lo dice |
 | `history.jsonl`, `session.json` | Los directos pasados, y el actual por si se corta |
 | `points.json` | Puntos: número, nick y total de cada persona |
 | `files/`, `languages/` | Sonidos e imágenes subidos, e idiomas agregados a mano |
 | `secret` | Con contraseña: de él salen la clave de los overlays y las sesiones |
 | `ttwid` | La cookie de visitante de TikTok |
-| `obs.password`, `minecraft.password`, `spotify.json`, `vtube-studio.token` | Permisos de otros programas, cada uno aparte y fuera de la copia de seguridad |
+| `obs.password`, `minecraft.password`, `streamerbot.password`, `spotify.json`, `vtube-studio.token` | Permisos de otros programas, cada uno aparte y fuera de la copia de seguridad |
 | `open`, `open-port` | La copia que está abierta |
 
 | En las otras dos | |
@@ -230,4 +244,4 @@ Una voz natural suma de 100 a 190 MB en su propio proceso, solo mientras habla.
 | TikTok pide una comprobación que tiene que hacer una persona | Se le muestra a la persona su propia página. No funciona siempre, y puede que las reglas de TikTok no lo permitan. En un servidor no hay pantalla |
 | TikTok limita a los servidores de centros de datos | No está comprobado con cada proveedor: haz antes un directo de prueba |
 | Windows avisa de un editor desconocido | No está firmado. Se explica en el manual y en las notas de cada versión. El paquete para Microsoft Store lo firma la tienda |
-| Las pruebas automáticas solo usan imitaciones | TikTok, OBS y Spotify se imitan en `tests/`. El protocolo se comparó además con directos reales, pero LIVE Studio, VTube Studio, Minecraft y un celular físico solo se pueden comprobar a mano |
+| Las pruebas automáticas solo usan imitaciones | TikTok, OBS, Streamer.bot y Spotify se imitan en `tests/`. El protocolo se comparó además con directos reales, pero LIVE Studio, VTube Studio, Minecraft, Streamer.bot y un celular físico solo se pueden comprobar a mano |

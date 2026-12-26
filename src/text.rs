@@ -12,9 +12,14 @@ pub fn is_invisible(c: char) -> bool {
         || matches!(c, '\u{FEFF}' | '\u{FFA0}' | '\u{E0000}'..='\u{E0FFF}')
 }
 
+/// Every mark over, under or across a letter, except those that make another letter: ñ, ã, å, ç and ş.
+fn is_accent(c: char) -> bool {
+    matches!(c, '\u{300}'..='\u{36F}') && !matches!(c, '\u{303}' | '\u{30A}' | '\u{327}')
+}
+
 /// For comparing: "mála" and "MALA" are "mala". The ñ is a different letter and is respected.
 pub fn without_accents(text: &str) -> String {
-    text.to_lowercase().nfd().filter(|c| !matches!(c, '\u{300}'..='\u{302}' | '\u{308}')).nfc().collect()
+    text.to_lowercase().nfd().filter(|c| !is_accent(*c)).nfc().collect()
 }
 
 /// "" if there is nothing left to read (only emojis or symbols).
@@ -56,9 +61,12 @@ fn shorten_repeats(text: &[char]) -> String {
             }
             let (mut end, mut times) = (i + n, 1);
             loop {
-                let from = end + usize::from(text.get(end) == Some(&' '));
+                let apart = text.get(end) == Some(&' ');
+                let from = end + usize::from(apart);
+                // "no no no nos" ends in another word, not in a fourth "no".
+                let whole = !apart || text.get(from + n).is_none_or(|c| !c.is_alphabetic() || text.get(from..from + n) == text.get(from + n..from + 2 * n));
                 match text.get(from..from + n) {
-                    Some(s) if equal(s, syllable) => (end, times) = (from + n, times + 1),
+                    Some(s) if whole && equal(s, syllable) => (end, times) = (from + n, times + 1),
                     _ => break,
                 }
             }
@@ -239,6 +247,8 @@ mod tests {
             ("ja ja ja ja ja", "jajaja"),
             ("JaJAjajaja no", "JaJaJa no"),
             ("aaa 1000000", "aaa 1000000"),
+            ("no no no nos vemos", "no no no nos vemos"),
+            ("no no no no nos vemos", "nonono nos vemos"),
             ("", ""),
         ] {
             assert_eq!(clean(input), output, "{input}");

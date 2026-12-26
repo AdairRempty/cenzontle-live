@@ -33,6 +33,19 @@ pub fn is_read(r: Roles, a: &Audience) -> bool {
         || a.club && r.club >= a.club_level.max(1)
 }
 
+/// Whether a rule for that group applies. What is not known does not fire for everyone.
+pub fn is_in(r: Roles, group: &str) -> bool {
+    match group {
+        "" => true,
+        "followers" => r.follow,
+        "subscribers" => r.subscriber,
+        "club" => r.club > 0,
+        "gifters" => r.gifter,
+        "moderators" => r.is_boss(),
+        _ => false,
+    }
+}
+
 /// The voice chosen for that person or, if they have none, for a gift of that size.
 pub fn voice_for<'a>(e: &Event, c: &'a Config) -> Option<&'a OwnVoice> {
     c.person_voices.iter().find(|v| is(&e.who, &v.who)).or_else(|| {

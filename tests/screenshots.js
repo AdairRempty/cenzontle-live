@@ -41,6 +41,7 @@ const BACKGROUND = 'margin:0;height:100vh;font:16px sans-serif;color:#fff;backgr
   await send('/poll', { question: say('What do we play today?', '¿Qué jugamos hoy?'), options: ['Minecraft', 'Mario Kart'] });
   await send('/duel', { teams: [{ name: say('Red', 'Rojo'), gift: 'Rose' }, { name: say('Blue', 'Azul'), gift: 'Finger Heart' }], minutes: 5 });
   await send('/auction', { item: say('A drawing', 'Un dibujo'), minutes: 5 });
+  await send('/race', { word: say('me', 'yo') });
   await sleepFor(9000);
 
   /** Saves as WebP, which weighs a tenth. */
@@ -103,6 +104,22 @@ const BACKGROUND = 'margin:0;height:100vh;font:16px sans-serif;color:#fff;backgr
   await compose('games.webp', 1280, 640, `<div style="display:grid;grid-template-columns:470px 1fr 1fr;grid-template-rows:1fr 1fr;gap:18px;padding:36px 60px;height:568px">
     ${card('wheel', say('Wheel', 'Ruleta'), 'grid-row:1/3')}${card('duel', say('Duel', 'Duelo'), 'grid-column:2/4')}${card('auction', say('Auction', 'Subasta'), '')}${card('points', say('Points', 'Puntos'), '')}</div>`);
 
+  // Those that move: they only draw what comes once they are open.
+  await send('/config', { effects: { jar: true, fireworks: true, hearts: true, fireworks_from: 90000 } });
+  // Its people came in while the others were being taken: in a live, those of the tests can't.
+  for (let i = 0; i < 40 && (await fetch(U + '/state?m=race').then(r => r.json())).data.runners.length < 5; i++) await sleepFor(500);
+  await send('/race-start');
+  const showing = compose('effects.webp', 1280, 640, `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:18px;padding:36px 60px;height:568px">
+    ${card('race', say('Marble race', 'Carrera de canicas'), '')}${card('jar', say('Gift jar', 'Frasco de regalos'), '')}${card('fireworks', say('Fireworks', 'Fuegos artificiales'), '')}${card('hearts', say('Hearts', 'Corazones'), '')}</div>`);
+  await sleepFor(1600);
+  for (let i = 0; i < 7; i++) {
+    await send('/simulate', { kind: 'gift', gift: 'Rose', count: 9, diamonds: i % 2 ? 9 : 9000, who: 'Luna' });
+    if (i === 2) await send('/simulate', { kind: 'gift', gift: 'Lion', count: 1, diamonds: 90000, who: 'Luna' });
+    await send('/simulate', { kind: 'likes', count: 40 });
+    await sleepFor(300);
+  }
+  await showing;
+
   // The same overlays on a wide live, as they are seen in the streaming program.
   const wideLive = inside => `<div style="display:flex;justify-content:center;align-items:center;height:100%"><div style="position:relative;width:1140px;height:592px;border-radius:16px;overflow:hidden;outline:7px solid #05060a;box-shadow:0 0 0 9px #4a4e5c,0 24px 70px #000b;background:linear-gradient(#3b2a6b,#b2456e)">
     <svg viewBox="0 0 330 640" style="position:absolute;left:50%;bottom:0;height:106%;transform:translateX(-50%)"><rect x="143" y="380" width="44" height="70" fill="#e0a583"/>${person.slice(person.indexOf('<path'), person.indexOf('</svg>'))}</svg>${inside}</div></div>`;
@@ -147,10 +164,15 @@ const BACKGROUND = 'margin:0;height:100vh;font:16px sans-serif;color:#fff;backgr
     await p.evaluate(() => { document.querySelector('#rules .more').open = true; });
   });
   await part('overlay-look.webp', 'overlays', '[data-page=overlays] .box:has(#urls)', p => p.click('#overlay-feed [aria-expanded]'), 560);
+  const place = (x, y, wide, tall) => ({ x, y, wide, tall });
+  await send('/config', { scene: { shape: 'tall', places: { goals: place(4, 11, 60, 20), alerts: place(5, 36, 90, 20), gifters: place(50, 62, 47, 24), feed: place(3, 60, 45, 34) } } });
+  await part('one-link.webp', 'overlays', '#urls > li:has(.editor)', p => p.click('#overlay-scene [aria-expanded]').then(() => sleepFor(2500)), 760);
   await send('/config', { songs: { ...(await fetch(U + '/config').then(r => r.json())).config.songs, enabled: true } });
   for (const text of say(['Ode to Joy', 'Greensleeves', 'Für Elise'], ['Himno a la alegría', 'Cielito lindo', 'Para Elisa'])) await send('/song-request', { text });
   await part('songs.webp', 'songs', '[data-page=songs] .boxes', null, 382);
   await part('spotify.webp', 'songs', '[data-page=songs] .box:has(#spotify-callback)', p => p.evaluate(() => { const c = document.querySelector('#spotify-callback'); c.textContent = c.textContent.replace(/:\d+/, ':8765'); }));
+  // What only shows on Windows, where most people see it.
+  await part('settings.webp', 'settings', '[data-page=settings]', p => p.evaluate(() => { for (const c of document.querySelectorAll('#window-settings, #in-browser, #windows-hotkeys')) c.hidden = false; }));
   await part('person.webp', 'read', '#robot', p => p.addStyleTag({ content: '#robot[hidden] { display: block !important }' }));
   await b.close();
 })().then(closeIt, e => { closeIt(); console.error(e); process.exit(1); });

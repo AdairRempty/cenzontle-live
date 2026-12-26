@@ -9,14 +9,17 @@
 //!   behind a proxy everything looks local.
 
 use crate::config::{self, Config, OwnVoice};
+use crate::counters::{self, Change, Counter};
 use crate::queue::Message;
+use crate::sounds::Sounds;
 use crate::state::{self, State};
 use crate::text::clean;
 use crate::tiktok::{Kind, Person};
 #[cfg(not(target_os = "android"))]
 use crate::visit;
-use crate::{downloads, game, gifts, languages, obs, paths, people, points, songs, spotify, voice};
+use crate::{downloads, game, gifts, languages, obs, paths, people, points, profiles, songs, spotify, streamerbot, voice};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::fs;
 use std::io::{ErrorKind, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, TcpListener, TcpStream};
@@ -58,8 +61,16 @@ const CSP: &str = "Content-Security-Policy: default-src 'self'; script-src 'self
                         img-src 'self' data: https:; object-src 'none'; base-uri 'none'; form-action 'self'\r\n";
 
 /// What can be uploaded. No SVG: it can carry code inside.
-const FILE_TYPES: [(&str, &str); 6] =
-    [("wav", "audio/wav"), ("png", "image/png"), ("jpg", "image/jpeg"), ("jpeg", "image/jpeg"), ("gif", "image/gif"), ("webp", "image/webp")];
+const FILE_TYPES: [(&str, &str); 8] = [
+    ("mp4", "video/mp4"),
+    ("webm", "video/webm"),
+    ("wav", "audio/wav"),
+    ("png", "image/png"),
+    ("jpg", "image/jpeg"),
+    ("jpeg", "image/jpeg"),
+    ("gif", "image/gif"),
+    ("webp", "image/webp"),
+];
 
 #[derive(Default)]
 struct Request {
@@ -88,6 +99,8 @@ struct Request {
     seen: Option<u64>,
     /// Our own header, which a foreign page cannot send without the browser's permission.
     from_panel: bool,
+    /// The body comes in pieces, without saying how long it is.
+    in_pieces: bool,
     body: Vec<u8>,
 }
 
@@ -215,6 +228,10 @@ fn process(mut c: TcpStream, mut p: Request, length: usize, extra: Vec<u8>, stat
     p.from = Some(on_behalf_of(ip, p.from, *BEHIND_PROXY));
     let permission = permission(&p, state);
     p.permission = permission;
+    if p.in_pieces {
+        // Taken for an empty body, /skip and /connect would do something else than what was asked.
+        return reply(&mut c, &p, error(411, "Send the body with Content-Length: in pieces (chunked) it is not understood."), state);
+    }
     // Nobody without permission can make the app reserve memory.
     let (cap, deadline) = if permission == Permission::All && p.from_panel { (MAX_BODY, BODY_DEADLINE) } else { (MAX_LOGIN_BODY, DEADLINE) };
     if length > cap {
@@ -454,6 +471,7 @@ fn parse(header: &str) -> Option<(Request, usize)> {
     for (name, value) in lines.filter_map(|l| l.split_once(':')) {
         match name.to_ascii_lowercase().as_str() {
             "content-length" => length = value.trim().parse().ok()?,
+            "transfer-encoding" => p.in_pieces = true,
             "host" => p.host = value.trim().into(),
             "x-panel" => p.from_panel = true,
             "x-password" => p.key = value.trim().into(),
@@ -488,6 +506,8 @@ fn respond(p: &Request, permission: Permission, wait: bool, state: &'static Stat
             "/language.js" => return (200, JS, languages::script(&format!("{},{}", p.ui_language, p.ui_languages)).into()),
             "/language.json" => return as_json(languages::overlay(p.param("l"))),
             "/common.js" => return (200, JS, include_bytes!("web/common.js").to_vec()),
+            "/effects.js" => return (200, JS, include_bytes!("web/effects.js").to_vec()),
+            "/together.js" => return (200, JS, include_bytes!("web/together.js").to_vec()),
             "/games.js" => return (200, JS, include_bytes!("web/games.js").to_vec()),
             "/songs.js" => return (200, JS, include_bytes!("web/songs.js").to_vec()),
             // It can come back in another browser, without the session: what authorises it is `state`.
@@ -528,10 +548,17 @@ fn respond(p: &Request, permission: Permission, wait: bool, state: &'static Stat
             if let Ok(n) = p.param("said").parse() {
                 state.spoken(n);
             }
-            let module = p.param("m");
-            return as_json(match p.param("v").parse() {
-                Ok(version) if wait => state.new_public(module, version),
-                _ => state.public(module),
+            return as_json(match (p.param("all"), p.param("m"), p.param("v").parse()) {
+                ("", "scene", _) => {
+                    if wait {
+                        state.new_scene(p.param("v"))
+                    } else {
+                        state.scene()
+                    }
+                }
+                ("", module, Ok(version)) if wait => state.new_public(module, version),
+                ("", module, _) => state.public(module),
+                (all, ..) => state.together(all, if wait { p.param("v") } else { "" }),
             });
         }
         if p.path == "/api" {
@@ -574,6 +601,8 @@ fn respond(p: &Request, permission: Permission, wait: bool, state: &'static Stat
                     "no_speakers": state.no_speakers,
                     "obs_password": obs::has_password(),
                     "minecraft_password": game::has_password(),
+                    "streamerbot_password": streamerbot::has_password(),
+                    "streamerbot_actions": state.streamerbot_actions(),
                     "spotify_callback": spotify::callback(&p.host, p.https),
                     "overlay_key": state.access.as_ref().map(|a| a.for_overlays()),
                 }))
@@ -582,7 +611,12 @@ fn respond(p: &Request, permission: Permission, wait: bool, state: &'static Stat
             "/obs" => as_json(state.obs_view().map(|v| v.lists()).into()),
             "/history" => as_json(state::history().into()),
             "/points" => as_json(state.points_list(&spotify::decode(p.param("q")))),
-            "/backup" => as_json(state.backup()),
+            "/backup" => {
+                let mut copy = state.backup();
+                copy["profiles"] = profiles::all();
+                as_json(copy)
+            }
+            "/profiles" => as_json(profiles::names().into()),
             "/moderation" => as_json(languages::moderation(p.param("l"))),
             "/phrases" => as_json(languages::default_phrases(p.param("l"))),
             _ => error(404, "Not found."),
@@ -664,6 +698,11 @@ fn run_command(p: &Request, state: &'static State) -> Result<(), (u16, String)> 
             state.queue.important(Message { text, voice, ..Default::default() });
             Ok(())
         }
+        "/try-sound" => {
+            let mut sounds: Sounds = serde_json::from_slice(&p.body).map_err(|_| bad("That sound does not exist."))?;
+            sounds.normalize();
+            if state.try_sound(&sounds) { Ok(()) } else { Err(bad("That sound does not exist.")) }
+        }
         "/block" => {
             let d = data()?;
             let word = text(&d, "word").trim().to_lowercase();
@@ -702,8 +741,8 @@ fn run_command(p: &Request, state: &'static State) -> Result<(), (u16, String)> 
         "/simulate" => {
             let d = data()?;
             let n = |k: &str| d[k].as_i64().unwrap_or(1).max(1);
-            state.simulate(match d["kind"].as_str().unwrap_or_default() {
-                "chat" => Kind::Chat(text(&d, "message")),
+            let kind = match d["kind"].as_str().unwrap_or_default() {
+                "chat" | "first" => Kind::Chat(text(&d, "message")),
                 "gift" => Kind::Gift { gift: 0, name: text(&d, "gift"), count: n("count"), diamonds: n("diamonds"), image: String::new() },
                 "likes" => Kind::Likes(n("count")),
                 "follow" => Kind::Follow,
@@ -711,7 +750,8 @@ fn run_command(p: &Request, state: &'static State) -> Result<(), (u16, String)> 
                 "join" => Kind::Join,
                 "subscription" => Kind::Subscription(n("count")),
                 _ => return Err(bad("That event does not exist.")),
-            });
+            };
+            state.simulate(kind, text(&d, "who").trim_start_matches('@'), d["kind"] == "first");
             Ok(())
         }
         "/timer-set" => {
@@ -727,6 +767,12 @@ fn run_command(p: &Request, state: &'static State) -> Result<(), (u16, String)> 
             let options = d["options"].as_array().into_iter().flatten().filter_map(|o| o.as_str()).map(String::from).collect();
             state.open_poll(&text(&d, "question"), options).map_err(bad)
         }
+        "/poll-answer" => {
+            let d = data()?;
+            // As people see them: from 1.
+            let option = d["option"].as_u64().and_then(|n| (n as usize).checked_sub(1)).unwrap_or(usize::MAX);
+            state.answer_poll(option, d["points"].as_u64().unwrap_or(0).min(1_000_000) as u32).map_err(bad)
+        }
         "/duel" => {
             let d = data()?;
             let team = |i: usize| (text(&d["teams"][i], "name"), text(&d["teams"][i], "gift"));
@@ -736,19 +782,57 @@ fn run_command(p: &Request, state: &'static State) -> Result<(), (u16, String)> 
             let d = data()?;
             state.open_auction(&text(&d, "item"), d["minutes"].as_f64().unwrap_or(0.0)).map_err(bad)
         }
+        "/race" => state.open_race(&text(&data()?, "word")).map_err(bad),
+        "/race-start" => state.start_race().map_err(bad),
+        "/quiz" => state.open_quiz(&text(&data()?, "game")).map_err(bad),
         "/points" => {
             let d = data()?;
             let id = text(&d, "id").parse().map_err(|_| bad("Missing whose."))?;
             if state.give_points(id, d["give"].as_f64().unwrap_or(0.0)) { Ok(()) } else { Err(bad("Missing whose.")) }
         }
+        // With `add`, that many more; with `value`, that many.
+        "/counter" => {
+            let d = data()?;
+            let change = match (d["add"].as_i64(), d["value"].as_i64()) {
+                (Some(n), _) => Change::Add(n),
+                (_, Some(n)) => Change::Set(n),
+                _ => return Err(bad("Missing how many.")),
+            };
+            if state.count(&text(&d, "name"), change) { Ok(()) } else { Err(bad("There is no counter with that name.")) }
+        }
+        "/counter-new" => {
+            let name = text(&data()?, "name");
+            let mut fits = false;
+            edit(state, |c| {
+                let before = c.counters.len();
+                c.counters.push(Counter { name, value: 0 });
+                counters::normalize(&mut c.counters);
+                fits = c.counters.len() > before;
+            })?;
+            if fits { Ok(()) } else { Err(bad("That counter already exists, or there are too many.")) }
+        }
+        "/counter-delete" => {
+            let name = text(&data()?, "name");
+            edit(state, |c| c.counters.retain(|counter| counter.name != name))
+        }
+        "/profile-save" => profiles::save(&text(&data()?, "name"), &state.config()).map_err(|e| (400, e)),
+        "/profile-delete" => profiles::delete(&text(&data()?, "name")).map_err(|e| (500, e)),
+        "/profile-use" => {
+            let profile = profiles::load(&text(&data()?, "name")).map_err(|e| (400, e))?;
+            state.change_config(|c| profiles::mix(&profile, c)).map_err(|e| (400, e))?;
+            save(state)
+        }
         "/restore" => {
-            let points = state.restore(&data()?).map_err(|e| (400, e))?;
+            let copy = data()?;
+            let points = state.restore(&copy).map_err(|e| (400, e))?;
+            profiles::restore(&copy["profiles"]).map_err(|e| (500, e))?;
             points.map_or(Ok(()), |p| points::save(&p)).map_err(|e| (500, format!("Could not save: {e}")))?;
             let saved = save(state);
             obs::adjust(state, false);
             saved
         }
         "/minecraft-connect" => game::connect(&data()?, state),
+        "/streamerbot-connect" => streamerbot::connect(&data()?, state),
         "/voice-download" => {
             let voice = text(&data()?, "voice");
             std::thread::spawn(move || match downloads::download(&voice) {
@@ -758,7 +842,12 @@ fn run_command(p: &Request, state: &'static State) -> Result<(), (u16, String)> 
             Ok(())
         }
         "/renew-links" => match &state.access {
-            Some(a) => a.renew().map_err(|e| (500, e)),
+            Some(a) => {
+                a.renew().map_err(|e| (500, e))?;
+                // Whoever came in with the previous key was still listening.
+                state.drop_subscribers();
+                Ok(())
+            }
             None => Err(bad("Without a password there are no links to change.")),
         },
         "/voice-delete" => {
@@ -774,12 +863,12 @@ fn run_command(p: &Request, state: &'static State) -> Result<(), (u16, String)> 
             downloads::delete(&voice).map_err(|e| (500, e)).and(released)
         }
         "/file" => {
-            let name = safe_name(p.param("name")).ok_or(bad("Only sounds and PNG, JPG, GIF or WebP images can be uploaded."))?;
+            let name = file_name(p.param("name"), &p.body).ok_or(bad("Only sounds, PNG, JPG, GIF or WebP images and MP4 or WebM videos can be uploaded."))?;
             let used: u64 = fs::read_dir(paths::files()).into_iter().flatten().flatten().filter_map(|a| Some(a.metadata().ok()?.len())).sum();
             if used + p.body.len() as u64 > MAX_FILES_TOTAL {
                 return Err((507, "No more files fit. Delete one you don't use.".into()));
             }
-            fs::create_dir_all(paths::files()).and_then(|_| fs::write(paths::files().join(name), &p.body)).map_err(|e| (500, format!("Could not save: {e}")))
+            config::write(&paths::files().join(name), &p.body).map_err(|e| (500, format!("Could not save: {e}")))
         }
         "/file-delete" => {
             let name = text(&data()?, "name");
@@ -835,6 +924,15 @@ fn safe_name(name: &str) -> Option<String> {
     safe.truncate(60);
     let safe = format!("{safe}.{extension}");
     type_of(&safe).map(|_| safe)
+}
+
+/// Of "鼓.wav" and "笑.wav" nothing is left, and the second one would replace the first: what they have inside names them.
+fn file_name(name: &str, data: &[u8]) -> Option<String> {
+    let safe = safe_name(name)?;
+    Some(match safe.strip_prefix("a-.") {
+        Some(extension) => format!("a-{:08x}.{extension}", u32::from_be_bytes(*Sha256::digest(data).first_chunk().unwrap())),
+        None => safe,
+    })
 }
 
 fn list_files() -> Vec<String> {
@@ -968,9 +1066,20 @@ mod tests {
         let r = over_network(state, b"GET /events HTTP/1.1\r\nHost: localhost\r\n\r\n", "}\n\n");
         assert!(r.starts_with("HTTP/1.1 200") && r.contains("\r\n\r\nretry: 2000\n\nid: 0\ndata: {"), "{r}");
         // The first one already left, but what happened since then was kept.
-        state.simulate(Kind::Follow);
+        state.simulate(Kind::Follow, "", false);
         let r = over_network(state, b"GET /events HTTP/1.1\r\nHost: localhost\r\nLast-Event-ID: 0\r\n\r\n", "connection");
         assert!(r.contains("id: 1\ndata: ") && r.contains("follow"), "{r}");
+    }
+
+    #[test]
+    fn changing_the_links_ends_the_open_ones() {
+        let mut state = test_state();
+        state.access = Some(crate::access::for_tests());
+        let state: &'static State = Box::leak(Box::new(state));
+        let (_, _, events) = state.subscribe(None);
+        state.drop_subscribers();
+        state.simulate(Kind::Follow, "", false);
+        assert_eq!(events.recv_timeout(Duration::ZERO), Err(RecvTimeoutError::Disconnected));
     }
 
     #[test]
@@ -984,6 +1093,8 @@ mod tests {
         assert!(post("/say", "X-Panel: 1\r\n", r#"{"text":" "}"#, "The text is missing.").starts_with("HTTP/1.1 400"));
         let r = post("/say", "X-Panel: 1\r\n", r#"{"text":"hola"}"#, "}");
         assert!(r.starts_with("HTTP/1.1 200") && r.contains(r#""pending":1"#) && r.contains(r#""muted":false"#), "{r}");
+        let pieces = b"POST /skip HTTP/1.1\r\nHost: localhost\r\nX-Panel: 1\r\nTransfer-Encoding: chunked\r\n\r\n8\r\n{\"n\":99}\r\n0\r\n\r\n";
+        assert!(over_network(state, pieces, "not understood.").starts_with("HTTP/1.1 411"));
         assert!(over_network(state, b"DELETE /say HTTP/1.1\r\nHost: localhost\r\n\r\n", "POST.").starts_with("HTTP/1.1 405"));
         assert!(over_network(state, b"GET /api HTTP/1.1\r\nHost: localhost\r\n\r\n", "}").contains(r#""api":1"#));
     }
@@ -1074,7 +1185,7 @@ mod tests {
         let state: &'static State = Box::leak(Box::new(test_state()));
         let request = |n: u64| over_network(state, format!("GET /audio/{n}.wav HTTP/1.1\r\nHost: localhost\r\n\r\n").as_bytes(), "\r\n\r\n");
         let wav = crate::audio::make_wav(&[1, 2], 8000);
-        state.start_speaking("hola", std::sync::Arc::new(crate::audio::Audio::new(wav, 100).unwrap()));
+        state.start_speaking("hola", std::sync::Arc::new(crate::audio::Audio::new(wav, 100, 1.0).unwrap()));
         let n = state.public("audio")["data"]["speech"]["n"].as_u64().unwrap();
         assert!(request(n).starts_with("HTTP/1.1 200") && request(n + 1).starts_with("HTTP/1.1 404"));
         state.stop_speaking();
@@ -1085,6 +1196,10 @@ mod tests {
     fn file_names() {
         assert_eq!(safe_name("mi%20Sonido (1).WAV").unwrap(), "a-mi-20sonido-1.wav");
         assert_eq!(safe_name("con.png").unwrap(), "a-con.png");
+        // This is how the panel sends a name without Latin letters.
+        let [drum, laugh] = [b"drum", b"haha"].map(|data| file_name("-.wav", data).unwrap());
+        assert!(drum != laugh && type_of(&drum).is_some() && file_name("-.wav", b"drum").unwrap() == drum);
+        assert_eq!((file_name("ding.wav", b"x").unwrap().as_str(), file_name("-.exe", b"x")), ("a-ding.wav", None));
         for bad in ["virus.exe", "drawing.svg", "sin-extension", "a.html"] {
             assert_eq!(safe_name(bad), None);
         }

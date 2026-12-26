@@ -46,8 +46,8 @@
   #connection { min-height: 44px; }
 
   main { overflow-y: auto; overscroll-behavior: contain; }
-  section { padding: 14px; display: grid; gap: 14px; align-content: start; }
-  .box { border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 12px; }
+  section { padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
+  .box { border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; overflow-wrap: anywhere; }
   .box label:not(.switchBox) { display: grid; gap: 5px; }
 
   #live { height: 100%; padding: 0; gap: 0; grid-template-rows: auto auto minmax(0, 1fr); position: relative; }
@@ -60,7 +60,7 @@
   #feed { overflow-y: auto; overscroll-behavior: contain; padding: 10px 14px; overflow-wrap: anywhere; font-size: 17px; }
   #feed:empty::before { content: attr(data-empty); color: var(--soft); }
   #feed > div { padding: 3px 0; animation: login .18s ease-out; content-visibility: auto; contain-intrinsic-height: auto 30px; }
-  #feed b { color: #7fe9e4; font-weight: 600; }
+  #feed b { color: #7fe9e4; font-weight: 600; unicode-bidi: isolate; }
   #feed .system { color: var(--soft); font-size: 14px; }
   #feed .failure { color: var(--bad); }
   #feed .gift, #feed .goal { color: var(--highlight); font-weight: 600; }
@@ -191,8 +191,8 @@
     <h2>Voice</h2>
     <div class="box list-inner" id="aqui"><label class="switchBox"><span>Voice on this phone</span><input type="checkbox" id="voice-here"></label></div>
     <div class="box">
-      <label><span>Volume: <output></output></span> <input type="range" name="volume" min="0" max="100"></label>
-      <label><span>Speed: <output></output></span> <input type="range" name="speed" min="0.5" max="2" step="0.05"></label>
+      <label><span>Volume: <output></output></span> <input type="range" name="volume" aria-label="Volume" min="0" max="100"></label>
+      <label><span>Speed: <output></output></span> <input type="range" name="speed" aria-label="Speed" min="0.5" max="2" step="0.05"></label>
       <label id="choose-voice">This phone's voice <select id="voice-local"></select></label>
       <label>Stream language <select name="language"></select></label>
     </div>
@@ -228,7 +228,7 @@
       <label class="switchBox"><h2 id="songs-title">Songs</h2><input type="checkbox" id="songs-enabled" aria-labelledby="songs-title"></label>
       <div id="songs-in-use" class="box" style="padding: 0; border: 0" hidden>
         <p class="note">⚠ Copyrighted music can get your stream muted or cut.</p>
-        <div id="songs"></div>
+        <div id="song-requests"></div>
       </div>
     </div>
     <div class="box">
@@ -254,8 +254,12 @@
       </form>
       <div id="results" hidden></div>
       <p id="poll-closed" class="note" role="status"></p>
+      <div id="poll-right" hidden></div>
       <div class="two-columns" id="poll-buttons" hidden><button data-command="poll-close" data-icon="ready">Close voting</button><button data-command="poll-remove" data-icon="erase" data-confirm="Remove the poll? The votes are lost.">Remove</button></div>
     </div>
+    <div class="box"><h2>Chat games</h2><div id="quiz"></div></div>
+    <div class="box"><h2>Marble race</h2><div id="race"></div></div>
+    <div class="box" id="counters"><h2>Counters</h2></div>
     <div class="box" id="wheel" hidden><h2>Wheel</h2></div>
     <div class="box" id="duel"><h2>Duel</h2></div>
     <div class="box" id="auction"><h2>Auction</h2></div>
@@ -358,8 +362,6 @@ const figures = Object.fromEntries(Object.entries(COUNTERS).map(([k, name]) => {
   $("#stats").append(el("div", {}, el("dt", { textContent: t(name) }), dd));
   return [k, dd];
 }));
-const compact = new Intl.NumberFormat(uiLanguage, { notation: "compact", maximumFractionDigits: 1 });
-const short = n => n < 10000 ? number(n) : compact.format(n);
 const draw = (b, drawing, text) => { if (b.dataset.drawing !== drawing + text) { b.dataset.drawing = drawing + text; b.replaceChildren(icon(drawing), t(text)); } };
 function receive(d) {
   panel = d;
@@ -393,10 +395,11 @@ function receive(d) {
   $("#results").hidden = $("#poll-buttons").hidden = !available;
   $("[data-command=poll-close]").disabled = !e.open;
   write($("#poll-closed"), available && !e.open ? t("Voting closed") : "");
+  showRight(e);
   if (available) $("#results").replaceChildren(el("b", { textContent: e.question }), ...e.options.map((o, i) => {
     const full = el("div");
     full.style.width = 100 * o.votes / total + "%";
-    return el("div", { textContent: `${i + 1}. ${o.text}: ${o.votes}` }, el("div", { className: "bar" }, full));
+    return el("div", { textContent: `${i === e.right ? "✅ " : ""}${i + 1}. ${o.text}: ${o.votes}` }, el("div", { className: "bar" }, full));
   }));
   setGames(panel);
   const o = d.obs, withOBS = o?.phase === "connected", tab = $("nav a[href='#obs']"), bad = withOBS && (o.reconnecting || o.missed > 2);
@@ -478,7 +481,8 @@ async function save(changes) {
   let done;
   lastSave = new Promise(r => done = r);
   await before;
-  try { version = (await send("/config", changes)).config; }
+  // If something else changed too, it is still missing here and is loaded afterwards.
+  try { const now = (await send("/config", changes)).config; if (now === version + 1) version = now; }
   catch (e) { reloadPage = true; throw e; }
   finally { saving--; done(); }
   if (changes.language) await load(); // the phrases and the voice change with it
@@ -512,7 +516,7 @@ async function load() {
 }
 function setLinks() {
   if ($("#links").childElementCount) return; // rebuilding them would take the focus from whoever comes back from one
-  const list = [["phrases", "Phrases"], ["gifts", "Gifts"], ["alerts", "Alerts"], ["read", "What is read aloud"], ...environment.android ? [] : [["overlays", "Overlays"], ["vtuber", "VTuber"]], ["history-page", "History"], ["help", "Help"]];
+  const list = [["phrases", "Phrases"], ["gifts", "Gifts"], ["alerts", "Alerts"], ["read", "What is read aloud"], ...environment.android ? [] : [["overlays", "Overlays"], ["vtuber", "VTuber"]], ["history-page", "History"], ["settings", "Settings"], ["help", "Help"]];
   $("#links").replaceChildren(...list.map(([a, name]) => el("a", { href: a === "help" ? "/help#phone" : "/#" + a }, icon(a), t(name))));
 }
 

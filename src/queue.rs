@@ -1,6 +1,7 @@
 //! What is read and in which order. Same rules as the .NET version.
 
 use crate::config::OwnVoice;
+use crate::sounds::Clip;
 use crate::tiktok::Event;
 use std::collections::VecDeque;
 use std::sync::{Arc, Condvar, Mutex};
@@ -13,11 +14,11 @@ const EXPIRY_MS: u64 = 60_000;
 /// While paused or with a very fast chat, the oldest ones are forgotten.
 const MAX_DISCARDABLE: usize = 200;
 
-/// Something that plays: first the sound (a user file), then the spoken text.
+/// Something that plays: first the sound, then the spoken text.
 #[derive(Debug, Default, PartialEq, Clone)]
 pub struct Message {
     pub text: String,
-    pub sound: String,
+    pub sound: Option<Clip>,
     /// Which event it came from, if any.
     pub from: Option<Arc<Event>>,
     /// With this voice, not the one it would normally get.
@@ -26,7 +27,7 @@ pub struct Message {
 
 impl Message {
     fn is_blank(&self) -> bool {
-        self.text.is_empty() && self.sound.is_empty()
+        self.text.is_empty() && self.sound.is_none()
     }
 }
 
@@ -49,7 +50,8 @@ struct Inner {
     important: VecDeque<(Message, i64)>,
     /// Chat and notices: they expire and are not repeated. (message, key to compare, arrival)
     discardable: VecDeque<(Message, String, u64)>,
-    last: Option<(String, u64)>,
+    /// What was read in the last minute, and when.
+    read: Vec<(String, u64)>,
     paused: bool,
     muted: bool,
     skip: bool,
@@ -61,7 +63,8 @@ struct Inner {
 impl Inner {
     fn enqueue(&mut self, text: Message, key: &str, now: u64) -> bool {
         let key = key.trim().to_lowercase();
-        let just_read = self.last.as_ref().is_some_and(|(c, t)| *c == key && now - t < EXPIRY_MS);
+        self.read.retain(|(_, t)| now.saturating_sub(*t) < EXPIRY_MS);
+        let just_read = self.read.iter().any(|(c, _)| *c == key);
         if just_read || self.discardable.iter().any(|d| d.1 == key) {
             return false;
         }
@@ -98,7 +101,7 @@ impl Inner {
         }
         while let Some((text, key, arrived)) = self.discardable.pop_front() {
             if now - arrived <= EXPIRY_MS {
-                self.last = Some((key, now));
+                self.read.push((key, now));
                 return Some(text);
             }
         }
@@ -140,6 +143,18 @@ impl Queue {
         });
     }
 
+    /// Only if nothing else is waiting: for the sounds of what never stops coming.
+    pub fn if_free(&self, m: impl Into<Message>) {
+        let m = m.into();
+        self.add(|i| {
+            let fits = !m.is_blank() && !i.muted && i.pending() == 0;
+            if fits {
+                i.important.push_back((m, 0));
+            }
+            fits
+        });
+    }
+
     /// Goals reached: they go before everything else.
     pub fn urgent(&self, m: impl Into<Message>) {
         let m = m.into();
@@ -161,7 +176,7 @@ impl Queue {
     /// What was just read, or is about to be, may be read again. For tests: pressing the button twice sounds twice.
     pub fn allow_repeats(&self) {
         let mut i = self.inner.lock().unwrap();
-        i.last = None;
+        i.read.clear();
         i.discardable.iter_mut().for_each(|d| d.1.clear());
     }
 
@@ -364,5 +379,15 @@ mod tests {
         assert_eq!(speed(5), 1.0);
         assert!((speed(7) - 1.1).abs() < 1e-9);
         assert_eq!(speed(500), 1.5);
+    }
+
+    #[test]
+    fn two_repeated_messages_taking_turns_are_read_once() {
+        let mut c = Inner::default();
+        for (t, key) in [(0, "a"), (1, "b")] {
+            assert!(c.enqueue(key.into(), key, t) && c.pop(t).is_some());
+        }
+        assert!(!c.enqueue("a".into(), "a", 2) && !c.enqueue("b".into(), "b", 3));
+        assert!(c.enqueue("a".into(), "a", EXPIRY_MS));
     }
 }

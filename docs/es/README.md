@@ -39,7 +39,7 @@ desconocido: «Más información» y «Ejecutar de todas formas».
 [Por qué avisa, y cómo comprobar tu archivo](MANUAL.md#avisos-al-instalarla).
 
 En Windows el panel tiene su propia ventana, que ocupa unos 130 MB mientras está abierta. Ciérrala y esa memoria vuelve:
-la app sigue leyendo desde su icono junto al reloj. En Linux el panel se abre en tu navegador.
+la app pregunta si sigue leyendo desde su icono junto al reloj o se cierra. En Linux el panel se abre en tu navegador.
 
 Lo demás, paso a paso, está en el [manual](MANUAL.md). **¿Algo no funciona?**
 [Busca aquí lo que ves](MANUAL.md#algo-no-funciona).
@@ -56,15 +56,17 @@ Lo demás, paso a paso, está en el [manual](MANUAL.md). **¿Algo no funciona?**
 Copia el enlace de cada uno en el panel y pégalo en tu programa: una fuente «Link» en **TikTok LIVE Studio**, o una fuente
 «Navegador» en **OBS**.
 
-Son dieciocho: chat, alertas, audio, subtítulos, avatar, top de donadores, top de likes, último y mayor regalo, metas,
-espectadores, temporizador, sorteo, encuesta, canción, ruleta, duelo, subasta y puntos. Cambias colores, letra y tamaño,
-o todo con tu propio CSS.
+Son veintiséis: chat, alertas, audio, subtítulos, avatar, top de donadores, top de likes, último y mayor regalo, metas,
+espectadores, temporizador, sorteo, encuesta, canción, ruleta, duelo, subasta, puntos, juegos de chat, trono,
+contadores, qué hace cada regalo, carrera de canicas, frasco de regalos, fuegos artificiales y corazones. Cambias colores, letra y tamaño, o todo con tu propio CSS.
 
 ## Juega con tu público
 
 ![La ruleta, una encuesta y un duelo en un directo](play.webp)
 
 ![Ruleta, duelo entre dos equipos, subasta y puntos](games.webp)
+
+![Carrera de canicas, frasco de regalos, fuegos artificiales y corazones](effects.webp)
 
 Un regalo puede girar la ruleta, sumar a un equipo, pujar, dar minutos al temporizador, cambiar la escena de OBS, pulsar
 una tecla en tu juego o llamar a un monstruo en Minecraft.
@@ -90,7 +92,7 @@ abres un sorteo. En Android también funciona sola, sin computadora.
 | **Alertas** | Por regalo, diamantes, likes, seguidor, suscripción, comando o meta, con sonido, imagen y frase |
 | **Dinámicas** | Temporizador, metas, sorteo, encuesta, ruleta, duelo, subasta, puntos y recordatorios |
 | **VTubers** | Un avatar que mueve la boca con la voz, y atajos de VTube Studio |
-| **Otros programas** | [API](API.md), webhooks, Minecraft, teclas, Stream Deck y atajos de teclado |
+| **Otros programas** | [API](API.md), webhooks, Streamer.bot, Minecraft, teclas, Stream Deck y atajos de teclado |
 | **Al terminar** | Un resumen de cada directo |
 | **Idiomas** | Menús en español o inglés; directos en español, inglés o portugués. Se eligen por separado |
 

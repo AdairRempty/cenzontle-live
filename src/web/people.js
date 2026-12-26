@@ -149,7 +149,7 @@ function voiceControls(v, onChange, chips) {
     : el("select", { "aria-label": t("Voice"), onchange: e => put("voice", e.target.value) }, ...options.map(([x, name]) => new Option(name, x)));
   choose.hidden = options.length < 2;
   const slider = (key, name) => {
-    const said = el("output"), bar = el("input", { type: "range", min: 0.5, max: 2, step: 0.05, oninput: () => said.textContent = number(Number(bar.value)) + "×", onchange: () => put(key, Number(bar.value)) });
+    const said = el("output"), bar = el("input", { type: "range", min: 0.5, max: 2, step: 0.05, "aria-label": t(name).replace(/:$/, ""), oninput: () => said.textContent = number(Number(bar.value)) + "×", onchange: () => put(key, Number(bar.value)) });
     bar.value = v[key];
     bar.oninput();
     return el("label", {}, el("span", {}, t(name) + " ", said), bar);

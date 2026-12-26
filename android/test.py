@@ -72,6 +72,25 @@ def process():
     return adb("shell", "pidof", APP, must_work=False).strip()
 
 
+def tap(text):
+    """Taps what says `text`. false if it is not on the screen."""
+    said = adb("shell", "uiautomator", "dump", "/sdcard/screen.xml", "2>&1", must_work=False)
+    screen = adb("shell", "cat", "/sdcard/screen.xml", must_work=False)
+    adb("shell", "rm", "-f", "/sdcard/screen.xml")
+    found = re.search(rf'text="{re.escape(text)}"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', screen, re.I)  # it shows buttons in capitals
+    if not found:
+        texts = re.findall('text="([^"]+)"', screen)[:20]
+        print(f"  “{text}” is not on the screen: {said.strip()} {texts}", flush=True)
+        return False
+    left, top, right, bottom = map(int, found.groups())
+    adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
+    return True
+
+
+def in_front():
+    return any("Resumed" in l and APP in l for l in adb("shell", "dumpsys", "activity", "activities").splitlines())
+
+
 def ram(when):
     data = adb("shell", "dumpsys", "meminfo", APP)
     total = re.search(r"TOTAL(?: PSS)?:?\s+(\d+)", data[data.find("App Summary"):])
@@ -104,7 +123,13 @@ adb("shell", "pm", "disable-user", "--user", "0", "com.google.android.gms", must
 adb("logcat", "-c")
 adb("logcat", "-b", "crash", "-c", must_work=False)
 checking = None
-simulator = subprocess.Popen([sys.executable, str(root / "tests/fake_tiktok.py"), "9000", "2"], stdout=subprocess.DEVNULL)
+
+
+def simulate():
+    return subprocess.Popen([sys.executable, str(root / "tests/fake_tiktok.py"), "9000", "2"], stdout=subprocess.DEVNULL)
+
+
+simulator = simulate()
 try:
     adb("reverse", "tcp:9000", "tcp:9000")
     port = int(adb("forward", "tcp:0", "tcp:8765"))
@@ -151,6 +176,19 @@ try:
     request("/connect", b"")
     wait("connects again", lambda: request("/panel")["connected"], 30)
     wait("does not let the phone sleep", lambda: "tts:live" in adb("shell", "dumpsys", "power"), 30)
+    # Android only describes a screen that stays still, and with a chat it never does: TikTok goes away for a moment.
+    simulator.kill()
+    wait("notices the outage", lambda: not request("/panel")["connected"], 30)
+    assert in_front(), "the app is not in front"
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    wait("in the middle of a live, leaving asks what to do", lambda: tap("Always do this. It can be changed in Settings."), 60)
+    assert in_front(), "it left without waiting for the answer"
+    capture("question")
+    # A slow emulator can lose a tap: whoever sees the question still there taps again.
+    wait("the answer takes it to the background", lambda: not in_front() or tap("Keep reading") and not in_front(), 60)
+    assert request("/config")["config"]["on_close"] == "background", "the answer was not saved"
+    simulator = simulate()
+    wait("connects by itself after the outage", lambda: request("/panel")["connected"], 90)
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
     adb("shell", "cmd", "statusbar", "expand-notifications", must_work=False)
     time.sleep(3 * PATIENCE)
@@ -180,12 +218,14 @@ try:
     time.sleep(3 * PATIENCE)
     capture("after-the-check")
 
-    # “Close”, in the notification: nothing stays open, and what is written once a minute is written before leaving.
+    # Quitting, the same as “Close” in the notification: nothing stays open, and what is written once a minute is
+    # written before leaving.
+    request("/config", b'{"on_close": "quit"}')
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    wait("with “Quit” chosen, leaving closes it", lambda: not process(), 30)
     adb("root", must_work=False)
     adb("wait-for-device")
     if adb("shell", "id", "-u").strip() == "0":
-        adb("shell", "am", "startservice", "-n", f"{APP}/.LiveService", "-a", "close")
-        wait("closes", lambda: not process(), 30)
         assert "session.json" in adb("shell", "ls", "-R", f"/data/data/{APP}"), "the live was not saved when closing"
         print("ok: saves the live when closing", flush=True)
     assert APP not in adb("logcat", "-b", "crash", "-d", must_work=False), adb("logcat", "-b", "crash", "-d")

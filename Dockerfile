@@ -30,8 +30,6 @@ LABEL org.opencontainers.image.title="cenzontle-live" \
 ENV XDG_CONFIG_HOME=/data XDG_DATA_HOME=/data
 USER 1000:1000
 EXPOSE 8765
-# As the first process of the container, the app would ignore the usual signal.
-STOPSIGNAL SIGKILL
 # bash is enough: no need to install curl.
 HEALTHCHECK --timeout=5s CMD ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/${PORT:-8765} && printf 'GET /icon.svg HTTP/1.1\\r\\n\\r\\n' >&3 && read -r r <&3 && [[ $r == *' 200 '* ]]"]
 ENTRYPOINT ["cenzontle-live", "--server"]

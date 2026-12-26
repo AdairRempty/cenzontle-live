@@ -150,17 +150,22 @@ class Obs:
             pass
         self.clients[:] = [x for x in self.clients if x[0] is not c]
 
-    def handle(self, c):
+    def greet(self, c):
+        """Turns the connection into a WebSocket."""
         d = b""
         while b"\r\n\r\n" not in d:
             t = c.recv(4096)
             if not t:
-                return
+                return False
             d += t
         key = next(l.split(": ", 1)[1] for l in d.decode().split("\r\n") if l.lower().startswith("sec-websocket-key:"))
         acepta = base64.b64encode(hashlib.sha1((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest()).decode()
         c.sendall(f"HTTP/1.1 101 X\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {acepta}\r\n\r\n".encode())
+        return True
 
+    def handle(self, c):
+        if not self.greet(c):
+            return
         write = threading.Lock()
         challenge, salt = (base64.b64encode(os.urandom(32)).decode() for _ in range(2))
         hello = {"obsWebSocketVersion": "5.5.2", "rpcVersion": 1}

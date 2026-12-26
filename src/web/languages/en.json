@@ -18,7 +18,11 @@
     "duel": "{team} wins the duel!",
     "tie": "It's a tie!",
     "auction": "{nick} takes {item} with {diamonds} diamonds!",
-    "no_bids": "Nobody bid for {item}."
+    "no_bids": "Nobody bid for {item}.",
+    "quiz": "{nick} got it! It was {answer}.",
+    "quiz_nobody": "Nobody got it. It was {answer}.",
+    "prediction": "It was {answer}! Right answers: {count}",
+    "race": "{nick} won the race!"
   },
   "variables": {
     "nick": "nick",
@@ -37,6 +41,7 @@
     "points": "!points"
   },
   "overlay": {
+    "spins": "Spins the wheel",
     "gifters": "Top gifters",
     "top_likes": "Top likers",
     "diamonds": "Diamonds",
@@ -60,7 +65,14 @@
     "ends": "Auction over",
     "nobody": "No gifts yet",
     "type_team": "Type your team",
-    "versus": "vs"
+    "versus": "vs",
+    "quiz_word": "Guess the word",
+    "quiz_letters": "Put the letters in order",
+    "quiz_number": "Guess the number",
+    "quiz_sum": "How much is it?",
+    "quiz_questions": "Question",
+    "quiz_between": "Between {a} and {b}",
+    "race": "Marble race: type"
   },
   "songs": {
     "empty": "type {} and the song's name",
@@ -85,8 +97,8 @@
     "moderators": "moderators"
   },
   "moderation": {
-    "light": "nigger*, nigga*, faggot*, fag, fags, tranny, trannies, shemale*, chink, chinks, gook, gooks, kike, kikes, spic, spics, wetback*, raghead*, towelhead*, beaner, beaners, retard, retards, retarded, kys, kill yourself, go kill yourself, hang yourself, hope you die, i will kill you, i will rape you, gonna kill you, gonna rape you, i know where you live, pedophil*, paedophil*, heil hitler, sieg heil, white power",
-    "medium": "pakis, fuck*, fucc*, fck*, fuk, fuking, motherfuck*, mf, mfer*, stfu, gtfo, bitch*, biatch*, cunt*, whore*, slut*, thot, thots, asshole*, arsehole*, dickhead*, dick, dicks, cock, cocks, cocksuck*, pussy, pussies, twat*, wank*, prick, pricks, blowjob*, handjob*, cumshot*, cumming, jizz*, tits, titties, boobs, porn*, xxx, nudes, onlyfans, send nudes, dildo*, orgasm*, masturbat*, jerk off, suck my*, horny",
+    "light": "nigger*, nigga*, faggot*, fag, fags, tranny, trannies, shemale*, chink, chinks, gook, gooks, spic, spics, wetback*, raghead*, towelhead*, beaner, beaners, retard, retards, retarded, kys, kill yourself, go kill yourself, hang yourself, hope you die, i will kill you, i will rape you, gonna kill you, gonna rape you, i know where you live, pedophil*, paedophil*, heil hitler, sieg heil, white power",
+    "medium": "pakis, kike, kikes, fuck*, fucc*, fck*, fuk, fuking, motherfuck*, mf, mfer*, stfu, gtfo, bitch*, biatch*, cunt*, whore*, slut*, thot, thots, asshole*, arsehole*, dickhead*, dick, dicks, cock, cocks, cocksuck*, pussy, pussies, twat*, wank*, prick, pricks, blowjob*, handjob*, cumshot*, cumming, jizz*, tits, titties, boobs, porn*, xxx, nudes, onlyfans, send nudes, dildo*, orgasm*, masturbat*, jerk off, suck my*, horny",
     "strict": "shit*, bullshit*, horseshit, damn*, goddamn*, dammit, crap, crappy, ass, asses, dumbass*, jackass*, badass*, piss, pissed, pissing, bastard*, bollocks, bugger*, douche*, screw you, sucks, idiot*, moron*, stupid*, dumb, imbecile*, loser, losers, shut up, hate you, boob, penis*, vagina*, sex, sexy, sexual*, naked, butt, butts, wtf, lmfao, cocaine, weed, drugs, hell"
   }
 }

@@ -5,6 +5,84 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions
 [Semantic Versioning](https://semver.org).
 
+## [1.1.0-rc.1] - 2026-12-26
+
+### Added
+
+- **Streamer.bot**: a rule can run one of its actions, with who did it and what as arguments. It is connected in
+  **Alerts**, and its actions are suggested by name.
+- When closing the window on Windows, or leaving with “Back” during a live on Android, the app asks whether to keep reading
+  in the background or quit, and it can remember it.
+- A **Settings** section in the panel and on the phone: languages, window, keyboard shortcuts and backup, which were spread
+  over others.
+- **Profiles**: everything set up for each kind of live, to change between them with one click.
+- **Counters** of deaths, wins or anything else, by hand, from the chat or with a rule, and their overlay.
+- **Chat games**: hidden word, jumbled letters, guess the number, quick sums and your own questions.
+- **Predictions**: say which option of a poll was right, and whoever chose it earns points. Taking part is free.
+- A **throne** for whoever sent the biggest gift, until someone beats it.
+- **Several overlays in one link**, placed by dragging or with sliders, with the parts that TikTok covers shaded. With twelve of them, those with nothing to show are not
+  even loaded: at rest they add 6 MB to the browser instead of 25.
+- **Marble race** for up to 30 people from the chat.
+- **Gift jar**, **fireworks** with the name for big gifts and **hearts** with the likes. They are off until you turn them on, and
+  next to each one it says how much memory it needs.
+- **Video** in alerts, MP4 or WebM.
+- An overlay with **what each gift does**, which fills itself in from the rules.
+- **A sound for each moment**, such as goals, followers or the giveaway, with the voice or instead of it. Several take turns,
+  the tone can vary, and there are eight sounds included.
+- Goals for up to six gifts, such as 50 roses and 3 galaxies. A goal that is reached shows who helped the most, and with
+  `{nick}` its message names them.
+- Rules only for followers, subscribers, the fan club, gifters or moderators; for someone's first message in the live; for
+  one person; and with a wait for each person.
+
+### Changed
+
+- Lighter in the streaming program: the overlays open in it ask the app together. Nine of them at rest went from 5.6 % of a
+  processor core to 0.1 %, and after 9 minutes, from 194 MB, still rising, to a steady 80 MB.
+- Lighter in big lives: 20 % less CPU with a very fast chat, and the timer no longer wakes the computer every second.
+- Up to 50,000 people in a giveaway or a poll, as in duels.
+
+### Fixed
+
+- “OBS or another program”, in Overlays, always showed in English.
+- New Super Fans, which is what TikTok now calls the subscribers of a live, were ignored. They count as subscriptions.
+- A gift streak was lost if the connection dropped before it ended.
+- Questions from TikTok's question box were not read.
+- After changing the address of the Minecraft server, commands still went to the previous one, and only the first wrong
+  command was reported.
+- In polls, giveaways, duels and commands, “si” did not count as “sí”. Accents no longer matter.
+- When two people tied in an auction, the first in alphabetical order won instead of whoever got there first.
+- If two people with the same nickname were in a giveaway, there was no way to know who had won.
+- Testing a command during a live could put “Test” into the giveaway.
+- A rule waiting to repeat also silenced the general one; and a rule for “Rose” could take the place of the one for “Rose
+  Hand”.
+- Points were charged for a wheel that was not going to spin.
+- The word filter blocked “Kike” and numbers such as 455, and let through “pu.ta” or your own words written “m4la”. If the
+  settings file was damaged, it was off until something was changed.
+- Two repeated messages taking turns were read again and again.
+- “no no no nos vemos” was read as “nononos vemos”.
+- A moderator could block another one, or the streamer.
+- With the panel open on two devices, one could undo what was changed on the other.
+- What was just added in the panel could vanish if a change arrived from elsewhere at that moment.
+- When not everything fit, the chat overlay hid the newest messages instead of the oldest.
+- After typing another username during a live, the app kept following the previous one.
+- Long names, large figures and long lists of songs pushed other things out of place, above all on phones; and names written
+  from right to left turned the rest of the line around.
+- Settings that could not be read when opening, or with a single value that was not understood, were replaced by the factory
+  ones. Now everything valid is kept, with a copy of the previous file, and the panel says so. The same for points.
+- With the disk full, uploading a sound destroyed the previous one with the same name, and settings and the summary of a
+  live could be lost.
+- On Linux and in the container, up to a minute of points and of the live was lost when closing.
+- Sounds whose names have no Latin letters replaced each other.
+- If an antivirus removed part of the voice engine, downloading a voice again did not repair it.
+- The API took a body sent in pieces (chunked) for an empty one. It now answers 411.
+- When TikTok suspended a live, the app kept trying as if the connection had failed.
+
+### Security
+
+- When a webhook failed, its full address, which may contain a key, was shown in the panel and the log. Now only the site is.
+- “Change links” also ends the overlays and programs that were already connected with the previous ones.
+- Another website open in the browser could cut the voice playing on the computer's speakers.
+
 ## [1.0.1] - 2026-12-25
 
 ### Fixed

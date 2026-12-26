@@ -18,7 +18,11 @@
     "duel": "{team} venceu o duelo!",
     "tie": "Empate!",
     "auction": "{nick} leva {item} com {diamonds} diamantes!",
-    "no_bids": "Ninguém ofereceu por {item}."
+    "no_bids": "Ninguém ofereceu por {item}.",
+    "quiz": "{nick} acertou! Era {answer}.",
+    "quiz_nobody": "Ninguém acertou. Era {answer}.",
+    "prediction": "Era {answer}! Acertos: {count}",
+    "race": "{nick} ganhou a corrida!"
   },
   "variables": {
     "nick": "nick",
@@ -37,6 +41,7 @@
     "points": "!pontos"
   },
   "overlay": {
+    "spins": "Gira a roleta",
     "gifters": "Top doadores",
     "top_likes": "Top curtidas",
     "diamonds": "Diamantes",
@@ -60,7 +65,14 @@
     "ends": "Leilão encerrado",
     "nobody": "Ainda sem presentes",
     "type_team": "Escreva sua equipe",
-    "versus": "vs"
+    "versus": "vs",
+    "quiz_word": "Adivinhe a palavra",
+    "quiz_letters": "Ordene as letras",
+    "quiz_number": "Adivinhe o número",
+    "quiz_sum": "Quanto é?",
+    "quiz_questions": "Pergunta",
+    "quiz_between": "Entre {a} e {b}",
+    "race": "Corrida de bolinhas: escreva"
   },
   "songs": {
     "empty": "escreva {} e o nome da música",

@@ -23,7 +23,7 @@ async function saved(what, condition) {
 const lost = (sent, kept, path = '') => typeof sent !== 'object' || !sent ? []
   : Object.keys(sent).flatMap(k => kept?.[k] === undefined ? [`${path}.${k}`] : lost(sent[k], kept[k], `${path}.${k}`));
 /** What only comes sometimes. */
-const OPTIONAL = /\.(hidden|id|drawing|photo|text|speech)$/;
+const OPTIONAL = /\.(hidden|id|name|drawing|photo|text|speech)$/;
 /** In the page: notes down every piece of data it asks for and the app does not send. */
 function strict() {
   const seen = new Set();
@@ -40,6 +40,9 @@ function strict() {
     // The settings are edited in place, and that is checked when they are saved.
     return u.pathname === '/config' ? data : watch(data, u.pathname + (u.searchParams.get('m') ?? ''));
   };
+  // The overlays get theirs as text, from the worker they share.
+  const parse = JSON.parse;
+  if (location.pathname === '/overlay') JSON.parse = text => watch(parse(text), '/state' + new URLSearchParams(location.search).get('m'));
 }
 const ok = (what, condition) => { assert(condition, what); console.log('ok:', what); };
 
@@ -71,19 +74,23 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
 
   // ---- The language of the menus and that of the live, in every combination ----
   const p = await open('es-MX', 1366, 900, '/');
-  ok('a browser in Spanish gets the menus in Spanish', await p.textContent('nav a[href="#phrases"] span') === 'Frases');
+  await p.waitForFunction(() => document.querySelector('nav a[href="#phrases"] span').textContent === 'Frases');
+  console.log('ok: a browser in Spanish gets the menus in Spanish');
   const live = p.locator('select[name=language]'), menus = p.locator('#ui_language'), phrase = p.locator('[name="phrases.follow"]');
-  await go(p, 'phrases');
+  await go(p, 'settings');
+  ok('without a window of its own there is nothing to ask about it', process.platform === 'win32' || !await p.isVisible('#window-settings'));
   for (const [menu, spoken, title, expected, button] of [
     ['es', 'en', 'Frases', '{nick} followed you!', '{gift}'],
     ['es', 'es', 'Frases', '¡{nick} te empezó a seguir!', '{regalo}'],
     ['en', 'es', 'Phrases', '¡{nick} te empezó a seguir!', '{regalo}'],
     ['en', 'en', 'Phrases', '{nick} followed you!', '{gift}'],
   ]) {
+    await go(p, 'settings');
     if (await menus.inputValue() !== menu) { await Promise.all([p.waitForNavigation(), menus.selectOption(menu)]); await pause(400); }
     if (await live.inputValue() !== spoken) await live.selectOption(spoken);
     await saved(`menus in ${menu}, live in ${spoken}`, c => c.language === spoken && c.phrases.follow === expected);
     await pause(250);
+    await go(p, 'phrases');
     ok('  the menus stay in their language', await p.textContent('[data-page=phrases] h2') === title && await phrase.inputValue() === expected);
     const gift = p.locator('[name="phrases.gift"]'), box = p.locator('#phrase-list .box', { has: gift });
     await gift.fill('');
@@ -96,9 +103,11 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   await p.locator('[name="phrases.follow"]').fill('Hey {nick}');
   await p.locator('[name="phrases.follow"]').blur();
   await saved('a phrase of your own', c => c.phrases.follow === 'Hey {nick}');
+  await go(p, 'settings');
   await live.selectOption('es');
   await saved('changing the language respects it and changes the rest', c => c.phrases.follow === 'Hey {nick}' && c.phrases.share.includes('compartió') && c.songs.command === '!cancion');
   await pause(300);
+  await go(p, 'phrases');
   await p.click('#restore-phrases');
   await saved('restored', c => c.phrases.follow.includes('seguir'));
   await p.click('#notice-button');
@@ -142,6 +151,20 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
 
   // ---- Rules, gifts and the rest of the sections ----
   await go(p, 'alerts');
+  // Every moment the panel offers is one the app knows, and what is chosen is kept.
+  const moments = await p.locator('#new-sound option').evaluateAll(l => l.map(o => o.value).filter(Boolean));
+  for (const m of moments) { await p.selectOption('#new-sound', m); await p.waitForSelector(`#sound-${m}[open]`); }
+  await p.selectOption('#sound-goal_likes select >> nth=0', ':bell');
+  await p.locator('#sound-goal_likes label', { hasText: 'Tone' }).locator('select').selectOption('1');
+  await p.locator('#sound-goal_likes label', { hasText: 'Without the voice' }).locator('input').check();
+  await pause(300);
+  const soundsOf = async () => (await config()).sounds;
+  ok(`the app keeps the sounds of the ${moments.length} moments`, moments.length > 15 && Object.keys(await soundsOf()).sort().join() === [...moments].sort().join());
+  assert.deepEqual((await soundsOf()).goal_likes, { files: [':fanfare', ':bell'], in_order: false, vary: 1, volume: 100, only: true });
+  await p.click('#sound-goal_likes button:text("Listen")');
+  for (const m of moments) { await p.click(`#sound-${m} .chips button >> nth=0`); if (m === 'goal_likes') await p.click(`#sound-${m} .chips button >> nth=0`); }
+  await pause(300);
+  ok('without any sound, the moment goes away', !Object.keys(await soundsOf()).length && !await p.locator('#sounds > *').count());
   await p.click('#new-rule');
   await saved('a new rule', c => c.rules.length === 1);
   const when = p.locator('#rules [data-key=when]');
@@ -160,17 +183,19 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   await add('minecraft');
   await p.fill('#rules [data-key=minecraft]', 'say {nick}');
   await p.locator('#rules [data-key=minecraft]').blur();
+  await add('who');
+  await p.selectOption('#rules [data-key=who]', 'subscribers');
   await add('wait');
   ok('the added action gets the focus', await p.locator('#rules [data-key=wait]').evaluate(e => e === document.activeElement));
   await p.fill('#rules [data-key=wait]', '7');
   await p.locator('#rules [data-key=wait]').blur();
-  await saved('actions of a rule', c => c.rules[0].webhook === 'https://example.com/x' && c.rules[0].minecraft === 'say {nick}' && c.rules[0].wait === 7);
+  await saved('actions of a rule', c => c.rules[0].webhook === 'https://example.com/x' && c.rules[0].minecraft === 'say {nick}' && c.rules[0].wait === 7 && c.rules[0].who === 'subscribers');
   ok('without Windows, OBS or points they are not offered', !await p.locator('#rules :is([data-add=keys], [data-add=obs], [data-add=cost], [data-add=wheel])').count());
   await p.reload();
   await pause(500);
   await p.click('#rules summary');
-  ok('they are still there on coming back', (await p.locator('#rules [data-action]').evaluateAll(e => e.map(x => x.dataset.action))).join() === 'screen,minecraft,webhook,wait');
-  for (const a of ['webhook', 'minecraft', 'wait']) { await p.click(`#rules [data-action=${a}] > button`); await pause(120); }
+  ok('they are still there on coming back', (await p.locator('#rules [data-action]').evaluateAll(e => e.map(x => x.dataset.action))).join() === 'screen,minecraft,webhook,wait,who');
+  for (const a of ['webhook', 'minecraft', 'wait', 'who']) { await p.click(`#rules [data-action=${a}] > button`); await pause(120); }
   await saved('and removed they leave nothing', c => JSON.stringify(c.rules[0]) === JSON.stringify(start));
   ok('keys have their name', await p.evaluate(() => [['a', 'KeyQ', {}], ['F5', 'F5', { ctrlKey: true }], ['!', 'Digit1', { shiftKey: true }], ['Shift', 'ShiftLeft', { shiftKey: true }], ['ñ', 'Semicolon', {}], ['Meta', 'MetaLeft', {}]]
     .map(([key, code, extra]) => keysOf(new KeyboardEvent('keydown', { key, code, ...extra }))).join()) === 'a,ctrl+f5,shift+1,shift,;,');
@@ -203,7 +228,7 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   await p.click('#raffle-open');
   await p.locator('#poll-options input').first().fill('Rojo');
   await p.locator('#poll-options input').last().fill('Azul');
-  await p.click('#poll-open');
+  await p.locator('#poll-options input').last().press('Enter');
   await p.click('#clock-button');
   await p.fill('#wheel [aria-label^=Add]', 'Sing, Dance');
   await p.press('#wheel [aria-label^=Add]', 'Enter');
@@ -224,6 +249,57 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   await p.locator('#auction input').nth(0).press('Enter');
   await p.waitForFunction(() => /A drawing · 00:0/.test(document.querySelector('#auction [role=status]').textContent));
   console.log('ok: a duel and an auction are opened');
+  await p.locator('#poll-right summary').click();
+  await p.selectOption('#poll-right select', { label: '2. Azul' });
+  await p.click('#poll-right button');
+  await p.waitForFunction(() => document.querySelector('#poll-state').textContent.includes('✅ 2. Azul') && document.querySelector('#poll-right').hidden);
+  console.log('ok: a prediction gets its right answer, only once');
+  await p.selectOption('#quiz select', 'number');
+  await p.click('#quiz button >> nth=0');
+  await p.waitForFunction(() => document.querySelector('#quiz').textContent.includes('1 – 100'));
+  await p.click('#quiz button:text("End now")');
+  await p.waitForFunction(() => /Nobody got it: \d+/.test(document.querySelector('#quiz').textContent));
+  await p.click('#quiz button:text("Remove")');
+  await p.waitForSelector('#quiz select');
+  console.log('ok: a chat game is opened, ended and removed');
+  await p.fill('#race input', 'go');
+  await p.press('#race input', 'Enter');
+  await p.waitForFunction(() => /«go»[^]*Participants: 0/.test(document.querySelector('#race').innerText));
+  for (const who of ['Ana', 'Beto']) await fetch(U + '/simulate', { method: 'POST', headers: { 'X-Panel': '1' }, body: JSON.stringify({ kind: 'chat', message: 'go', who }) });
+  await p.waitForFunction(() => /Participants: 2/.test(document.querySelector('#race').innerText));
+  await p.click('#race button:text("Start the race")');
+  await p.waitForFunction(() => document.querySelector('#race').innerText.includes('🏆'), null, { timeout: 25000 });
+  console.log('ok: a marble race has a winner');
+  await p.fill('#counters .row input', 'Deaths');
+  await p.locator('#counters .row input').press('Enter');
+  await p.click('[aria-label="One more: Deaths"]');
+  await p.waitForFunction(() => document.querySelector('#counters input[type=number]').value === '1');
+  // With settings from elsewhere halfway: what is being added must not vanish when they arrive.
+  let arrive;
+  const halfway = new Promise(r => arrive = r), requested = new Promise(r => p.route('**/config', async route => { r(); await halfway; await route.continue(); }, { times: 1 }));
+  await p.evaluate(() => document.activeElement.blur());
+  await fetch(U + '/config', { method: 'POST', headers: { 'X-Panel': '1' }, body: JSON.stringify({ like_goal: 777 }) });
+  await requested;
+  await p.click('#new-gift-goal');
+  const arrived = p.waitForResponse(r => r.url().endsWith('/config'));
+  arrive();
+  await arrived;
+  await p.waitForTimeout(200);
+  ok('what is being added stays when settings from elsewhere arrive', await p.locator('#gift-goals input').count() === 2);
+  await p.fill('#gift-goals input >> nth=0', 'Rose');
+  await p.locator('#gift-goals input').nth(0).press('Tab');
+  await saved('a goal for a gift', c => c.gift_goals[0]?.gift === 'Rose' && c.gift_goals[0].goal === 50 && c.counters[0].value === 1);
+  await go(p, 'settings');
+  await p.fill('#profile-name', 'Singing');
+  await p.locator('#profile-name').press('Enter');
+  await p.waitForSelector('[aria-label="Use: Singing"]');
+  await fetch(U + '/config', { method: 'POST', headers: { 'X-Panel': '1' }, body: JSON.stringify({ volume: 31, ignored_users: ['@troll'] }) });
+  await p.click('[aria-label="Use: Singing"]');
+  await saved('a profile brings back the settings, but nobody who was blocked', c => c.volume !== 31 && c.ignored_users.includes('@troll'));
+  await p.click('#notice-button');
+  await saved('changing the profile can be undone', c => c.volume === 31 && c.ignored_users.includes('@troll'));
+  await fetch(U + '/config', { method: 'POST', headers: { 'X-Panel': '1' }, body: JSON.stringify({ volume: 100, ignored_users: [] }) });
+  await go(p, 'activities');
   await p.check('[name="points.enabled"]');
   await saved('points', c => c.points.enabled && c.points.per_diamond > 0);
   await p.fill('header [name=username]', 'test');
@@ -256,10 +332,50 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
 
   // ---- A size for each overlay ----
   await go(p, 'overlays');
+  const gear = m => p.click(`#overlay-${m} [aria-expanded]`);
+  // A goal that is reached says who helped.
+  await fetch(U + '/config', { method: 'POST', headers: { 'X-Panel': '1' }, body: JSON.stringify({ diamond_goal: 1 }) });
+  const goals = await open('en-US', 400, 500, '/overlay?m=goals');
+  await goals.waitForFunction(() => /🙌 \S/.test(document.body.innerText));
+  console.log('ok: a goal that is reached says who helped');
+  await goals.close();
+  await fetch(U + '/config', { method: 'POST', headers: { 'X-Panel': '1' }, body: JSON.stringify({ diamond_goal: 0 }) });
+  // Those that move: off they draw nothing, on they do, and quiet they stop.
+  const moving = await Promise.all(['jar', 'fireworks', 'hearts'].map(m => open('en-US', 400, 500, `/overlay?m=${m}`)));
+  await pause(500);
+  ok('off, the effects draw nothing', !(await Promise.all(moving.map(o => o.locator('canvas, .heart').count()))).some(Boolean));
+  for (const m of ['jar', 'fireworks', 'hearts']) await p.check(`[name="effects.${m}"]`);
+  await gear('fireworks');
+  await p.fill('[name="effects.fireworks_from"]', '90000');
+  await p.locator('[name="effects.fireworks_from"]').blur();
+  await saved('the effects are on', c => c.effects.jar && c.effects.fireworks && c.effects.hearts && c.effects.fireworks_from === 90000);
+  await moving[0].waitForSelector('canvas');
+  await moving[2].waitForSelector('.hearts', { state: 'attached' });
+  const test = d => fetch(U + '/simulate', { method: 'POST', headers: { 'X-Panel': '1' }, body: JSON.stringify(d) });
+  await test({ kind: 'gift', gift: 'Lion', count: 3, diamonds: 90000, who: 'Luna' });
+  await test({ kind: 'likes', count: 40 });
+  await moving[1].waitForFunction(() => /Luna[^]*0,000/.test(document.body.innerText));
+  await moving[2].waitForSelector('.heart', { state: 'attached' });
+  // The live never stops sending gifts: to see it rest, for a moment there are only three.
+  await moving[0].evaluate(() => {
+    const jar = paint.jar;
+    paint.jar = d => jar(d && [1, 2, 3].map(n => ({ n: 1e6 + n, image: '', diamonds: 20 })));
+    paint.jar([]);
+  });
+  await moving[0].waitForFunction(() => items.length === 3);
+  await pause(5500);
+  const places = () => moving[0].evaluate(() => JSON.stringify(items.map(i => [i.x, i.y])));
+  const settled = await places(), high = await moving[0].evaluate(() => items.every(i => i.y > innerHeight * .8 && i.y < innerHeight));
+  await pause(300);
+  ok(`three gifts at the bottom of the jar, and still: ${settled}`, high && settled === await places());
+  for (const m of ['jar', 'fireworks', 'hearts']) await p.uncheck(`[name="effects.${m}"]`);
+  await moving[0].waitForFunction(() => !document.querySelector('canvas'));
+  await moving[2].waitForFunction(() => !document.querySelector('.heart'));
+  for (const o of moving) await o.close();
   const top = await open('en-US', 800, 600, '/overlay?m=likes&view'), letters = () => top.evaluate(() => getComputedStyle(document.body).fontSize);
   await pause(500);
   const normal = parseFloat(await letters());
-  const field = name => p.locator(`[name="style.overlays.${name}"]`), gear = m => p.click(`#overlay-${m} [aria-expanded]`);
+  const field = name => p.locator(`[name="style.overlays.${name}"]`);
   await gear('likes');
   await field('likes.size').fill('200');
   await saved('the size of one overlay', c => c.style.overlays.likes?.size === 200);
@@ -283,15 +399,85 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   await gear('feed');
   ok('the editor closes', await p.locator('.editor').count() === 0);
 
+  const nameless = await p.evaluate(() => [...document.querySelectorAll('#config input[type=range]')].filter(c => !c.getAttribute('aria-label')).map(c => c.name));
+  ok(`a screen reader says what each slider is for: ${nameless}`, nameless.length === 0);
+
+  // ---- Several overlays in one link ----
+  {
+    await gear('scene');
+    ok('a scene starts empty', await p.locator('.piece').count() === 0);
+    for (const m of ['feed', 'viewers', 'raffle', 'alerts']) await p.check(`[data-in-scene=${m}]`);
+    await saved('what is added has a place, and nothing covers anything', c => {
+      const all = Object.values(c.scene.places);
+      return all.length === 4 && all.every((a, i) => all.slice(i + 1).every(b => a.x + a.wide <= b.x || b.x + b.wide <= a.x || a.y + a.tall <= b.y || b.y + b.tall <= a.y));
+    });
+    // The last one no longer fits.
+    const seen = Object.entries((await config()).scene.places).filter(([m, a]) => m !== 'alerts' && !(a.y >= 10 && (a.y + a.tall <= 62 || a.x >= 78 && a.y + a.tall <= 91)));
+    ok(`nor is it where TikTok writes: ${JSON.stringify(seen)}`, seen.length === 0);
+    const together = await open('en-US', 1080, 1920, '/overlay?m=scene'), asked = new Set();
+    await together.waitForFunction(() => /Ana|Beto/.test(frames.feed?.document.body?.innerText) && /\d/.test(frames.viewers?.document.body?.innerText));
+    together.on('request', r => r.url().includes('/state?') && asked.add(new URL(r.url()).searchParams.get('m')));
+    await pause(1600);
+    ok(`one page asks for all of them: ${[...asked]}`, asked.size === 1 && asked.has('scene'));
+    // Whoever has nothing to show is not even loaded. It wakes up for what comes, and goes back to sleep.
+    const loaded = m => together.evaluate(m => !!frames[m], m);
+    const send = (where, d) => fetch(U + where, { method: 'POST', headers: { 'X-Panel': '1' }, body: JSON.stringify(d ?? {}) });
+    await send('/raffle-remove');
+    await pause(800);
+    await together.reload();
+    await together.waitForFunction(() => frames.feed?.document.body?.innerText);
+    ok(`what has nothing to show is asleep: ${await together.evaluate(() => Object.keys(tell))}`, !await loaded('raffle'));
+    await send('/raffle', { word: 'yo' });
+    await together.waitForFunction(() => frames.raffle?.document.body?.innerText.includes('yo'));
+    await send('/simulate', { kind: 'follow', who: 'Zoe' });
+    await together.waitForFunction(() => frames.alerts?.document.body?.innerText.includes('Zoe'));
+    await send('/raffle-remove');
+    await together.waitForFunction(() => frames.raffle && frames.raffle.resting());
+    await together.waitForFunction(() => { quiet.raffle = -1e9; rest(); return !frames.raffle; });
+    ok('the one on screen does not sleep', await loaded('feed'));
+    await send('/raffle', { word: 'otra yo' });
+    await together.waitForFunction(() => frames.raffle?.document.body?.innerText.includes('otra')); // left open: it is looked at again further down
+    const inScene = m => together.evaluate(m => { const r = document.querySelector(`iframe[name=${m}]`).getBoundingClientRect(); return [r.x / innerWidth, r.y / innerHeight, r.width / innerWidth].map(n => Math.round(100 * n)); }, m);
+    await p.locator('.piece[data-m=viewers]').click();
+    const slider = k => p.getByRole('slider', { name: { wide: 'Wide', y: 'Top' }[k] }), added = (await config()).scene.places.viewers;
+    await slider('wide').press('End');
+    await saved('the keyboard makes it wider, without leaving the scene', c => c.scene.places.viewers.wide === 100 && c.scene.places.viewers.x === 0);
+    await slider('wide').fill('40');
+    await slider('y').press('ArrowRight');
+    await saved('and moves it', c => c.scene.places.viewers.wide === 40 && c.scene.places.viewers.y === added.y + 1);
+    const piece = p.locator('.piece[data-m=viewers]');
+    await piece.scrollIntoViewIfNeeded();
+    const at = await piece.boundingBox(), area = await p.locator('.stage').boundingBox();
+    await p.mouse.move(at.x + 20, at.y + 8);
+    await p.mouse.down();
+    await p.mouse.move(at.x + 20 + area.width / 2, at.y + 8, { steps: 4 });
+    await p.mouse.up();
+    await saved('so does dragging it', c => Math.abs(c.scene.places.viewers.x - 50) <= 1);
+    await pause(1000);
+    ok('it moves on screen without a new link', Math.abs((await inScene('viewers'))[0] - 50) <= 1);
+    const size = () => together.evaluate(() => parseFloat(frames.viewers.getComputedStyle(frames.viewers.document.body).fontSize)), whole = await size();
+    await together.setViewportSize({ width: 540, height: 960 });
+    await pause(300);
+    ok('its letters follow the size of the source', Math.abs(await size() * 2 - whole) < 0.1);
+    await p.uncheck('[data-in-scene=viewers]');
+    await saved('taking one out', c => !c.scene.places.viewers);
+    await together.waitForFunction(() => !frames.viewers && frames.feed);
+    await p.selectOption('[name="scene.shape"]', 'wide');
+    await saved('in the other shape they are placed again', c => c.scene.shape === 'wide' && Object.keys(c.scene.places).length === 3);
+    await together.close();
+    await go(p, 'read');
+    ok('its picture does not stay at work', await p.locator('.stage').count() === 0);
+  }
+
   // ---- Copy and restore ----
-  await go(p, 'history-page');
+  await go(p, 'settings');
   const [download] = await Promise.all([p.waitForEvent('download'), p.click('#backup')]);
   const copy = path.join(folder, 'copy.json'), before = await config();
   await download.saveAs(copy);
   await go(p, 'activities');
   await p.uncheck('[name="points.enabled"]');
   await saved('something changes', c => !c.points.enabled);
-  await go(p, 'history-page');
+  await go(p, 'settings');
   await p.setInputFiles('#restore-file', copy);
   await saved('and the copy brings everything back', c => JSON.stringify(c) === JSON.stringify(before));
 
@@ -306,13 +492,44 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   await pause(300);
   ok('the controls of OBS come out', /OBS|Streaming/.test(await p.innerText('#obs-control .obs-status')) && await p.locator('#obs-control button').count() > 3);
 
+  // ---- Streamer.bot: from the rule to its actions ----
+  const bot = spawn('python3', [path.join(ROOT, 'tests/fake_streamerbot.py'), 8090, 'clave']);
+  children.push(bot);
+  let asked = '';
+  bot.stdout.on('data', d => asked += d);
+  await pause(400);
+  await go(p, 'alerts');
+  await p.click('#new-rule');
+  await pause(120);
+  const last = p.locator('#rules > :last-child');
+  await last.locator('.more summary').click();
+  await last.locator('[data-add=streamerbot]').click();
+  await pause(120);
+  await last.locator('[data-action=streamerbot] button', { hasText: 'Connect Streamer.bot' }).click();
+  ok('the rule leads to where it is connected', await p.locator('#streamerbot-connect').evaluate(e => e === document.activeElement));
+  await p.fill('[name=streamerbot_address]', 'ws://127.0.0.1:8090/');
+  await p.fill('#streamerbot-password', 'clave');
+  await p.click('#streamerbot-connect');
+  await p.waitForFunction(() => document.querySelector('#streamerbot-actions').textContent.includes('Rain of hearts'));
+  ok('the password is not left in sight', await p.inputValue('#streamerbot-password') === '' && await p.getAttribute('#streamerbot-password', 'placeholder') !== '');
+  ok('its actions are suggested', (await p.locator('#streamerbot-list option').evaluateAll(o => o.map(x => x.value))).join() === 'Alarm,Rain of hearts,Thank you');
+  await last.locator('[data-key=when]').selectOption('follow');
+  await pause(200);
+  await last.locator('[data-key=streamerbot]').fill('Alarm');
+  await last.locator('[data-key=streamerbot]').blur();
+  await saved('the action of the rule', c => c.rules.at(-1).streamerbot === 'Alarm' && c.streamerbot_address === '127.0.0.1:8090');
+  await last.locator('button', { hasText: 'Test' }).click();
+  for (let i = 0; i < 40 && !asked.includes('Alarm {'); i++) await pause(50);
+  ok('testing the rule runs it, with its data', asked.includes('Alarm {') && asked.includes('"nick": "Test"') && asked.includes('"roles_follow": true'));
+
   // ---- Everything in Spanish: nothing left in English ----
   const spanish = await open('es-MX', 1366, 900, '/');
+  await go(spanish, 'settings');
   await spanish.selectOption('#ui_language', 'es');
   await pause(900);
   const missing = await spanish.evaluate(known => {
     const seen = new Set(), nodes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    while (nodes.nextNode()) if (!nodes.currentNode.parentNode.closest('script, style, option, #feed')) seen.add(nodes.currentNode.data.trim());
+    while (nodes.nextNode()) if (!nodes.currentNode.parentNode.closest('script, style, #feed')) seen.add(nodes.currentNode.data.trim());
     for (const e of document.querySelectorAll('[aria-label], [title], [placeholder]')) for (const a of ['aria-label', 'title', 'placeholder']) seen.add(e.getAttribute(a));
     return known.filter(k => seen.has(k));
   }, Object.entries(texts).filter(([en, es]) => en !== es && !Object.values(texts).includes(en)).map(([en]) => en));
@@ -326,7 +543,7 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
       await pause(200);
       await fits(`${locale} /mobile#${section}`, m);
     }
-    for (const section of ['read', 'voice', 'phrases', 'gifts', 'alerts', 'activities', 'songs', 'overlays', 'vtuber', 'history-page']) {
+    for (const section of ['read', 'voice', 'phrases', 'gifts', 'alerts', 'activities', 'songs', 'overlays', 'vtuber', 'history-page', 'settings']) {
       await m.goto(`${U}/#${section}`);
       await m.reload();
       await pause(250);
@@ -404,6 +621,65 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
     await p.close();
   }
 
+  // ---- Two panels at once: neither undoes what the other one saves ----
+  {
+    const [one, two] = [await open('en-US', 1366, 900, '/#phrases'), await open('en-US', 1366, 900, '/#phrases')], before = await config();
+    const write = async (p, name, text) => { await p.fill(`[name="${name}"]`, text); await p.locator(`[name="${name}"]`).press('Tab'); };
+    await one.locator('[name="phrases.follow"]').focus(); // someone typing does not see what arrives
+    await write(two, 'phrases.share', 'Two {nick}');
+    await saved('the second panel saves', c => c.phrases.share === 'Two {nick}');
+    await pause(400);
+    await write(one, 'phrases.follow', 'One {nick}');
+    await saved('the first one saves without undoing it', c => c.phrases.follow === 'One {nick}' && c.phrases.share === 'Two {nick}');
+    await one.waitForFunction(() => document.querySelector('[name="phrases.share"]').value === 'Two {nick}');
+    console.log('ok: and then shows it');
+    const words = p => p.locator('[data-list=blocked_words] input').first();
+    for (const p of [one, two]) await go(p, 'read');
+    await words(one).focus();
+    await words(two).fill('Second');
+    await words(two).press('Enter');
+    await saved('a word from the second', c => c.blocked_words.length === before.blocked_words.length + 1);
+    await pause(400);
+    await words(one).fill('first');
+    await words(one).press('Enter');
+    await saved('and one from the first', c => c.blocked_words.length === before.blocked_words.length + 2);
+    await fetch(U + '/config', { method: 'POST', headers: { 'X-Panel': '1' }, body: JSON.stringify({ phrases: before.phrases, blocked_words: before.blocked_words }) });
+    await one.close();
+    await two.close();
+  }
+
+  // ---- Another username while following a live ----
+  {
+    const p = await open('en-US', 1366, 900, '/#read'), button = () => p.textContent('#connection');
+    ok('while following, the button disconnects', /Disconnect/.test(await button()));
+    await p.locator('header [name=username]').fill('another');
+    ok('with another username typed, it connects', /^Connect$/.test(await button()));
+    await p.locator('header [name=username]').fill('test');
+    ok('and with the same one it disconnects again', /Disconnect/.test(await button()));
+    await p.close();
+  }
+
+  // ---- The Songs section opens at its top, and long names fit on the phone ----
+  for (const width of [1366, 360]) {
+    const p = await open('en-US', width, 700, '/#songs');
+    ok(`${width}: Songs opens at its top`, await p.evaluate(() => scrollY) === 0);
+    await p.close();
+  }
+  {
+    const send = (path, data) => fetch(U + path, { method: 'POST', headers: { 'X-Panel': '1' }, body: JSON.stringify(data ?? {}) });
+    await send('/duel-remove');
+    await send('/duel', { teams: [{ name: 'W'.repeat(40) }, { name: 'Blue', gift: 'Rose' }], minutes: 3 });
+    const m = await open('es-MX', 360, 800, '/mobile#activities');
+    ok('a long name does not widen Games', await m.evaluate(() => document.querySelector('main').scrollWidth <= innerWidth));
+    await m.close();
+    await send('/duel-remove');
+    await send('/duel', { teams: [{ name: 'Red' }, { name: 'Blue', gift: 'Rose' }], minutes: 3 });
+    for (let i = 0; i < 6; i++) await send('/simulate', { kind: 'chat', message: 'long message '.repeat(10) });
+    const o = await open('en-US', 300, 200, '/overlay?m=feed');
+    ok('the newest message of the chat overlay is seen whole', await o.evaluate(() => { const r = document.querySelector('.line:last-child').getBoundingClientRect(); return r.bottom <= innerHeight; }));
+    await o.close();
+  }
+
   // ---- TikTok wants to check that a person is there ----
   const answer = async (page, name, changes) => page.route(u => u.pathname === name, async r => {
     if (r.request().method() !== 'GET') return r.fulfill({ json: {} });
@@ -421,17 +697,35 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
     if (process.env.CAPTURES) await p.screenshot({ path: path.join(process.env.CAPTURES, `robot-${locale}${address.replace(/\W/g, '')}.png`) });
     const [asked] = await Promise.all([p.waitForRequest(r => r.url().endsWith('/visit-tiktok')), p.click('#visit')]);
     ok(`${locale} ${address}: the button asks for TikTok's page`, asked.method() === 'POST');
+    await p.unrouteAll({ behavior: 'ignoreErrors' }); // one may be halfway
     await p.close();
   }
 
   // ---- Overlays ----
-  const shows = { alerts: /./, feed: /Ana|Beto/, last: /Ana|Beto|Dani|Eli/, gifters: /1\./, likes: /1\./, viewers: /\d/, timer: /\d\d:\d\d:\d\d/, raffle: /yo/i, poll: /Rojo/, wheel: null, duel: /Red[^]*Blue/i, auction: /A drawing/, points: /1\./, goals: null, subtitles: null, avatar: null, song: null, audio: null };
+  const shows = { alerts: /./, feed: /Ana|Beto/, last: /Ana|Beto|Dani|Eli/, gifters: /1\./, likes: /1\./, viewers: /\d/, timer: /\d\d:\d\d:\d\d/, raffle: /yo/i, poll: /Rojo/, wheel: null, duel: /Red[^]*Blue/i, auction: /A drawing/, points: /1\./, goals: null, race: /🥇/, throne: null, quiz: null, jar: null, fireworks: null, hearts: null, subtitles: null, avatar: null, song: null, audio: null };
   await Promise.all(Object.entries(shows).map(async ([module, what]) => {
     const o = await open('en-US', 800, 600, `/overlay?m=${module}&view`);
     if (what) await o.waitForFunction(r => new RegExp(r).test(document.body.innerText.trim()), what.source, { timeout: 20000 }).then(() => console.log(`ok: the ${module} overlay shows it`));
+    if (module === 'avatar') await o.waitForFunction(() => document.images.length > 1);
     if (module === 'avatar') ok('the avatar has both mouths', await o.evaluate(() => { const [a, b] = [...document.images].map(i => i.src); return a !== b && a.includes('%22%2F%3E') && !/mouth/i.test(a + b); }));
     await o.close();
   }));
+  {
+    const program = await b.newContext(), asking = [];
+    const overlay = async (module, before) => {
+      const o = await program.newPage();
+      o.on('request', r => r.url().includes('/state') && asking.push(module));
+      if (before) await o.addInitScript(before);
+      await o.goto(`${U}/overlay?m=${module}`);
+      return o;
+    };
+    const together = [await overlay('timer'), await overlay('feed')];
+    const old = await overlay('timer', () => delete window.SharedWorker);
+    await fetch(U + '/timer-set', { method: 'POST', headers: { 'X-Panel': '1' }, body: '{"seconds": 36000}' });
+    for (const o of [together[0], old]) await o.waitForFunction(() => /^(10:00:00|09:59:5\d)$/.test(document.body.innerText.trim()));
+    ok('the overlays of one program ask together, and without that each one on its own', asking.length > 0 && !asking.includes('feed') && await old.evaluate(() => !!now) && !await together[0].evaluate(() => !!now));
+    await program.close();
+  }
   const missingData = [...unknown].filter(u => !OPTIONAL.test(u));
   ok(`the app sends everything the pages ask for ${missingData}`, missingData.length === 0);
   ok(`no errors in any page: ${errors}`, errors.length === 0);

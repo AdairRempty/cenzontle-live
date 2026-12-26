@@ -1,10 +1,10 @@
-//! What rules trigger in other programs: VTube Studio hotkeys, webhooks, keys and Minecraft commands. It runs in its own thread so that a
-//! program that does not answer cannot delay the chat or the voice.
+//! What rules trigger in other programs: VTube Studio hotkeys, webhooks, keys, Minecraft commands and Streamer.bot actions.
+//! It runs in its own thread so that a program that does not answer cannot delay the chat or the voice.
 
 use crate::game::{self, Minecraft};
 use crate::network::{self, Server, Socket};
 use crate::state::State;
-use crate::{config, paths};
+use crate::{config, paths, streamerbot};
 use serde_json::{Value, json};
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
@@ -18,11 +18,14 @@ pub enum Action {
     /// Press these keys for so many milliseconds.
     Keys(String, u32),
     Minecraft(String),
+    /// Run this Streamer.bot action with these arguments.
+    StreamerBot(String, Value),
 }
 
 pub fn run(actions: Receiver<Action>, state: &State) {
     let mut vts: Option<Vts> = None;
-    let mut minecraft: Option<Minecraft> = None;
+    let mut minecraft = None;
+    let mut streamerbot: Option<streamerbot::Link> = None;
     for action in actions {
         let r = match action {
             // On a server, whoever uses the panel has no business reaching its internal network. With https the
@@ -33,11 +36,13 @@ pub fn run(actions: Receiver<Action>, state: &State) {
             Action::Keys(..) | Action::Minecraft(_) if state.no_speakers => Err("The game can only be controlled with the app on your computer.".into()),
             Action::Keys(keys, hold) => game::press(&keys, hold),
             Action::Minecraft(command) => in_minecraft(&mut minecraft, &command, state).map_err(|e| format!("Minecraft: {e}")),
+            Action::StreamerBot(..) if state.no_speakers => Err("Streamer.bot only works with the app on your computer.".into()),
+            Action::StreamerBot(name, args) => streamerbot::run(&mut streamerbot, &name, &args, state).map_err(|e| format!("Streamer.bot: {e}")),
             Action::Vts(_) | Action::VtsConnect if state.no_speakers => Err("VTube Studio only works with the app on your computer.".into()),
             Action::Webhook(url, data) => network::post_json(&url, &data).map_err(|e| match e {
                 // The details would reveal what is on the server's network.
-                _ if state.no_speakers && !cfg!(target_os = "android") => format!("The webhook {url} failed."),
-                e => format!("The webhook {url} failed: {e}"),
+                _ if state.no_speakers && !cfg!(target_os = "android") => format!("The webhook {} failed.", without_secrets(&url)),
+                e => format!("The webhook {} failed: {}", without_secrets(&url), e.replace(&url, "")),
             }),
             Action::Vts(hotkey) => activate(&mut vts, &hotkey, state).map_err(|e| format!("VTube Studio: {e}")),
             Action::VtsConnect => {
@@ -51,17 +56,29 @@ pub fn run(actions: Receiver<Action>, state: &State) {
     }
 }
 
-/// The server may have been restarted since the last command: then it connects again, once.
-fn in_minecraft(open: &mut Option<Minecraft>, command: &str, state: &State) -> Result<(), String> {
-    if let Some(m) = open
-        && m.run(command).is_ok()
-    {
-        return Ok(());
-    }
-    *open = None;
-    let mut new = Minecraft::connect(&state.config().minecraft_address)?;
-    let answer = new.run(command)?;
-    *open = Some(new);
+/// In many services (Discord, IFTTT) whoever knows the whole address can use it, and this ends up on the screen, which may
+/// be live, and in the server's log.
+fn without_secrets(url: &str) -> String {
+    let host = url.find("://").map_or(0, |i| i + 3);
+    let end = url[host..].find(['/', '?', '#']).map_or(url.len(), |i| host + i);
+    let name = url[host..end].rsplit('@').next().unwrap_or_default();
+    format!("{}{name}{}", &url[..host], if end < url.len() { "/…" } else { "" })
+}
+
+/// The server may have been restarted since the last command, or be another one: then it connects again, once.
+/// `open` also says which address it is.
+pub fn in_minecraft(open: &mut Option<(String, Minecraft)>, command: &str, state: &State) -> Result<(), String> {
+    let address = &state.config().minecraft_address;
+    let before = open.take().filter(|(a, _)| a == address).and_then(|(_, mut m)| m.run(command).ok().map(|answer| (m, answer)));
+    let (server, answer) = match before {
+        Some(done) => done,
+        None => {
+            let mut new = Minecraft::connect(address)?;
+            let answer = new.run(command)?;
+            (new, answer)
+        }
+    };
+    *open = Some((address.clone(), server));
     // Minecraft does not say whether it went well except in words.
     if answer.starts_with("Unknown") || answer.starts_with("Incorrect") { Err(answer) } else { Ok(()) }
 }
@@ -167,5 +184,21 @@ impl Vts {
             return Ok(r["data"].take());
         }
         Err(Failure::Connection("it did not answer in time".into()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn webhook_failures_do_not_give_the_key_away() {
+        for (url, shown) in [
+            ("https://discord.com/api/webhooks/1/secret", "https://discord.com/…"),
+            ("https://ana:secret@example.com", "https://example.com"),
+            ("http://192.168.1.5:8080?key=secret", "http://192.168.1.5:8080/…"),
+            ("example.com/secret", "example.com/…"),
+            ("", ""),
+        ] {
+            assert_eq!(super::without_secrets(url), shown);
+        }
     }
 }

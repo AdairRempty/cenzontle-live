@@ -70,12 +70,13 @@ impl Filter {
     }
 
     pub fn blocks(&self, text: &str) -> bool {
-        !self.0.groups.is_empty() && {
+        let blocks = |text: &str| {
             let text = normalize(text);
             word_starts(&text).any(|word| {
                 start(word).is_some_and(|(first, second)| [second, ANY].into_iter().any(|s| self.0.group((first, s)).any(|w| starts_with(word, w))))
             })
-        }
+        };
+        !self.0.groups.is_empty() && (blocks(text) || rejoined(text).is_some_and(|t| blocks(&t)))
     }
 }
 
@@ -105,17 +106,35 @@ fn undisguise(c: char, inside: bool, next: Option<char>) -> char {
     }
 }
 
+/// Without the signs that cut a word: "pu.ta", "pu-ta". Not the apostrophe or the comma, because of "he'll" and
+/// "por,no". None if there are none, the most common.
+pub fn rejoined(text: &str) -> Option<String> {
+    const CUTS: [char; 6] = ['.', '-', '_', '·', '~', '*'];
+    text.contains(CUTS).then(|| text.replace(CUTS, ""))
+}
+
+/// The signs `undisguise` takes for letters.
+const DISGUISES: &str = "@$€!|";
+
 /// Lowercase words separated by a space, without accents or disguises. Letters written apart
 /// ("p u t a", "p.u.t.a") are put back together.
 pub fn normalize(text: &str) -> String {
     // Plain text, the most common, needs neither of the two.
     let text = if text.is_ascii() { text.to_ascii_lowercase() } else { without_accents(&text.nfkc().filter(|c| !is_invisible(*c)).collect::<String>()) };
-    let mut letters = text.chars().peekable();
-    let (mut plain, mut inside) = (String::with_capacity(text.len()), false);
-    while let Some(c) = letters.next() {
-        let c = undisguise(c, inside, letters.peek().copied());
-        inside = c.is_alphanumeric();
-        plain.push(c);
+    let mut plain = String::with_capacity(text.len());
+    for word in text.split_inclusive(|c: char| !c.is_alphanumeric() && !DISGUISES.contains(c)) {
+        let digits = word.trim_matches(|c: char| !c.is_alphanumeric());
+        // "455" is a number, not "ass". A digit on its own may be one of the letters of "s 3 x o".
+        if digits.len() > 1 && digits.bytes().all(|b| b.is_ascii_digit()) {
+            plain.push_str(word);
+            continue;
+        }
+        let (mut letters, mut inside) = (word.chars().peekable(), false);
+        while let Some(c) = letters.next() {
+            let c = undisguise(c, inside, letters.peek().copied());
+            inside = c.is_alphanumeric();
+            plain.push(c);
+        }
     }
     let mut out = String::with_capacity(plain.len());
     let mut previous_alone = false;
@@ -177,7 +196,9 @@ mod tests {
     #[test]
     fn disguises() {
         let blocks = |text: &str, entry: &str| contains(&normalize(text), entry);
-        for disguised in ["p u t a", "p.u.t.a", "PÚTA", "put@", "puuuuta", "una p u t a", "𝓹𝓾𝓽𝓪", "pu\u{200b}ta", "¡¡PUTA!!", "puta5 puta"] {
+        for disguised in
+            ["p u t a", "p.u.t.a", "PÚTA", "put@", "puuuuta", "una p u t a", "𝓹𝓾𝓽𝓪", "pu\u{200b}ta", "¡¡PUTA!!", "puta5 puta", "pu\u{336}ta", "pu\u{323}ta"]
+        {
             assert!(blocks(disguised, "puta"), "{disguised}");
         }
         assert!(
@@ -229,6 +250,7 @@ mod tests {
             "I passed the exam, Scunthorpe, cocktail, peacock, Dickens, shiitake",
             "good game, nice shot, where are you from, analysis, therapist, grape",
             "ganaste 100 a 1, son las 5:30, top 10, 1v1, gg, F, k",
+            "llevas 455 diamantes, 7175 likes, 73745 puntos",
         ] {
             for word in phrase.split_whitespace().chain([phrase]) {
                 assert!(!strict.blocks(word), "{word}");
@@ -241,7 +263,9 @@ mod tests {
     #[test]
     fn everyday_words_of_other_languages_pass() {
         let light = filter(&[], &[]);
-        for phrase in ["qué pedo güey", "saludos a Paki", "le queda poco HP", "marica, qué golazo", "mi perra se llama Luna", "voy a coger el bus"] {
+        for phrase in
+            ["qué pedo güey", "saludos a Paki", "saludos a Kike", "le queda poco HP", "marica, qué golazo", "mi perra se llama Luna", "voy a coger el bus"]
+        {
             assert!(!light.blocks(phrase), "{phrase}");
         }
     }
@@ -289,5 +313,17 @@ mod tests {
     fn nothing_to_compare() {
         assert!(!contains("", "puta") && !contains("hola", "") && !contains("hola", "*"));
         assert_eq!(normalize("😂 ¡¡!! ... @ $"), "");
+    }
+
+    #[test]
+    fn a_word_cut_with_signs_is_still_that_word() {
+        let medium = filter(&[("es", "medium")], &[]);
+        for cut in ["pu.ta", "eres una pu-ta", "pen.dejo", "nig.ger", "n_igger"] {
+            assert!(medium.blocks(cut), "{cut}");
+        }
+        for harmless in ["hola...puto el que lea", "he'll be back", "hazlo por,no te vayas", "no.te.vayas", "youtube.com", "45.5", "sub.scribe"] {
+            assert_eq!(medium.blocks(harmless), harmless.contains("puto"), "{harmless}");
+        }
+        assert!(!filter(&[("en", "strict")], &[]).blocks("he'll be back at 4.55"));
     }
 }

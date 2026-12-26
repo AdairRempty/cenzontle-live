@@ -1,6 +1,7 @@
 //! Games with the audience: a timer that grows, a raffle, a chat poll, a wheel, a duel and an auction.
 
 use crate::ranking::Ranking;
+use crate::text::without_accents;
 use crate::tiktok::Person;
 use crate::{config, notices};
 use serde_json::{Value, json};
@@ -24,8 +25,8 @@ impl Timer {
         self.end.map_or(self.remaining, |f| f.saturating_sub(now))
     }
 
-    pub fn running(&self) -> bool {
-        self.end.is_some()
+    pub fn next(&self) -> Option<u64> {
+        self.end
     }
 
     pub fn toggle(&mut self, now: u64, initial_ms: u64) {
@@ -93,6 +94,14 @@ pub fn seconds_for(t: &crate::tiktok::Kind, c: &config::Timer) -> f64 {
     }
 }
 
+/// How many people can be in a giveaway, a poll or a duel. They fit in a few MB; beyond that, nobody else gets in.
+const MAX_PLAYERS: usize = 50_000;
+
+/// Almost nobody types accents or capitals in a chat: "si" is a vote for "Sí".
+pub fn same(message: &str, expected: &str) -> bool {
+    without_accents(message.trim()) == without_accents(expected)
+}
+
 #[derive(Default)]
 pub struct Raffle {
     word: String,
@@ -100,6 +109,8 @@ pub struct Raffle {
     /// The number, the nick and the handle.
     participants: HashMap<i64, (String, String)>,
     winner: String,
+    /// Of the last one, as they wrote it.
+    winner_nick: String,
 }
 
 impl Raffle {
@@ -109,11 +120,11 @@ impl Raffle {
 
     /// true if the message was an entry.
     pub fn join(&mut self, who: &Person, message: &str) -> bool {
-        let expired = self.open && message.trim().to_lowercase() == self.word;
-        if expired {
+        let entry = self.open && same(message, &self.word);
+        if entry && (self.participants.len() < MAX_PLAYERS || self.participants.contains_key(&who.id)) {
             self.participants.insert(who.id, (who.nick.clone(), who.username.clone()));
         }
-        expired
+        entry
     }
 
     /// Closes the entries and picks someone, who cannot come out again. Whoever was blocked after entering, never.
@@ -124,7 +135,11 @@ impl Raffle {
         });
         let id = *self.participants.keys().nth(random(self.participants.len()))?;
         self.open = false;
-        self.winner = self.participants.remove(&id)?.0;
+        let (nick, username) = self.participants.remove(&id)?;
+        // Two people can have the same nick, and only one of them won.
+        let repeated = !username.is_empty() && (self.winner_nick == nick || self.participants.values().any(|(n, _)| *n == nick));
+        self.winner = if repeated { format!("{nick} (@{username})") } else { nick.clone() };
+        self.winner_nick = nick;
         Some(&self.winner)
     }
 
@@ -138,8 +153,10 @@ pub struct Poll {
     question: String,
     options: Vec<String>,
     open: bool,
-    /// One vote per person; voting again changes it.
-    votes: HashMap<i64, usize>,
+    /// One vote per person, with their nick; voting again changes it.
+    votes: HashMap<i64, (u8, Box<str>)>,
+    /// In a prediction, the one that turned out to be true.
+    right: Option<usize>,
 }
 
 impl Poll {
@@ -148,7 +165,7 @@ impl Poll {
         if options.len() < 2 {
             return Err("A poll needs at least two options.");
         }
-        *self = Poll { question: question.trim().into(), options, open: true, votes: HashMap::new() };
+        *self = Poll { question: question.trim().into(), options, open: true, ..Default::default() };
         Ok(())
     }
 
@@ -161,27 +178,39 @@ impl Poll {
     }
 
     /// People vote with the number or the exact text. true if the message was a vote.
-    pub fn vote(&mut self, id: i64, message: &str) -> bool {
+    pub fn vote(&mut self, who: &Person, message: &str) -> bool {
         if !self.open {
             return false;
         }
-        let m = message.trim().to_lowercase();
-        let number = m.parse::<usize>().ok().filter(|n| (1..=self.options.len()).contains(n)).map(|n| n - 1);
-        let Some(i) = number.or_else(|| self.options.iter().position(|o| o.to_lowercase() == m)) else { return false };
-        self.votes.insert(id, i);
+        let number = message.trim().parse::<usize>().ok().filter(|n| (1..=self.options.len()).contains(n)).map(|n| n - 1);
+        let Some(i) = number.or_else(|| self.options.iter().position(|o| same(message, o))) else { return false };
+        if self.votes.len() < MAX_PLAYERS || self.votes.contains_key(&who.id) {
+            self.votes.insert(who.id, (i as u8, who.nick.as_str().into()));
+        }
         true
+    }
+
+    /// Says which one was right, and nobody else can vote. Gives its text and who had chosen it. Taking part costs nothing: there
+    /// is only something to win. Once said, it cannot be said again, or the prize would be given twice.
+    pub fn answer(&mut self, option: usize) -> Result<(&str, impl Iterator<Item = (i64, &str)>), &'static str> {
+        if option >= self.options.len() || self.right.is_some() {
+            return Err("That answer can't be given.");
+        }
+        (self.open, self.right) = (false, Some(option));
+        let winners = self.votes.iter().filter(move |(_, (i, _))| usize::from(*i) == option).map(|(id, (_, nick))| (*id, &**nick));
+        Ok((&self.options[option], winners))
     }
 
     pub fn json(&self) -> Value {
         let mut count = vec![0u32; self.options.len()];
-        self.votes.values().for_each(|i| count[*i] += 1);
+        self.votes.values().for_each(|(i, _)| count[usize::from(*i)] += 1);
         let options: Vec<_> = self.options.iter().zip(count).map(|(o, n)| json!({"text": o, "votes": n})).collect();
-        json!({"question": self.question, "open": self.open, "options": options})
+        json!({"question": self.question, "open": self.open, "options": options, "right": self.right})
     }
 }
 
 /// A random number below `n`. Every RandomState is born with random keys from the system.
-fn random(n: usize) -> usize {
+pub fn random(n: usize) -> usize {
     (RandomState::new().build_hasher().finish() % n.max(1) as u64) as usize
 }
 
@@ -209,15 +238,21 @@ impl Wheel {
     const REST_MS: u64 = 6_000;
     const MAX_WAITING: usize = 20;
 
-    pub fn spin(&mut self, nick: &str, options: &[String], now: u64) {
+    /// false if there is nothing to land on or too many are waiting: that turn will never come.
+    pub fn spin(&mut self, nick: &str, options: &[String], now: u64) -> bool {
         if self.spin.is_some() {
-            if self.waiting.len() < Self::MAX_WAITING {
+            let fits = self.waiting.len() < Self::MAX_WAITING;
+            if fits {
                 self.waiting.push_back(nick.into());
             }
-        } else if !options.is_empty() {
-            self.spins += 1;
-            self.spin = Some(Spin { options: options.into(), result: random(options.len()), nick: nick.into(), from: now, announced: false });
+            return fits;
         }
+        if options.is_empty() {
+            return false;
+        }
+        self.spins += 1;
+        self.spin = Some(Spin { options: options.into(), result: random(options.len()), nick: nick.into(), from: now, announced: false });
+        true
     }
 
     /// Who spun and what came out, only once, when it stops.
@@ -272,12 +307,10 @@ fn duration(minutes: f64) -> Result<u64, &'static str> {
 }
 
 impl Duel {
-    const MAX_MEMBERS: usize = 50_000;
-
     /// `teams`: the name and the gift of each.
     pub fn open(&mut self, teams: [(String, String); 2], minutes: f64, now: u64) -> Result<(), &'static str> {
         let teams = teams.map(|(name, gift)| Team { name: name.trim().into(), gift: gift.trim().into(), ..Default::default() });
-        if teams.iter().any(|t| t.name.is_empty()) || teams[0].name.to_lowercase() == teams[1].name.to_lowercase() {
+        if teams.iter().any(|t| t.name.is_empty()) || same(&teams[0].name, &teams[1].name) {
             return Err("Each team needs a different name.");
         }
         *self = Duel { teams, members: HashMap::new(), end: Some(now + duration(minutes)?), exists: true };
@@ -289,9 +322,8 @@ impl Duel {
         if self.end.is_none() {
             return false;
         }
-        let m = message.trim().to_lowercase();
-        let Some(i) = self.teams.iter().position(|t| t.name.to_lowercase() == m) else { return false };
-        if self.members.len() < Self::MAX_MEMBERS && !self.members.contains_key(&id) {
+        let Some(i) = self.teams.iter().position(|t| same(message, &t.name)) else { return false };
+        if self.members.len() < MAX_PLAYERS && !self.members.contains_key(&id) {
             self.members.insert(id, i);
             self.teams[i].members += 1;
         }
@@ -412,10 +444,10 @@ mod tests {
         t.add_up(f64::INFINITY, 0);
         assert_eq!(t.remaining(0), Timer::LIMIT_MS);
         t.set(5400.0, 1000); // by hand, while it runs
-        assert_eq!((t.remaining(1000), t.running()), (5_400_000, true));
+        assert_eq!((t.remaining(1000), t.next().is_some()), (5_400_000, true));
         t.toggle(1000, 0);
         t.set(90.0, 1000); // and paused
-        assert_eq!((t.remaining(9000), t.running()), (90_000, false));
+        assert_eq!((t.remaining(9000), t.next().is_some()), (90_000, false));
         t.set(f64::NAN, 0);
         assert_eq!(t.remaining(0), 0);
     }
@@ -442,17 +474,21 @@ mod tests {
         assert_eq!(s.choose(&c), Some("Beto"));
     }
 
+    fn id(id: i64) -> Person {
+        Person { id, ..Default::default() }
+    }
+
     #[test]
     fn poll() {
         let mut e = Poll::default();
-        assert!(!e.vote(1, "1"));
+        assert!(!e.vote(&id(1), "1"));
         assert!(e.open("¿?", vec!["Sí".into(), " ".into()]).is_err());
         e.open("¿Seguimos?", vec!["Sí".into(), "No".into()]).unwrap();
-        assert!(e.vote(1, "1") && e.vote(1, "NO") && e.vote(2, "sí"));
-        assert!(!e.vote(3, "3") && !e.vote(3, "0") && !e.vote(3, "hola"));
+        assert!(e.vote(&id(1), "1") && e.vote(&id(1), "NO") && e.vote(&id(2), "sí"));
+        assert!(!e.vote(&id(3), "3") && !e.vote(&id(3), "0") && !e.vote(&id(3), "hola"));
         assert_eq!(e.json()["options"], json!([{"text": "Sí", "votes": 1}, {"text": "No", "votes": 1}]));
         e.close();
-        assert!(!e.vote(4, "1"));
+        assert!(!e.vote(&id(4), "1"));
     }
 
     #[test]
@@ -521,5 +557,43 @@ mod tests {
         assert_eq!(a.step(&c, 60_000), Some(("Otro", Some(("p2", 9)))));
         a.open("Nada", 1.0, 0).unwrap();
         assert_eq!(a.step(&c, 60_000), Some(("Nada", None)));
+    }
+
+    #[test]
+    fn whoever_reaches_a_bid_first_keeps_it() {
+        let who = |id, nick: &str| Person { id, nick: nick.into(), ..Default::default() };
+        let (mut a, c) = (Auction::default(), config::Config::default());
+        a.open("Un dibujo", 1.0, 0).unwrap();
+        a.gift(&who(1, "Zoe"), 100, 0);
+        a.gift(&who(2, "Ana"), 40, 1_000);
+        a.gift(&who(2, "Ana"), 60, 2_000);
+        assert_eq!(a.step(&c, 60_000), Some(("Un dibujo", Some(("Zoe", 100)))));
+    }
+
+    #[test]
+    fn a_winner_whose_nick_is_repeated_can_be_told_apart() {
+        let person = |id, username: &str| Person { id, nick: "Ana".into(), username: username.into(), ..Default::default() };
+        let (mut s, c) = (Raffle::default(), config::Config::default());
+        s.open("yo");
+        assert!(s.join(&person(1, "ana_1"), "yo") && s.join(&person(2, "ana_2"), "yo"));
+        let first = s.choose(&c).unwrap().to_string();
+        assert!(["Ana (@ana_1)", "Ana (@ana_2)"].contains(&first.as_str()), "{first}");
+        let second = s.choose(&c).unwrap().to_string();
+        assert!(second.starts_with("Ana (@ana_") && second != first, "{second}");
+    }
+
+    #[test]
+    fn there_is_room_for_many_but_not_for_everyone() {
+        let mut r = Raffle::default();
+        r.open("yo");
+        let mut p = Poll::default();
+        p.open("", vec!["a".into(), "b".into()]).unwrap();
+        for id in 0..=MAX_PLAYERS as i64 {
+            let who = Person { id, nick: "x".into(), ..Default::default() };
+            assert!(r.join(&who, "yo") && p.vote(&who, "1"));
+        }
+        assert_eq!((r.participants.len(), p.votes.len()), (MAX_PLAYERS, MAX_PLAYERS));
+        p.vote(&Person::default(), "2"); // whoever was already in can still change their mind
+        assert_eq!(p.votes[&0].0, 1);
     }
 }

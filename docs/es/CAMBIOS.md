@@ -5,6 +5,85 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y las versiones, el
 [versionado semántico](https://semver.org).
 
+## [1.1.0-rc.1] - 2026-12-26
+
+### Agregado
+
+- **Streamer.bot**: una regla puede ejecutar una de sus acciones, con quién lo hizo y qué como argumentos. Se conecta en
+  **Alertas**, y sus acciones se sugieren por nombre.
+- Al cerrar la ventana en Windows, o al salir con «Atrás» durante un directo en Android, la app pregunta si sigue leyendo en
+  segundo plano o se cierra, y puede recordarlo.
+- Una sección de **Ajustes** en el panel y en el celular: idiomas, ventana, atajos de teclado y copia de seguridad, que
+  estaban repartidos en otras.
+- **Perfiles**: todo listo para cada tipo de directo, y cambias de uno a otro con un clic.
+- **Contadores** de muertes, victorias o lo que sea, a mano, desde el chat o con una regla, y su overlay.
+- **Juegos de chat**: palabra oculta, letras revueltas, adivina el número, cuentas rápidas y tus propias preguntas.
+- **Predicciones**: di cuál opción de una encuesta era la correcta, y quien la eligió gana puntos. Participar es gratis.
+- Un **trono** para quien envió el mayor regalo, hasta que alguien lo supere.
+- **Varios overlays en un solo enlace**, que se acomodan arrastrando o con controles, con lo que TikTok tapa sombreado. Con doce, los que no tienen nada que
+  mostrar ni se cargan: en reposo suman 6 MB al navegador en vez de 25.
+- **Carrera de canicas** para hasta 30 personas del chat.
+- **Frasco de regalos**, **fuegos artificiales** con el nombre para los regalos grandes y **corazones** con los likes. Están
+  apagados hasta que los enciendes, y junto a cada uno dice cuánta memoria pide.
+- **Video** en las alertas, MP4 o WebM.
+- Un overlay con **qué hace cada regalo**, que se llena solo con las reglas.
+- **Un sonido para cada momento**, como metas, seguidores o el sorteo, con la voz o en su lugar. Si hay varios se turnan, el
+  tono puede variar, y ya vienen ocho sonidos.
+- Metas para hasta seis regalos, como 50 rosas y 3 galaxias. Una meta cumplida muestra quién ayudó más, y con `{nick}` su
+  mensaje los nombra.
+- Reglas solo para seguidores, suscriptores, club de fans, quienes han regalado o moderadores; para el primer mensaje de
+  alguien en el directo; para una sola persona, y con una espera para cada quien.
+
+### Cambiado
+
+- Más ligera en el programa de transmisión: los overlays abiertos en él le preguntan juntos a la app. Nueve en reposo pasaron de
+  5.6 % de un núcleo del procesador a 0.1 % y, a los 9 minutos, de 194 MB que seguían subiendo a 80 MB fijos.
+- Más ligera en directos grandes: 20 % menos de CPU con un chat muy rápido, y el temporizador ya no despierta la computadora
+  cada segundo.
+- Hasta 50,000 personas en un sorteo o una encuesta, como en los duelos.
+
+### Corregido
+
+- «OBS u otro programa», en Overlays, salía siempre en inglés.
+- Los nuevos Super Fans, como TikTok llama ahora a los suscriptores de un directo, se ignoraban. Cuentan como suscripciones.
+- Una racha de regalos se perdía si la conexión se cortaba antes de que terminara.
+- No se leían las preguntas de la caja de preguntas de TikTok.
+- Al cambiar la dirección del servidor de Minecraft, los comandos seguían yendo al anterior, y solo se avisaba del primer
+  comando mal escrito.
+- En encuestas, sorteos, duelos y comandos, «si» no contaba como «sí». Los acentos ya no importan.
+- Si dos personas empataban en una subasta, ganaba la primera por orden alfabético y no quien llegó antes.
+- Si en un sorteo había dos personas con el mismo apodo, no se sabía cuál había ganado.
+- Probar un comando durante un directo podía meter a «Test» en el sorteo.
+- Una regla en espera callaba también a la general, y una regla para «Rose» podía quitarle el lugar a la de «Rose Hand».
+- Se cobraban puntos por una ruleta que no iba a girar.
+- El filtro de palabras bloqueaba «Kike» y números como 455, y dejaba pasar «pu.ta» o tus propias palabras escritas «m4la».
+  Si el archivo de ajustes se dañaba, quedaba apagado hasta cambiar algo.
+- Dos mensajes repetidos que se turnaban se leían una y otra vez.
+- «no no no nos vemos» se leía «nononos vemos».
+- Un moderador podía bloquear a otro, o a quien transmite.
+- Con el panel abierto en dos dispositivos, uno podía deshacer lo que se cambiaba en el otro.
+- Lo que acababas de agregar en el panel podía desaparecer si en ese momento llegaba un cambio de otro lado.
+- Cuando no cabía todo, el overlay del chat escondía los mensajes nuevos en vez de los viejos.
+- Al escribir otro usuario durante un directo, la app seguía con el anterior.
+- Los nombres largos, las cifras grandes y las listas largas de canciones movían lo demás de su lugar, sobre todo en el
+  celular; y los nombres que se escriben de derecha a izquierda volteaban el resto de la línea.
+- Si al abrir no se podían leer los ajustes, o había un solo valor que no se entendía, se cambiaban todos por los de
+  fábrica. Ahora se conserva lo que sirve, queda una copia del archivo anterior y el panel lo dice. Igual con los puntos.
+- Con el disco lleno, subir un sonido destruía el anterior del mismo nombre, y se podían perder los ajustes y el resumen de
+  un directo.
+- En Linux y en el contenedor, al cerrar se perdía hasta un minuto de puntos y del directo.
+- Los sonidos con nombres sin letras latinas se reemplazaban entre sí.
+- Si un antivirus quitaba parte del motor de voz, descargar otra vez una voz no lo reparaba.
+- La API tomaba por vacío un cuerpo enviado en partes (chunked). Ahora responde 411.
+- Cuando TikTok suspendía un directo, la app seguía intentando como si hubiera fallado la conexión.
+
+### Seguridad
+
+- Si fallaba un webhook, el panel y el registro mostraban su dirección completa, que puede llevar una clave. Ahora solo se ve
+  el sitio.
+- «Cambiar enlaces» también corta los overlays y programas que ya estaban conectados con los anteriores.
+- Otra página abierta en el navegador podía cortar la voz que sonaba en los altavoces de la computadora.
+
 ## [1.0.1] - 2026-12-25
 
 ### Corregido

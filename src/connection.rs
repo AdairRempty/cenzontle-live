@@ -2,7 +2,7 @@
 
 use crate::network::{self, Server, Socket};
 use crate::paths;
-use crate::tiktok::{self, Event, Failure, Kind};
+use crate::tiktok::{self, Event, Failure, Kind, Memory};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -130,11 +130,16 @@ pub fn follow(username: &str, o: &mut impl Listener) -> String {
     let mut failures = 0;
     let mut notified = false;
     let mut ttwid = Ttwid::load(cookie_file());
+    let mut memory = Memory::default();
     loop {
         let mut connected = false;
         // Insisting only makes the robot check last longer.
         let visits = if failures == 0 { TTWID_ATTEMPTS } else { 1 };
-        let Err(end) = attempt(username, o, &mut ttwid, visits, &mut connected);
+        let Err(end) = attempt(username, o, &mut ttwid, &mut memory, visits, &mut connected);
+        // Whoever disconnected may already be in another live.
+        if !matches!(end, Outcome::Cancelled) {
+            memory.unfinished(true, Instant::now()).into_iter().for_each(|e| o.event(e));
+        }
         if connected {
             failures = 0;
         }
@@ -198,7 +203,14 @@ fn servers() -> (Server, Server) {
     (https("www.tiktok.com"), https("webcast-ws.tiktok.com"))
 }
 
-fn attempt(username: &str, o: &mut impl Listener, ttwid: &mut Ttwid, visits: u32, connected: &mut bool) -> Result<std::convert::Infallible, Outcome> {
+fn attempt(
+    username: &str,
+    o: &mut impl Listener,
+    ttwid: &mut Ttwid,
+    memory: &mut Memory,
+    visits: u32,
+    connected: &mut bool,
+) -> Result<std::convert::Infallible, Outcome> {
     let (web, ws) = servers();
     let r = network::get(&web, &tiktok::room_path(username), tiktok::USER_AGENT).map_err(temporary("No connection to TikTok"))?;
     let room = tiktok::read_room(r.state, &r.body);
@@ -238,7 +250,7 @@ fn attempt(username: &str, o: &mut impl Listener, ttwid: &mut Ttwid, visits: u32
             last_data = Instant::now();
             ttwid.rejections = 0;
             let mut end = false;
-            let ack = tiktok::process(&data, |e| if e.kind == Kind::End { end = true } else { o.event(e) });
+            let ack = tiktok::process(&data, memory, |e| if e.kind == Kind::End { end = true } else { o.event(e) });
             if end {
                 o.notice("The live ended.");
                 return Err(Failure::NotLive.into());
@@ -250,6 +262,7 @@ fn attempt(username: &str, o: &mut impl Listener, ttwid: &mut Ttwid, visits: u32
         if !o.follow() {
             return Err(Outcome::Cancelled);
         }
+        memory.unfinished(false, Instant::now()).into_iter().for_each(|e| o.event(e));
         if last_data.elapsed() > MAX_SILENCE {
             ttwid.rejected();
             return Err(Failure::Temporary("No data from the live, reconnecting.".into()).into());

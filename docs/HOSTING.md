@@ -55,8 +55,8 @@ let nobody else reach the app. Without a proxy, the password travels in plain si
 TTS_PASSWORD='a long password' ./cenzontle-live --server --bind 127.0.0.1
 ```
 
-On a server the app does not control programs of the computer: no OBS, VTube Studio, Minecraft or keys. Webhooks have to
-start with `https://`.
+On a server the app does not control programs of the computer: no OBS, VTube Studio, Minecraft, Streamer.bot or keys. Webhooks
+have to start with `https://`.
 
 ## Without a server of your own
 

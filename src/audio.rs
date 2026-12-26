@@ -32,14 +32,34 @@ pub fn make_wav(samples: &[i16], sample_rate: u32) -> Vec<u8> {
     w
 }
 
+/// With the same number of samples per second, which every device can play. `frame`: the bytes of one moment in all channels.
+fn resampled(audio: &[u8], frame: usize, pitch: f64) -> Vec<u8> {
+    let (frames, channels) = (audio.len() / frame, frame / 2);
+    let sample = |i: usize, channel: usize| {
+        let at = i.min(frames - 1) * frame + channel * 2;
+        f64::from(i16::from_le_bytes([audio[at], audio[at + 1]]))
+    };
+    let count = if frames == 0 { 0 } else { (frames as f64 / pitch) as usize };
+    let mut out = Vec::with_capacity(count * frame);
+    for n in 0..count {
+        let place = n as f64 * pitch;
+        let (i, part) = (place as usize, place.fract());
+        for c in 0..channels {
+            let v = sample(i, c) * (1.0 - part) + sample(i + 1, c) * part;
+            out.extend((v as i16).to_le_bytes());
+        }
+    }
+    out
+}
+
 impl Audio {
-    /// Applies the volume (0 to 100) and measures it. None if it is not a 16-bit PCM WAV.
-    pub fn new(mut wav: Vec<u8>, volume: u8) -> Option<Self> {
+    /// Applies the volume (0 to 100) and the pitch, where 2.0 is twice as high and as fast, and measures it. None if it is not a 16-bit PCM WAV.
+    pub fn new(mut wav: Vec<u8>, volume: u8, pitch: f64) -> Option<Self> {
         let number = |b: &[u8]| u32::from_le_bytes([b[0], b[1], b[2], b[3]]);
         if wav.get(..4)? != b"RIFF" || wav.get(8..12)? != b"WAVE" {
             return None;
         }
-        let (mut i, mut bytes_per_second) = (12, 0);
+        let (mut i, mut bytes_per_second, mut frame) = (12, 0, 2);
         #[cfg(windows)]
         let mut format = [0; 16];
         loop {
@@ -52,12 +72,21 @@ impl Audio {
                     return None;
                 }
                 bytes_per_second = number(&f[8..]) as usize;
+                frame = usize::from(f[12]).max(2);
                 #[cfg(windows)]
                 format.copy_from_slice(f);
             } else if &block == b"data" {
                 // espeak-ng writes a fake size because it does not know how much it will generate.
                 let length = size.min(wav.len() - i) / 2 * 2;
                 wav.truncate(i + length);
+                let length = if pitch == 1.0 {
+                    length
+                } else {
+                    let sounds = resampled(&wav[i..], frame, pitch);
+                    wav.truncate(i);
+                    wav.extend(&sounds);
+                    sounds.len()
+                };
                 wav[i - 4..i].copy_from_slice(&(length as u32).to_le_bytes());
                 let total = (wav.len() - 8) as u32;
                 wav[4..8].copy_from_slice(&total.to_le_bytes());
@@ -194,7 +223,7 @@ mod tests {
     fn measures_and_adjusts_the_volume() {
         // Half a second of silence and half at constant volume.
         let samples: Vec<i16> = (0..1000).map(|i| if i < 500 { 0 } else { 1000 }).collect();
-        let a = Audio::new(make_wav(&samples, 1000), 50).unwrap();
+        let a = Audio::new(make_wav(&samples, 1000), 50, 1.0).unwrap();
         assert_eq!(a.duration, Duration::from_secs(1));
         assert_eq!((a.level.len(), a.level[0], a.level[19]), (20, 0, 100));
         assert!(a.wav.ends_with(&500i16.to_le_bytes()));
@@ -205,10 +234,10 @@ mod tests {
         let good = make_wav(&[1, 2, 3], 8000);
         let mut rare = good.clone();
         rare[40..44].copy_from_slice(&0x7fff_f000u32.to_le_bytes());
-        assert_eq!(Audio::new(rare, 100).unwrap().wav, good);
+        assert_eq!(Audio::new(rare, 100, 1.0).unwrap().wav, good);
         for n in 0..44 {
-            assert!(Audio::new(good[..n].to_vec(), 100).is_none());
+            assert!(Audio::new(good[..n].to_vec(), 100, 1.5).is_none());
         }
-        assert!(Audio::new(b"ID3 esto es un mp3, no un wav.......................".to_vec(), 100).is_none());
+        assert!(Audio::new(b"ID3 esto es un mp3, no un wav.......................".to_vec(), 100, 1.0).is_none());
     }
 }

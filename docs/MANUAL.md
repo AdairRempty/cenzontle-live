@@ -29,11 +29,12 @@ The numbers in the picture are those of the steps.
    - OBS: a “Browser” source.
 5. Open **Test without going live** and send yourself a gift: you should hear it and see it.
 
-You can close the panel: the app keeps going. If you lose the panel, open the program again and it takes you to it.
+If you lose the panel, open the program again and it takes you to it.
 
-On Windows the panel has a window of its own, apart from your browser. Closing it gives its memory back, and the app
-keeps reading from its icon by the clock. That icon's menu opens the panel, moves it to your browser, mutes or quits.
-**Quit the app**, in the panel, does it on any computer.
+On Windows the panel has a window of its own, apart from your browser. When you close it, the app asks whether to
+[keep reading in the background or quit](#choose-what-closing-the-window-does). In the background it takes far less, and
+its icon stays by the clock: its menu opens the panel, moves it to your browser, mutes or quits. On Linux the panel is a tab
+of your browser, and closing it does not stop the app. **Quit the app**, in the panel, does it on any computer.
 
 ## How to…
 
@@ -69,22 +70,60 @@ your moderators use `!skip`, `!mute` and `!block`.
 ### Make a gift do something
 
 **Alerts** › new rule › choose the gift › **Add action**: a sound, an image, a phrase, a scene in OBS, a VTube Studio
-hotkey, keys in your game, a Minecraft command or the wheel.
+hotkey, keys in your game, a Minecraft command, a Streamer.bot action, a counter or the wheel. With **Only for** in that
+same list, the rule applies only to your followers, subscribers, fan club, gifters or moderators.
+
+To greet people, choose **First message** or **Join**. With someone's username, it is only for that person. **Wait before
+repeating** can be for everyone or for each person, so that nobody repeats a command all the time.
+
+The overlay **What each gift does** shows your rules to the audience. It fills itself in with those of the wheel and the
+counters; for the others, write it in **What the audience reads**.
 
 ![A rule for the Galaxy gift, with an alert, a phrase and a Minecraft command](rule.webp)
 
-Your sounds and images are uploaded in the same section: WAV sounds and PNG, JPG, GIF or WebP images, up to 20 MB each.
+**Sound of each moment**, in the same section, is for everything else: goals, new followers, the giveaway, the wheel and more.
+It can sound along with the voice or instead of it, with **Without the voice**. If you choose several, they take turns, at
+random or in order, and the tone can vary a little so that the same one does not get tiring. The app brings eight sounds of
+its own, which you can use in your live without crediting anyone.
+
+Your sounds and images are uploaded in the same section: sounds, such as MP3 or WAV, and PNG, JPG, GIF or WebP images, up to 20 MB each. An alert can also show an MP4 or WebM video.
 
 To press keys (Windows only), write their names joined with `+`, such as `w`, `space` or `ctrl+f5`. The ones with a name
 are `space`, `enter`, `esc`, `tab`, `backspace`, `delete`, `insert`, `home`, `end`, `pageup`, `pagedown`, `left`, `up`,
 `right`, `down`, `shift`, `ctrl`, `alt` and `f1` to `f12`. They can be held down for up to 10 seconds.
 
+### Use Streamer.bot
+
+With it, a gift can do anything [Streamer.bot](https://streamer.bot) knows how to do.
+
+1. In Streamer.bot: **Servers/Clients** › **WebSocket Server** › **Start Server**. Tick **Auto Start** so that it is always on.
+2. In **Alerts** › **Streamer.bot**, press **Connect and read actions**. The password is only needed if you turned on its
+   authentication.
+3. In a rule: **Add action** › **Streamer.bot**, and choose one of your actions.
+
+The action receives what happened as arguments, such as `%nick%`, `%message%`, `%gift%`, `%count%` and `%diamonds%`.
+[All of them](API.md#streamerbot).
+
 ### Play with your viewers
 
-In **Games**: timer, goals, giveaway, poll, wheel, duel, auction and points. Add the overlay of the one you use so that
+In **Games**: timer, goals, giveaway, poll, chat games, counters, wheel, duel, auction and points. Add the overlay of the one you use so that
 they can see it.
 
 ![Wheel, duel between two teams, auction and points](games.webp)
+
+A goal can be of diamonds, likes, new followers or up to six gifts, such as 50 roses and 3 galaxies.
+
+**Chat games** are a hidden word, jumbled letters, a number from 1 to 100, quick sums or questions of your own. Whoever types
+the answer first wins, and earns points if they are on. Another round starts by itself, and it stops after five that nobody
+answers. With your own words, only yours come out.
+
+In the **marble race**, whoever types the word gets a marble, up to 30. Press **Start the race** when you like.
+
+For a **prediction** (“Will I beat this boss?”), open a poll. When you know the result, open **Was it a prediction?** and choose
+the right answer: whoever chose it earns points. Taking part is always free, so nobody can lose any.
+
+A counter can be for deaths, wins or push-ups. It is changed in the panel, on the phone or by a rule. If you allow
+moderators' commands, they type `!deaths` to add one, `!deaths -` to take one away and `!deaths 5` to leave it at 5.
 
 The timer grows with gifts, likes and followers. You can also add or take away minutes, or type the exact time that is left.
 
@@ -94,6 +133,11 @@ The timer grows with gifts, likes and followers. You can also add or take away m
 [these steps](SPOTIFY.md), once. Keep its sound out of your live: neither Spotify nor TikTok allow streaming it.
 
 ![The song that plays, the list and how to request](songs.webp)
+
+### Have everything ready for each kind of live
+
+In **Settings** › **Profiles**, save what you have now with a name, such as “Singing”. Later you go back to it with **Use**.
+Who and what you block, your connections with other programs and your counters are the same in all of them.
 
 ### Try everything without being live
 
@@ -109,14 +153,40 @@ paste the link again. **Look** changes all of them together.
 
 ![The settings of the chat overlay: size, place, lines and what it shows](overlay-look.webp)
 
+### Put several overlays in one link
+
+Every link you add is one more page open in your streaming program. With **Several in one link**, the first one in
+**Overlays**, there is a single page for all of them, and it takes less memory. The other links keep working the same. Those with nothing to
+show are not even loaded until they have something.
+
+1. Open its settings and tick the overlays you want. Each one gets a free place, away from the shaded parts
+   if it fits: those are more or less what TikTok covers on a phone.
+2. Drag them to move them, or by their corner to change their size. Pressing one shows its settings, with sliders that do the
+   same as dragging.
+3. Copy the link and add it once. In OBS, give the source the **Width and height** chosen there, such as 1080 × 1920.
+
+![Choosing the overlays and dragging them into place](one-link.webp)
+
+What you change later shows at once, without pasting the link again. Changing **Width and height** places them all again. The
+“Audio” overlay goes apart, with its own link.
+
+### Choose what closing the window does
+
+The app asks each time: **Keep reading in the background** or **Quit the app**. Tick **Always do this** so that it does not
+ask again. It can be changed in **Settings** › **When I close the window**.
+
+![Settings: languages, window, keyboard shortcuts and backup](settings.webp)
+
+On Android it asks when you leave with “Back” during a live. The home button and turning the screen off never close it.
+
 ### Use keyboard shortcuts
 
-On Windows, tick **VTuber** › **Keyboard shortcuts** and open the app again. They work from any window: Ctrl+Alt+P pauses,
+On Windows, tick **Settings** › **Keyboard shortcuts** and open the app again. They work from any window: Ctrl+Alt+P pauses,
 S skips, C clears and M mutes. For a Stream Deck, use [commands](#for-those-who-like-commands).
 
 ### Move to another computer
 
-**History** › **Save a copy**. On the other computer, **Restore a copy** in the same place. It takes your settings and, if
+**Settings** › **Save a copy**. On the other computer, **Restore a copy** in the same place. It takes your settings and, if
 points are on, everyone's points. It does not take passwords, Spotify's permission, sounds, images, voices or the history.
 
 ### Update or remove it
@@ -283,7 +353,7 @@ here.
 
 **Why:** the computer has no voice in the language of your live, so it uses the closest one it has.
 
-**What to do:** first check **Stream language**, in the menu. Then, in **Voice**, download one of your language. They are
+**What to do:** first check **Settings** › **Stream language**. Then, in **Voice**, download one of your language. They are
 free and work offline. On Windows you can also press **Add free Windows voices**.
 
 #### “There is no voice in your language.”
@@ -365,10 +435,11 @@ The whole guide, with every step: [Connecting your Spotify](SPOTIFY.md).
 
 #### You closed the window and it keeps reading
 
-**Why:** the window is only the panel. That way it does not use memory while you stream.
+**Why:** you chose to keep it in the background. That way the window does not use memory while you stream.
 
 **What to do:** to close everything, use **Quit the app**, at the end of the panel's menu, or **Quit** in the menu of the
-icon by the clock. On Android, **Close** in its notification.
+icon by the clock. On Android, **Close** in its notification. To quit always with the window, change **Settings** › **When I
+close the window**.
 
 #### “Another program is using port 8765”
 
@@ -436,6 +507,11 @@ is saved when you make it.
 
 **What to do:** you need OBS 28 or later. In OBS: Tools › WebSocket Server Settings › Enable. Copy the password from “Show
 Connect Info” and paste it in **Overlays** › **OBS**.
+
+#### Streamer.bot does not connect
+
+**What to do:** in Streamer.bot, check that **Servers/Clients** › **WebSocket Server** is started, and that its address and
+port are those in **Alerts** › **Streamer.bot**. If it says the password is missing, copy the one written there.
 
 #### A gift is said in another language
 

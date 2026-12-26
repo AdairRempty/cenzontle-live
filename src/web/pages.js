@@ -21,7 +21,7 @@ function translate() {
     return new Option(name[0].toLocaleUpperCase(l) + name.slice(1), l, false, l === uiLanguage);
   }));
   $("#ui_language").onchange = e => { document.cookie = `ui_language=${e.target.value}; path=/; max-age=31536000; samesite=lax`; location.reload(); };
-  const nodes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, n => ["SCRIPT", "OPTION"].includes(n.parentNode.tagName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
+  const nodes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, n => n.parentNode.tagName === "SCRIPT" ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
   while (nodes.nextNode()) {
     const n = nodes.currentNode, clean = n.data.trim();
     if (TEXTS[clean]) n.data = n.data.replace(clean, () => TEXTS[clean]);
@@ -68,7 +68,10 @@ const buttonWith = (drawing, text, action, extra) => { const b = button(t(text),
 const languageName = code => {
   try { return new Intl.DisplayNames([uiLanguage], { type: "language" }).of(code.replace("_", "-")); } catch { return code; }
 };
-const number = n => n.toLocaleString(uiLanguage);
+const number = n => n.toLocaleString(countryOf(uiLanguage));
+const compact = new Intl.NumberFormat(countryOf(uiLanguage), { notation: "compact", maximumSignificantDigits: 3 });
+/** For narrow places: 220 k. */
+const short = n => n < 10000 ? number(n) : compact.format(n);
 const two = n => String(n).padStart(2, "0");
 const clock = ms => { const s = Math.ceil(ms / 1000); return `${two(Math.floor(s / 3600))}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`; };
 

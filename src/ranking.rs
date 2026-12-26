@@ -42,12 +42,13 @@ impl Ranking {
             if p.who != *who {
                 p.who.clone_from(who);
             }
-        } else if self.top.len() < MAX_TOP || self.top.last().is_some_and(|u| (u.total, &who.nick) < (total, &u.who.nick)) {
+        } else if self.top.len() < MAX_TOP || self.top.last().is_some_and(|u| u.total < total) {
             self.top.push(Rank { who: who.clone(), total });
         } else {
             return;
         }
-        self.top.sort_by(|a, b| b.total.cmp(&a.total).then_with(|| a.who.nick.cmp(&b.who.nick)));
+        // On a tie, whoever got there first stays ahead: an auction is decided by it.
+        self.top.sort_by_key(|p| std::cmp::Reverse(p.total));
         self.top.truncate(MAX_TOP);
     }
 
@@ -70,6 +71,11 @@ impl Ranking {
     /// Who is in the lead and with how much, leaving out the blocked ones.
     pub fn first(&self, c: &Config) -> Option<(&str, i64)> {
         self.top.iter().find(|p| !notices::person_blocked(&p.who, c)).map(|p| (p.who.nick.as_str(), p.total))
+    }
+
+    /// The nicks of the three that gave the most, without the blocked ones.
+    pub fn leaders(&self, c: &Config) -> Vec<String> {
+        self.top.iter().filter(|p| !notices::person_blocked(&p.who, c)).take(3).map(|p| p.who.nick.clone()).collect()
     }
 
     pub fn json(&self) -> Value {
@@ -95,17 +101,21 @@ mod tests {
     #[test]
     fn same_as_sorting_everyone() {
         let mut r = Ranking::default();
-        let mut everyone = HashMap::<i64, i64>::new();
+        // The total of each one and when they reached it.
+        let mut everyone = HashMap::<i64, (i64, usize)>::new();
         // Shuffled numbers, but always the same ones.
         let mut n = 1u64;
-        for _ in 0..5000 {
+        for turn in 0..5000 {
             n = n.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
             let (id, count) = ((n >> 40) as i64 % 60, (n >> 50) as i64 % 9);
             r.add_up(&q(id, format!("u{id}")), count);
-            *everyone.entry(id).or_default() += count;
-            let mut command: Vec<_> = everyone.iter().filter(|(_, t)| **t > 0).map(|(id, t)| (-t, format!("u{id}"))).collect();
-            command.sort();
-            let expected: Vec<_> = command.iter().take(MAX_TOP).map(|(t, nick)| json!({"nick": nick, "value": -t})).collect();
+            if count > 0 {
+                let e = everyone.entry(id).or_default();
+                *e = (e.0 + count, turn);
+            }
+            let mut sorted: Vec<_> = everyone.iter().map(|(id, (t, turn))| (-t, *turn, *id)).collect();
+            sorted.sort_unstable();
+            let expected: Vec<_> = sorted.iter().take(MAX_TOP).map(|(t, _, id)| json!({"nick": format!("u{id}"), "value": -t})).collect();
             assert_eq!(r.json(), json!(expected));
         }
     }

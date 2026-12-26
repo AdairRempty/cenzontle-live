@@ -10,6 +10,10 @@
   <string name="resume">Resume</string>
   <string name="skip">Skip</string>
   <string name="close">Close</string>
+  <string name="keep_reading">Keep reading in the background?</string>
+  <string name="keep">Keep reading</string>
+  <string name="quit">Quit the app</string>
+  <string name="always">Always do this. It can be changed in Settings.</string>
   <string name="no_voice">This phone has no text-to-speech engine.</string>
   <string name="no_language">This phone has no voice for “%s”.</string>
   <string name="does_not_open">The app could not start: %s</string>

@@ -89,7 +89,13 @@ fn path() -> std::path::PathBuf {
 impl Points {
     fn people(&mut self) -> &mut HashMap<i64, Account> {
         self.people.get_or_insert_with(|| {
-            let saved: Vec<(i64, Box<str>, i64)> = std::fs::read(path()).ok().and_then(|d| serde_json::from_slice(&d).ok()).unwrap_or_default();
+            type Saved = Vec<(i64, Box<str>, i64)>;
+            let saved = config::read(&path()).and_then(|d| Ok(d.map_or(Ok(vec![]), |d| serde_json::from_slice::<Saved>(&d))?));
+            let saved = saved.unwrap_or_else(|e| {
+                // The next save would erase everyone's.
+                crate::console(&format!("* The points could not be read ({e}). {}", config::set_aside(&path())));
+                vec![]
+            });
             saved.into_iter().map(|(id, nick, total)| (id, Account { nick, total, wrote: None })).collect()
         })
     }
@@ -149,9 +155,15 @@ impl Points {
     pub fn list(&mut self, search: &str, how_many: usize) -> Value {
         let search = search.trim().to_lowercase();
         let mut found: Vec<_> = self.people().iter().filter(|(_, a)| search.is_empty() || a.nick.to_lowercase().contains(&search)).collect();
-        found.sort_unstable_by_key(|(id, a)| (Reverse(a.total), **id));
+        let order = |(id, a): &(&i64, &Account)| (Reverse(a.total), **id);
+        // The overlay asks more than once per second: only those who are shown are worth sorting, not everyone.
+        if how_many < found.len() {
+            found.select_nth_unstable_by_key(how_many, order);
+            found.truncate(how_many);
+        }
+        found.sort_unstable_by_key(order);
         // As text: the number does not fit in JavaScript's.
-        found.iter().take(how_many).map(|(id, a)| json!({"id": id.to_string(), "nick": a.nick, "value": a.total / 100})).collect()
+        found.iter().map(|(id, a)| json!({"id": id.to_string(), "nick": a.nick, "value": a.total / 100})).collect()
     }
 
     /// For the overlay: without the blocked ones.
@@ -208,6 +220,17 @@ mod tests {
         p.give(3, "Caro", 7.0);
         assert_eq!(p.list("", 9), json!([{"id": "3", "nick": "Caro", "value": 7}, {"id": "1", "nick": "Ana B", "value": 0}]));
         assert_eq!(p.list(" ANA", 9).as_array().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_short_list_is_the_start_of_the_whole_one() {
+        let mut p = empty();
+        // Many ties: then the number decides.
+        (1..=500).for_each(|i| p.give(i, "x", (i * 37 % 60) as f64));
+        let everyone = p.list("", usize::MAX);
+        for n in [0, 1, 5, 499, 500, 501] {
+            assert_eq!(p.list("", n).as_array().unwrap()[..], everyone.as_array().unwrap()[..n.min(p.people().len())], "{n}");
+        }
     }
 
     #[test]

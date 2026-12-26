@@ -77,6 +77,20 @@ final class Core {
         read(send("/" + command, ""));
     }
 
+    /** What the user chose for leaving the app: "ask", "background" or "quit". */
+    static String onClose() throws Exception {
+        return requestJson("/config").getJSONObject("config").getString("on_close");
+    }
+
+    /** With a live connected or waited for: what goes on without the screen. */
+    static boolean following() throws Exception {
+        return !requestJson("/panel").isNull("username");
+    }
+
+    static void setOnClose(String what) throws Exception {
+        read(send("/config", new JSONObject().put("on_close", what).toString()));
+    }
+
     /** The visitor cookie TikTok gave on its own page. */
     static void visited(String ttwid) throws Exception {
         read(send("/visit-tiktok", new JSONObject().put("ttwid", ttwid).toString()));

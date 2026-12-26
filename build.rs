@@ -1,5 +1,11 @@
 //! Gives the Windows program its icon and says what it is, without any dependency: Microsoft's linker accepts a .res
 //! file, which is a list of blocks. A program without a name or a version looks suspicious to antivirus software.
+//!
+//! Its manifest only asks for the current version of Windows' controls: the question of `window.rs` needs them.
+
+const MANIFEST: &str = r#"<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+<dependency><dependentAssembly><assemblyIdentity type="win32" name="Microsoft.Windows.Common-Controls" version="6.0.0.0" processorArchitecture="*" publicKeyToken="6595b64144ccf1df" language="*"/></dependentAssembly></dependency>
+</assembly>"#;
 
 fn main() {
     println!("cargo:rerun-if-changed=src/icon.ico");
@@ -11,6 +17,7 @@ fn main() {
     let file = std::path::Path::new(&variable("OUT_DIR")).join("icon.res");
     let mut res = resources(include_bytes!("src/icon.ico"));
     block(&mut res, 16, 1, &version_info(&variable("CARGO_PKG_VERSION")));
+    block(&mut res, 24, 1, MANIFEST.as_bytes());
     std::fs::write(&file, res).expect("could not write the icon");
     println!("cargo:rustc-link-arg-bins={}", file.display());
 }

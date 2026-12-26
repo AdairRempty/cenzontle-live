@@ -1,22 +1,30 @@
 //! What makes it an app on Windows: the icon by the clock, its menu and the panel in a window of its own.
 //!
 //! That window is Edge (or Chrome) without tabs, with a profile apart from the user's: none of their extensions,
-//! accounts or open tabs load. Closing it gives all its RAM back while the app goes on reading.
+//! accounts or open tabs load. Closing it gives all its RAM back, and the app goes on reading or quits: whatever the
+//! user answered.
 
 use crate::state::State;
 use crate::{hotkeys, languages, open_browser, paths};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
-use std::sync::atomic::{AtomicIsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
-use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
+use windows::Win32::Foundation::{CloseHandle, HINSTANCE, HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::Globalization::GetUserDefaultLocaleName;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Registry::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegGetValueW};
+use windows::Win32::System::Threading::{
+    GetExitCodeProcess, INFINITE, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, WaitForSingleObject,
+};
+use windows::Win32::UI::Controls::{
+    TASKDIALOG_BUTTON, TASKDIALOGCONFIG, TASKDIALOGCONFIG_0, TDF_ALLOW_DIALOG_CANCELLATION, TDF_USE_COMMAND_LINKS, TDN_CREATED,
+};
+use windows::Win32::UI::HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetThreadDpiAwarenessContext};
 use windows::Win32::UI::Shell::{NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY, NOTIFYICONDATAW, Shell_NotifyIconW};
 use windows::Win32::UI::WindowsAndMessaging::*;
-use windows::core::{BOOL, HSTRING, PCWSTR, w};
+use windows::core::{BOOL, HRESULT, HSTRING, PCWSTR, w};
 
 struct App {
     state: &'static State,
@@ -205,7 +213,7 @@ fn greet(window: HWND) {
     let mut d = icon_data(window);
     d.uFlags = NIF_INFO;
     copy("Cenzontle Live", &mut d.szInfoTitle);
-    copy(&text("It keeps reading from here, by the clock, even if you close its window."), &mut d.szInfo);
+    copy(&text("Its icon is here, by the clock. With it you open the panel or quit."), &mut d.szInfo);
     // SAFETY: `d` is complete and outlives the call.
     _ = unsafe { Shell_NotifyIconW(NIM_MODIFY, &d) };
 }
@@ -290,7 +298,7 @@ fn open_panel() {
     match opened {
         Ok(child) => {
             *panel = Some(Panel { owner: child.id(), child, starting: true });
-            std::thread::spawn(|| watch_start(app));
+            std::thread::spawn(|| watch(app));
         }
         Err(reason) => {
             *panel = None;
@@ -300,15 +308,118 @@ fn open_panel() {
     }
 }
 
-/// If it ends without having shown its window (a broken Edge, an antivirus), nobody should be left without a panel.
-fn watch_start(app: &App) {
+/// Follows the panel's window from when it is asked for until it closes.
+fn watch(app: &App) {
+    if let Some(owner) = watch_start(app)
+        && wait_until_closed(app, owner)
+    {
+        window_closed(app);
+    }
+}
+
+/// Whether the user closed it. Without using the processor meanwhile.
+fn wait_until_closed(app: &App, owner: u32) -> bool {
+    let mut code = 1;
+    // SAFETY: the process is open until the end of the block.
+    unsafe {
+        let Ok(process) = OpenProcess(PROCESS_SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, false, owner) else { return false };
+        WaitForSingleObject(process, INFINITE);
+        _ = GetExitCodeProcess(process, &mut code);
+        _ = CloseHandle(process);
+    }
+    // The app forgets the window before closing it.
+    let by_the_app = app.panel.lock().unwrap().take_if(|p| p.owner == owner).is_none();
+    // An Edge that crashed is not somebody closing it, and neither is Windows shutting down.
+    // SAFETY: only asks for a number.
+    !by_the_app && code == 0 && unsafe { GetSystemMetrics(SM_SHUTTINGDOWN) } == 0
+}
+
+fn window_closed(app: &App) {
+    /// It may be opened and closed again with the question still there.
+    static ASKING: AtomicBool = AtomicBool::new(false);
+    let quit = match app.state.config().on_close.as_str() {
+        "quit" => true,
+        "background" => false,
+        _ if ASKING.swap(true, Ordering::Relaxed) => return,
+        _ => {
+            let (quit, always) = ask();
+            if always {
+                let on_close = if quit { "quit" } else { "background" };
+                _ = app.state.change_config::<()>(|c| Ok(crate::Config { on_close: on_close.into(), ..c.clone() }));
+                _ = app.state.save();
+            }
+            ASKING.store(false, Ordering::Relaxed);
+            quit
+        }
+    };
+    if quit {
+        app.state.quit();
+    }
+}
+
+/// Whether to quit, and whether to do the same from now on. Leaving without an answer changes nothing: it keeps reading.
+fn ask() -> (bool, bool) {
+    type TaskDialog = unsafe extern "system" fn(*const TASKDIALOGCONFIG, *mut i32, *mut i32, *mut BOOL) -> HRESULT;
+    const KEEP: i32 = 100;
+    const LEAVE: i32 = 101;
+    /// Nobody is looking at this app anymore, and Windows would leave the question behind the other windows.
+    unsafe extern "system" fn on_top(window: HWND, what: u32, _: WPARAM, _: LPARAM, _: isize) -> HRESULT {
+        if what == TDN_CREATED.0 as u32 {
+            // SAFETY: the window has just been created.
+            unsafe {
+                _ = SetWindowPos(window, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+                _ = SetForegroundWindow(window);
+            }
+        }
+        HRESULT(0)
+    }
+    let title = HSTRING::from(text("What should the app do now?"));
+    let keep = HSTRING::from(format!("{}\n{}", text("Keep reading in the background"), text("Its icon stays by the clock.")));
+    let leave = HSTRING::from(text("Quit the app"));
+    let always = HSTRING::from(text("Always do this. It can be changed in Settings."));
+    let buttons = [(KEEP, &keep), (LEAVE, &leave)].map(|(id, name)| TASKDIALOG_BUTTON { nButtonID: id, pszButtonText: PCWSTR(name.as_ptr()) });
+    let (mut chosen, mut checked) = (0, BOOL(0));
+    // SAFETY: the texts and the buttons outlive the question. The function is looked for by its name because only the
+    // version of the library asked for in the manifest has it, and a program without one would not even start.
+    let answered = unsafe {
+        SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        let question = TASKDIALOGCONFIG {
+            cbSize: size_of::<TASKDIALOGCONFIG>() as u32,
+            hInstance: HINSTANCE::from(GetModuleHandleW(None).unwrap_or_default()),
+            dwFlags: TDF_ALLOW_DIALOG_CANCELLATION | TDF_USE_COMMAND_LINKS,
+            pszWindowTitle: w!("Cenzontle Live"),
+            Anonymous1: TASKDIALOGCONFIG_0 { pszMainIcon: PCWSTR(1 as _) },
+            pszMainInstruction: PCWSTR(title.as_ptr()),
+            cButtons: buttons.len() as u32,
+            pButtons: buttons.as_ptr(),
+            nDefaultButton: KEEP,
+            pszVerificationText: PCWSTR(always.as_ptr()),
+            pfCallback: Some(on_top),
+            ..Default::default()
+        };
+        libloading::Library::new("comctl32.dll").is_ok_and(|library| {
+            library.get::<TaskDialog>(b"TaskDialogIndirect").is_ok_and(|show| show(&question, &mut chosen, std::ptr::null_mut(), &mut checked).is_ok())
+        })
+    };
+    if answered {
+        return (chosen == LEAVE, checked.as_bool() && [KEEP, LEAVE].contains(&chosen));
+    }
+    // SAFETY: the texts outlive the call.
+    let r =
+        unsafe { MessageBoxW(None, &HSTRING::from(text("Keep reading in the background?")), w!("Cenzontle Live"), MB_YESNO | MB_ICONQUESTION | MB_TOPMOST) };
+    (r == IDNO, false)
+}
+
+/// The process with the window, once it shows. If it ends without having shown it (a broken Edge, an antivirus), nobody
+/// should be left without a panel.
+fn watch_start(app: &App) -> Option<u32> {
     for _ in 0..60 {
         std::thread::sleep(Duration::from_millis(250));
         let mut panel = app.panel.lock().unwrap();
-        let Some(p) = &mut *panel else { return };
+        let p = panel.as_mut()?;
         if !windows_of(p.owner).is_empty() {
             p.starting = false;
-            return;
+            return Some(p.owner);
         }
         match p.child.try_wait() {
             // It left the window to the Edge that was already open.
@@ -316,19 +427,23 @@ fn watch_start(app: &App) {
             Ok(Some(code)) => {
                 *panel = None;
                 drop(panel);
-                return could_not_open(app, &code.to_string());
+                could_not_open(app, &code.to_string());
+                return None;
             }
             _ => {}
         }
     }
     let mut panel = app.panel.lock().unwrap();
-    let Some(p) = &mut *panel else { return };
+    let p = panel.as_mut()?;
     p.starting = false;
+    let owner = p.owner;
     if let Ok(Some(code)) = p.child.try_wait() {
         *panel = None;
         drop(panel);
         could_not_open(app, &code.to_string());
+        return None;
     }
+    Some(owner)
 }
 
 /// What the panel's own window takes, in MB, if it is open. The panel asks many times a second: it is measured now and then.

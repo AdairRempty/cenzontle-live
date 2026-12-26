@@ -109,6 +109,16 @@ pub fn engine_folder() -> PathBuf {
     paths::engine().join(ENGINE_VERSION)
 }
 
+/// Its two libraries, in the order in which they have to be opened.
+pub fn engine_files(folder: &Path) -> [PathBuf; 2] {
+    let names = if cfg!(windows) { ["onnxruntime.dll", "sherpa-onnx-c-api.dll"] } else { ["libonnxruntime.so", "libsherpa-onnx-c-api.so"] };
+    names.map(|name| folder.join("lib").join(name))
+}
+
+fn engine_is_complete(folder: &Path) -> bool {
+    engine_files(folder).iter().all(|file| file.is_file())
+}
+
 /// The copy that standalone voices share.
 pub fn pronunciation() -> PathBuf {
     paths::voices().join("espeak-ng-data")
@@ -143,6 +153,10 @@ pub fn download(voice: &str) -> Result<(), String> {
         *p = Some(Progress { what: voice.into(), ..Default::default() });
     }
     let job = || {
+        // What an antivirus takes away does not come back by itself.
+        if engine_folder().is_dir() && !engine_is_complete(&engine_folder()) {
+            fs::remove_dir_all(engine_folder()).map_err(|e| format!("Could not download voice engine: {e}"))?;
+        }
         install("voice engine", &engine_folder(), |c| {
             let url = format!("{SOURCE}/v{ENGINE_VERSION}/sherpa-onnx-v{ENGINE_VERSION}-{engine}.tar.bz2");
             fetch_package("voice engine", &url, engine_hash, c)
@@ -286,6 +300,18 @@ mod tests {
         assert!(is_complete(&folder) && discard_if_damaged(&folder).is_ok() && folder.is_dir());
         fs::remove_file(folder.join("tokens.txt")).unwrap();
         assert!(!is_complete(&folder) && discard_if_damaged(&folder).is_ok() && !folder.exists());
+    }
+
+    #[test]
+    fn an_engine_without_one_of_its_files_does_not_count() {
+        let folder = std::env::temp_dir().join(format!("cenzontle-engine-{}", std::process::id()));
+        fs::create_dir_all(folder.join("lib")).unwrap();
+        let files = engine_files(&folder);
+        files.iter().for_each(|file| fs::write(file, "").unwrap());
+        assert!(engine_is_complete(&folder));
+        fs::remove_file(&files[0]).unwrap();
+        assert!(!engine_is_complete(&folder));
+        fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]

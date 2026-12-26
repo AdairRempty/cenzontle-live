@@ -1,6 +1,8 @@
 //! The settings: everything the panel can change, with its factory value and its limits, and how they are stored.
 
+use crate::counters::{self, Counter};
 use crate::moderation::{self, Filter};
+use crate::sounds::Sounds;
 use crate::{languages, paths, voice};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -10,6 +12,11 @@ use std::{fs, io};
 
 /// More would not be readable.
 const MAX_ON_WHEEL: usize = 24;
+/// They have to fit on screen together.
+pub const MAX_GIFT_GOALS: usize = 6;
+const MAX_LABEL: usize = 60;
+/// There are fewer overlays than this.
+const MAX_IN_SCENE: usize = 30;
 
 /// Everything is optional in the file: whatever is missing takes the default value.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -71,6 +78,8 @@ pub struct Config {
     pub diamond_goal: i64,
     pub like_goal: i64,
     pub follower_goal: i64,
+    /// How many of certain gifts.
+    pub gift_goals: Vec<GiftGoal>,
     pub goal_message: String,
     /// What a nick made only of emojis is called. It comes from the language.
     #[serde(skip)]
@@ -84,9 +93,16 @@ pub struct Config {
     pub points: crate::points::Settings,
     /// What the wheel can land on.
     pub wheel: Vec<String>,
+    pub quiz: crate::quiz::Settings,
+    pub effects: crate::effects::Settings,
+    /// What sounds at each moment that has no rule with its own.
+    pub sounds: BTreeMap<String, Sounds>,
     pub reminders: Vec<Reminder>,
+    /// Changed one by one, with `State::count`: the panel does not send them along with the rest.
+    pub counters: Vec<Counter>,
 
     pub style: Style,
+    pub scene: Scene,
     /// Overlays load profile photos and gift drawings from TikTok.
     pub photos: bool,
     /// Avatar images with the mouth closed and open; empty = the built-in face.
@@ -96,6 +112,8 @@ pub struct Config {
     pub vts_address: String,
     /// RCON of the Minecraft server. Its password is not here: see `game::connect`.
     pub minecraft_address: String,
+    /// Streamer.bot's WebSocket server. Its password is not here: see `streamerbot::connect`.
+    pub streamerbot_address: String,
     /// Control OBS. Its password is not here: see `obs::PASSWORD_FILE`.
     pub obs: bool,
     pub obs_address: String,
@@ -103,6 +121,9 @@ pub struct Config {
     pub hotkeys: bool,
     /// On Windows, the panel opens in the user's browser instead of its own window.
     pub panel_in_browser: bool,
+    /// What closing the window does, on Windows, or leaving the app with “Back” in the middle of a live, on Android:
+    /// "ask", "background" (it keeps reading) or "quit".
+    pub on_close: String,
 }
 
 /// Whoever meets any of them is read. Without `everyone` or any other, nobody is.
@@ -160,16 +181,32 @@ pub struct GiftName {
     pub many: String,
 }
 
+/// So many of a gift.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(default)]
+pub struct GiftGoal {
+    /// Its name or part of it, in any language.
+    pub gift: String,
+    pub goal: i64,
+}
+
 /// What to do when something specific happens.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct Rule {
-    /// "gift", "follow", "share", "likes", "subscription", "join", "chat" or "goal".
+    /// "gift", "follow", "share", "likes", "subscription", "join", "chat", "first" (the first message of each person in the
+    /// live) or "goal".
     pub when: String,
-    /// Part of the gift's name, or the command the chat message starts with.
+    /// Part of the gift's name, the command the chat message starts with or, when someone joins or writes for the first time,
+    /// who. See `people::is`.
     pub filter: String,
     /// Diamonds or likes from which it applies.
     pub min: i64,
+    /// Only for "followers", "subscribers", "club", "gifters" or "moderators"; empty = anyone.
+    pub who: String,
+    pub sounds: Sounds,
+    /// Only one, as it was until 1.0.1. It becomes one of `sounds`.
+    #[serde(skip_serializing)]
     pub sound: String,
     pub image: String,
     /// Replaces the normal phrase, in the voice and in the alert.
@@ -192,12 +229,20 @@ pub struct Rule {
     pub keys_ms: u32,
     /// Command for the Minecraft server. It takes the variables of the phrases.
     pub minecraft: String,
+    /// Name of the Streamer.bot action to run.
+    pub streamerbot: String,
     /// Spin the wheel.
     pub wheel: bool,
     /// Points it costs whoever types the command.
     pub cost: u32,
+    /// Name of the counter it adds to.
+    pub counter: String,
     /// Seconds that must pass before it repeats.
     pub wait: u32,
+    /// The same, but only for whoever fired it.
+    pub wait_each: u32,
+    /// What the audience reads in the overlay of what each gift does. Without it, the app says it if it can.
+    pub label: String,
 }
 
 /// Something said every so often during the live.
@@ -271,6 +316,26 @@ pub struct Overlay {
     pub rows: u8,
 }
 
+/// Several overlays in one link: a single page in the streaming program weighs less than one for each.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(default)]
+pub struct Scene {
+    /// "tall" (1080 × 1920) or "wide" (1920 × 1080).
+    pub shape: String,
+    /// Where each overlay goes. The ones missing are not in it.
+    pub places: BTreeMap<String, Place>,
+}
+
+/// In percentages of the scene.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(default)]
+pub struct Place {
+    pub x: u8,
+    pub y: u8,
+    pub wide: u8,
+    pub tall: u8,
+}
+
 impl Default for Overlay {
     fn default() -> Self {
         Overlay {
@@ -318,9 +383,30 @@ impl Overlay {
     }
 }
 
+impl Scene {
+    fn normalize(&mut self) {
+        if self.shape != "wide" {
+            self.shape = "tall".into();
+        }
+        // Not itself, without end, nor the one that is only heard: apart, its volume can be changed in the program.
+        self.places.retain(|name, _| is_overlay_name(name) && !["scene", "audio"].contains(&name.as_str()));
+        while self.places.len() > MAX_IN_SCENE {
+            self.places.pop_last();
+        }
+        for p in self.places.values_mut() {
+            (p.wide, p.tall) = (p.wide.clamp(5, 100), p.tall.clamp(5, 100));
+            (p.x, p.y) = (p.x.min(100 - p.wide), p.y.min(100 - p.tall));
+        }
+    }
+}
+
+fn is_overlay_name(name: &str) -> bool {
+    (1..=20).contains(&name.len()) && name.bytes().all(|b| b.is_ascii_lowercase())
+}
+
 /// Where each overlay goes if nothing else is chosen. panel.html has the same list.
 fn usual_place(name: &str) -> (&'static str, &'static str) {
-    let centered = ["wheel", "duel", "auction", "alerts", "raffle", "timer", "viewers", "subtitles"].contains(&name);
+    let centered = ["wheel", "duel", "auction", "quiz", "throne", "race", "fireworks", "alerts", "raffle", "timer", "viewers", "subtitles"].contains(&name);
     (if centered { "center" } else { "left" }, if name == "feed" { "bottom" } else { "top" })
 }
 
@@ -386,6 +472,7 @@ impl Default for Config {
             diamond_goal: 0,
             like_goal: 0,
             follower_goal: 0,
+            gift_goals: vec![],
             goal_message: "Goal reached! Thank you so much!".into(),
             someone: "Someone".into(),
             basic_alerts: true,
@@ -394,17 +481,24 @@ impl Default for Config {
             songs: Default::default(),
             points: Default::default(),
             wheel: vec![],
+            quiz: Default::default(),
+            effects: Default::default(),
+            sounds: BTreeMap::new(),
             reminders: vec![],
+            counters: vec![],
             style: Style::default(),
+            scene: Scene::default(),
             photos: true,
             avatar_closed: String::new(),
             avatar_open: String::new(),
             vts_address: "localhost:8001".into(),
             minecraft_address: "localhost:25575".into(),
+            streamerbot_address: "127.0.0.1:8080".into(),
             obs: false,
             obs_address: "localhost:4455".into(),
             hotkeys: false,
             panel_in_browser: false,
+            on_close: "ask".into(),
         }
     }
 }
@@ -465,17 +559,75 @@ impl Default for Style {
     }
 }
 
-/// Writes aside and renames: an interruption halfway does not leave the file incomplete.
+/// The address of another program as the app keeps it: "ws://127.0.0.1:8080/" is "127.0.0.1:8080".
+pub fn plain_address(written: &str) -> String {
+    written.trim().trim_start_matches("ws://").trim_end_matches('/').to_string()
+}
+
+/// Unlike `with_extension`, "a.png" and "a.wav" do not end up with the same one.
+fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(suffix);
+    name.into()
+}
+
+/// Writes aside and renames: neither an interruption halfway nor a full disk leave the file incomplete.
 pub fn write(path: &Path, data: &[u8]) -> io::Result<()> {
+    write_with(path, data, fs::File::sync_all)
+}
+
+/// Without waiting for the disk, for what is repeated every minute and can be lost.
+pub fn write_soon(path: &Path, data: &[u8]) -> io::Result<()> {
+    write_with(path, data, |_| Ok(()))
+}
+
+/// `settle`: without waiting for the data to reach the disk, a power cut can leave the new name with nothing in it.
+fn write_with(path: &Path, data: &[u8], settle: impl FnOnce(&fs::File) -> io::Result<()>) -> io::Result<()> {
     fs::create_dir_all(path.parent().unwrap())?;
-    let temporary = path.with_extension("tmp");
+    let temporary = with_suffix(path, ".tmp");
     let mut options = fs::OpenOptions::new();
     options.write(true).create(true).truncate(true);
     // For this user only: the secret and the webhook addresses are stored here.
     #[cfg(unix)]
     std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-    io::Write::write_all(&mut options.open(&temporary)?, data)?;
-    fs::rename(temporary, path)
+    let mut file = options.open(&temporary)?;
+    let written = io::Write::write_all(&mut file, data).and_then(|_| settle(&file));
+    drop(file); // Windows does not rename an open file
+    let r = written.and_then(|_| fs::rename(&temporary, path));
+    if r.is_err() {
+        // On a full disk, half a file only takes up the room that is missing.
+        _ = fs::remove_file(temporary);
+    }
+    r
+}
+
+/// None if there is nothing saved. An antivirus or a copy in the cloud can hold a file for a moment: that is not the
+/// same as not having it, and whoever took it for that would erase it with the next save.
+pub fn read(path: &Path) -> io::Result<Option<Vec<u8>>> {
+    let mut attempts = 5;
+    loop {
+        match fs::read(path) {
+            Ok(data) => return Ok(Some(data)),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(e) => {
+                attempts -= 1;
+                if attempts == 0 {
+                    return Err(e);
+                }
+            }
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+}
+
+/// Keeps a copy of a damaged file, which the next save would erase, and says where.
+pub fn set_aside(path: &Path) -> String {
+    let copy = with_suffix(path, ".damaged");
+    // Without room for a copy, the file itself.
+    match fs::copy(path, &copy).map(|_| ()).or_else(|_| fs::rename(path, &copy)) {
+        Ok(()) => format!("The previous file is in {}", copy.display()),
+        Err(e) => format!("The previous file could not be kept: {e}"),
+    }
 }
 
 fn between_half_and_double(n: f64) -> f64 {
@@ -560,27 +712,44 @@ impl Config {
                 *field = field.trim().to_string();
             }
         }
+        self.gift_goals.iter_mut().for_each(|g| g.gift = g.gift.trim().to_string());
+        self.gift_goals.retain(|g| g.goal > 0 && !g.gift.is_empty());
+        self.gift_goals.truncate(MAX_GIFT_GOALS);
+        counters::normalize(&mut self.counters);
         self.gifts.retain(|r| !r.original.is_empty() && !r.one.is_empty());
+        self.sounds.values_mut().for_each(Sounds::normalize);
+        self.sounds.retain(|moment, s| crate::sounds::MOMENTS.contains(&moment.as_str()) && !s.files.is_empty());
         for r in &mut self.rules {
+            let old = std::mem::take(&mut r.sound);
+            if r.sounds.files.is_empty() {
+                r.sounds.files.push(old);
+            }
+            r.sounds.normalize();
             r.filter = r.filter.trim().to_lowercase();
             r.vts = r.vts.trim().to_string();
             r.webhook = r.webhook.trim().to_string();
             r.keys = r.keys.trim().to_lowercase();
             r.keys_ms = r.keys_ms.min(crate::game::MAX_HOLD_MS);
             r.minecraft = r.minecraft.trim().to_string();
+            r.streamerbot = r.streamerbot.trim().to_string();
             r.seconds = r.seconds.min(60);
             r.obs_seconds = r.obs_seconds.min(3600);
+            r.label = r.label.trim().chars().take(MAX_LABEL).collect();
         }
         self.wheel.iter_mut().for_each(|o| *o = o.trim().to_string());
         self.wheel.retain(|o| !o.is_empty());
         self.wheel.truncate(MAX_ON_WHEEL);
+        self.quiz = self.quiz.normalize();
         for r in &mut self.reminders {
             r.text = r.text.trim().to_string();
             r.minutes = r.minutes.clamp(1, 24 * 60);
         }
         self.reminders.retain(|r| !r.text.is_empty());
-        for d in [&mut self.vts_address, &mut self.obs_address, &mut self.minecraft_address] {
-            *d = d.trim().trim_start_matches("ws://").trim_end_matches('/').to_string();
+        for d in [&mut self.vts_address, &mut self.obs_address, &mut self.minecraft_address, &mut self.streamerbot_address] {
+            *d = plain_address(d);
+        }
+        if !["ask", "background", "quit"].contains(&self.on_close.as_str()) {
+            self.on_close = Self::default().on_close;
         }
         if self.obs_address.is_empty() {
             self.obs_address = Self::default().obs_address;
@@ -591,23 +760,39 @@ impl Config {
         self.points = self.points.normalize(&factory.points, &factory.points_command);
         self.style.lines = self.style.lines.clamp(1, 30);
         self.style.overlays.iter_mut().for_each(|(name, o)| o.normalize(name));
-        self.style.overlays.retain(|name, o| name.len() <= 20 && name.bytes().all(|b| b.is_ascii_lowercase()) && *o != Overlay::default());
+        self.style.overlays.retain(|name, o| is_overlay_name(name) && *o != Overlay::default());
         while self.style.overlays.len() > 40 {
             self.style.overlays.pop_last();
         }
         self.style.background = self.style.background.min(100);
+        self.scene.normalize();
         self
     }
 
-    pub fn load() -> Self {
+    /// The saved ones, and what to tell the user if something in them was lost. Err: they are there but can't be read;
+    /// opening with the factory ones would end up erasing them.
+    pub fn load() -> io::Result<(Self, Option<String>)> {
         let path = path();
-        let Ok(data) = fs::read(&path) else { return Self::default().normalize() };
-        serde_json::from_slice::<Config>(&data).map(Self::normalize).unwrap_or_else(|e| {
-            // It is set aside instead of letting the next save erase it.
-            _ = fs::rename(&path, path.with_extension("json.damaged"));
-            crate::console(&format!("* The settings had an error ({e}); factory values are used."));
-            Self::default()
-        })
+        let Some(data) = read(&path)? else { return Ok((Self::default().normalize(), None)) };
+        let (config, error) = Self::understand(&data);
+        Ok((config, error.map(|e| format!("Part of the settings could not be read and is back to its factory values ({e}). {}", set_aside(&path)))))
+    }
+
+    /// Whatever can be used. A value this version does not understand must not take all the others with it.
+    fn understand(data: &[u8]) -> (Self, Option<serde_json::Error>) {
+        let error = match serde_json::from_slice::<Self>(data) {
+            Ok(mut c) => {
+                // Up to 1.0.1 the entries had no filter, and that of a rule that used to be for a gift stayed there, unseen.
+                if !data.windows(8).any(|w| w == b"\"scene\":") {
+                    c.rules.iter_mut().filter(|r| r.when == "join").for_each(|r| r.filter.clear());
+                }
+                return (c.normalize(), None);
+            }
+            Err(e) => e,
+        };
+        let mut everything = serde_json::from_slice::<serde_json::Map<String, Value>>(data).unwrap_or_default();
+        everything.retain(|key, value| serde_json::from_value::<Self>(json!({ key.as_str(): value })).is_ok());
+        (serde_json::from_value::<Self>(everything.into()).unwrap_or_default().normalize(), Some(error))
     }
 
     pub fn save(&self) -> io::Result<()> {
@@ -632,6 +817,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_leftover_filter_of_1_0_does_not_silence_a_rule() {
+        let filter = |extra: &str| {
+            let (c, e) = Config::understand(format!(r#"{{"rules":[{{"when":"join","filter":"rosa"}},{{"when":"gift","filter":"rosa"}}]{extra}}}"#).as_bytes());
+            assert!(e.is_none());
+            c.rules.iter().map(|r| r.filter.clone()).collect::<Vec<_>>()
+        };
+        assert_eq!((filter(""), filter(r#","scene":{}"#)), (vec![String::new(), "rosa".into()], vec!["rosa".to_string(); 2]));
+    }
+
+    #[test]
     fn each_overlay_has_its_own_settings_within_limits() {
         let c: Config = serde_json::from_str(
             r##"{"style":{"overlays":{"likes":{"size":9000,"side":"up","rows":0},"timer":{"size":1,"text_color":"#000000"},"goals":{"side":"left","height":"top"},"<b>":{"size":150},
@@ -647,6 +842,19 @@ mod tests {
         assert_eq!((&feed["text_color"], &feed["nick_color"]), (&json!("#000000"), &json!(c.style.nick_color)));
         assert_eq!((&feed["height"], &timer["side"]), (&json!("bottom"), &json!("center")));
         assert_eq!((&timer["text_color"], &timer["size"]), (&json!(c.style.text_color), &json!(5.5)));
+    }
+
+    #[test]
+    fn a_scene_stays_within_its_limits() {
+        let c: Config = serde_json::from_str(
+            r#"{"scene":{"shape":"round","places":{"feed":{"x":90,"y":10,"wide":70,"tall":0},"scene":{"wide":50},"audio":{"wide":50},"<b>":{"wide":50}}}}"#,
+        )
+        .unwrap();
+        let c = c.normalize();
+        assert_eq!((c.scene.shape.as_str(), c.scene.places.len()), ("tall", 1));
+        assert_eq!(c.scene.places["feed"], Place { x: 30, y: 10, wide: 70, tall: 5 });
+        let c = c.with_changes(br#"{"scene":{"shape":"wide"}}"#).unwrap();
+        assert_eq!((c.scene.shape.as_str(), c.scene.places.len()), ("wide", 0));
     }
 
     #[test]
@@ -678,5 +886,41 @@ mod tests {
         assert_eq!((strict.moderation["es"].as_str(), strict.moderation["en"].as_str()), ("strict", "light"));
         assert!(strict.filter.blocks("joder") && !strict.filter.blocks("mierda") && !serde_json::to_string(&strict).unwrap().contains("filter"));
         assert!(c.with_changes(b"[]").is_err() && c.with_changes(br#"{"volume":"loud"}"#).is_err());
+    }
+
+    #[test]
+    fn what_is_not_understood_does_not_take_the_rest_with_it() {
+        let (c, error) = Config::understand(br#"{"username":"ana","volume":300,"blocked_words":["mala"],"rules":"of the future","style":{"lines":5}}"#);
+        assert!(error.is_some());
+        assert_eq!((c.username.as_str(), c.volume, c.blocked_words.len(), c.rules.len(), c.style.lines), ("ana", 100, 1, 0, 5));
+        // Cut halfway there is nothing to use, but the factory filter has to work.
+        for lost in [&br#"{"username":"an"#[..], b"", &[0; 40]] {
+            let (c, error) = Config::understand(lost);
+            assert!(error.is_some() && c == Config::default().normalize() && c.filter.blocks("mátate ya"));
+        }
+        assert!(Config::understand(b"{}").1.is_none());
+    }
+
+    #[test]
+    fn a_file_that_can_not_be_read_is_not_an_absent_one() {
+        let folder = std::env::temp_dir().join(format!("cenzontle-config-{}", std::process::id()));
+        fs::create_dir_all(folder.join("held.json")).unwrap();
+        // A folder can't be read as a file: the same error in every system, also for an administrator.
+        assert!(read(&folder.join("held.json")).is_err() && read(&folder.join("absent.json")).unwrap().is_none());
+        let file = folder.join("points.json");
+        fs::write(&file, "[[7,").unwrap();
+        assert!(set_aside(&file).ends_with("points.json.damaged"));
+        assert_eq!(fs::read(folder.join("points.json.damaged")).unwrap(), b"[[7,");
+        fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn a_failed_write_keeps_the_previous_file_and_leaves_nothing_behind() {
+        let folder = std::env::temp_dir().join(format!("cenzontle-write-{}", std::process::id()));
+        let file = folder.join("a-ding.wav");
+        write(&file, b"good").unwrap();
+        assert!(write_with(&file, b"bad", |_| Err(io::ErrorKind::StorageFull.into())).is_err());
+        assert_eq!((fs::read(&file).unwrap(), fs::read_dir(&folder).unwrap().count()), (b"good".to_vec(), 1));
+        fs::remove_dir_all(folder).unwrap();
     }
 }

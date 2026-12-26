@@ -4,7 +4,7 @@
   python3 tests/fake_tiktok.py [port] [messages per second] [demo] [robot]
   TTS_TEST_SERVER=127.0.0.1:9000 cenzontle-live prueba
 
-The first socket is cut after 5 s to test reconnecting. The user "apagado" is not live. The live of the user "short" ends after 5 s and then another one starts. With "demo" it is a quiet live, without cuts or odd texts: the one in the README screenshots. With "robot" it gives no cookie until someone opens its page in a browser.
+The first socket is cut after 5 s to test reconnecting, in the middle of a gift streak and after a question and a new super fan. The user "apagado" is not live. The live of the user "short" ends after 5 s and then another one starts. With "demo" it is a quiet live, without cuts or odd texts: the one in the README screenshots. With "robot" it gives no cookie until someone opens its page in a browser.
 """
 import base64, gzip, hashlib, itertools, json, socket, struct, sys, threading, time
 
@@ -141,6 +141,17 @@ def demo_message(i):
     ][i % 8]
 
 
+def before_the_cut():
+    u = person(300, "Fer")
+    streak = lambda count: pb((2, 5487), (5, count), (7, u), (9, 0), (11, 77), (15, pb((11, 1), (12, 7), (16, "Finger Heart"))))
+    return [
+        ("WebcastQuestionNewMessage", pb((2, pb((1, 1), (2, "una pregunta de la caja"), (5, u))))),
+        ("WebcastBarrageMessage", pb((5, pb((1, "ttlive_superFan_commentNotif_becameSuperFan"))), (50, u))),
+        ("WebcastGiftMessage", streak(2)),
+        ("WebcastGiftMessage", streak(6)),
+    ]
+
+
 def send(c, data):
     n = len(data)
     c.sendall(b"\x82" + (bytes([n]) if n < 126 else b"\x7e" + struct.pack(">H", n)) + data)
@@ -210,6 +221,8 @@ def handle(c):
         first, start = not short and not DEMO and next(connections) == 1, time.time()
         for i in itertools.count():
             if first and time.time() - start > 5:
+                for kind, body in before_the_cut():
+                    send(c, pb((2, i + 1), (7, "msg"), (8, gzip.compress(pb((1, pb((1, kind), (2, body))))))))
                 return
             kind, body = (demo_message if DEMO else message)(i)
             if short and time.time() - start > 5:

@@ -250,5 +250,13 @@ mod tests {
         let mut m = Minecraft::login(&address, "good").unwrap();
         assert_eq!((m.run("say hi").as_deref(), m.run("ñ").as_deref()), (Ok("ih yas"), Ok("ñ")));
         assert!(Minecraft::login("127.0.0.1:1", "good").is_err());
+        // Also with the connection already open: a command with a typo must be told every time.
+        let c = Config { minecraft_address: address.clone(), ..Config::default() };
+        let (state, mut open) = (State::new(c, std::sync::mpsc::sync_channel(1).0), Some((address, m)));
+        assert_eq!(crate::actions::in_minecraft(&mut open, "nwonknU", &state).err().as_deref(), Some("Unknown"));
+        assert!(open.is_some());
+        // Of another server, the open connection is no use.
+        open.as_mut().unwrap().0 = "127.0.0.1:1".into();
+        assert!(crate::actions::in_minecraft(&mut open, "say hi", &state).is_err() && open.is_none());
     }
 }

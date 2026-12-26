@@ -428,8 +428,11 @@ impl Inner {
     fn person(&mut self, id: i64, now: u64) -> &mut Requester {
         if self.people.len() >= MAX_PEOPLE && !self.people.contains_key(&id) {
             self.people.retain(|_, p| p.credits > 0 || p.wait.max(p.pause) > now);
-            if self.people.len() >= MAX_PEOPLE {
-                self.people.clear();
+            // Better that one loses what they had than everyone.
+            if self.people.len() >= MAX_PEOPLE
+                && let Some(any) = self.people.keys().next().copied()
+            {
+                self.people.remove(&any);
             }
         }
         self.people.entry(id).or_default()
@@ -1472,5 +1475,15 @@ mod tests {
         let a = Settings::default();
         assert_eq!(Reason::Empty.text("en", &a), "type !song and the song's name");
         assert_eq!(Reason::Wait(5).text("pt", &a), "você poderá pedir outra em 5 s");
+    }
+
+    #[test]
+    fn a_gift_already_sent_is_not_forgotten_when_many_people_send_it() {
+        let (x, c) = (Songs::default(), config(|a| a.gift = "rose".into()));
+        let rose = || Kind::Gift { gift: 1, name: "Rose".into(), count: 1, diamonds: 1, image: String::new() };
+        let people = MAX_PEOPLE as i64 + 1;
+        (1..=people).for_each(|id| x.gift(&ev(id, rose()), &c));
+        let forgotten = (1..=people).filter(|id| x.inner.lock().unwrap().admits(*id, &c, 0).is_err()).count();
+        assert!(forgotten <= 1, "{forgotten} people lost the song they had paid for");
     }
 }

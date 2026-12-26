@@ -2,6 +2,7 @@ package app.cenzontlelive;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
@@ -24,6 +25,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebStorage;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.CheckBox;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -52,6 +54,7 @@ public final class Panel extends Activity {
     private LinearLayout visit;
     private WebView tiktok;
     private String page;
+    private AlertDialog question;
     private ValueCallback<Uri[]> upload;
     private boolean visible;
 
@@ -120,6 +123,7 @@ public final class Panel extends Activity {
     protected void onDestroy() {
         super.onDestroy();
         screen.removeCallbacks(releaseIfPossible);
+        if (question != null) question.dismiss();
         release();
         if (open == this) open = null;
     }
@@ -245,7 +249,63 @@ public final class Panel extends Activity {
         if (visit != null) leaveTikTok();
         else if (web != null && web.canGoBack()) web.goBack();
         else if (web != null && !String.valueOf(web.getUrl()).startsWith(Core.base + START)) web.loadUrl(Core.base + START);
+        else leave();
+    }
+
+    /** In the middle of a live, what the user chose; the first time, it is asked. Otherwise there is nothing to go on with. */
+    private void leave() {
+        new Thread(() -> {
+            String chosen;
+            try {
+                chosen = Core.following() ? Core.onClose() : "background";
+            } catch (Exception | LinkageError e) {
+                Core.log("leave: " + e);
+                chosen = "background";
+            }
+            String what = chosen;
+            runOnUiThread(() -> {
+                if (!visible) return;
+                if (what.equals("ask")) ask();
+                else leave(what);
+            });
+        }).start();
+    }
+
+    private void leave(String what) {
+        if (what.equals("quit")) LiveService.quit(this);
         else moveTaskToBack(true);
+    }
+
+    /** “Back” again, or a tap outside, stays in the app. */
+    private void ask() {
+        if (question != null && question.isShowing()) return;
+        CheckBox always = new CheckBox(this);
+        always.setText(R.string.always);
+        FrameLayout margins = new FrameLayout(this);
+        int side = (int) (20 * getResources().getDisplayMetrics().density);
+        margins.setPadding(side, side / 2, side, 0);
+        margins.addView(always);
+        question = new AlertDialog.Builder(this)
+            .setTitle(R.string.keep_reading)
+            .setView(margins)
+            .setPositiveButton(R.string.keep, (d, b) -> answer("background", always.isChecked()))
+            .setNegativeButton(R.string.quit, (d, b) -> answer("quit", always.isChecked()))
+            .show();
+    }
+
+    private void answer(String what, boolean always) {
+        if (!always) {
+            leave(what);
+            return;
+        }
+        new Thread(() -> {
+            try {
+                Core.setOnClose(what);
+            } catch (Exception e) {
+                Core.log("answer: " + e);
+            }
+            runOnUiThread(() -> leave(what));
+        }).start();
     }
 
     @Override

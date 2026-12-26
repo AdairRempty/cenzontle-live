@@ -7,17 +7,28 @@
 //! - Seen in lives: id 1, nick 3, photo 9, follow status 22, username 38 and badges 64; in the chat, what they
 //!   are to the host 18, and in gifts, 32; gift image 15.1 and 15.21.
 //! - Only in the references, which agree: moderator and subscriber.
+//! - Only in the references, which agree: questions, super fans (the name of the banner's text) and the number
+//!   of a gift streak.
 //! - Discarded: 1029 and 1090, which no live brought, and the position in the gifter ranking, which comes
 //!   without a number. In gifts the follow status (22) fails: 32 rules there.
 
 use crate::protobuf::{Fields, Writer};
 use flate2::bufread::GzDecoder;
 use std::io::Read;
+use std::time::{Duration, Instant};
 
 pub const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:138.0) Gecko/20100101 Firefox/138.0";
 pub const HEARTBEAT_MS: u64 = 10_000;
 /// Cap when decompressing, in case a corrupt or malicious message arrives.
 const MAX_DECOMPRESSED: u64 = 8 * 1024 * 1024;
+/// A gift streak closes a few seconds after the last gift. Without news for this long, its end is not coming.
+const STREAK_SILENCE: Duration = Duration::from_secs(30);
+/// How long a streak already counted is remembered, in case its end arrives late.
+const STREAK_MEMORY: Duration = Duration::from_secs(5 * 60);
+/// The two notices of the same subscription come almost together.
+const SAME_SUBSCRIPTION: Duration = Duration::from_secs(60);
+/// More than enough for everyone sending gifts at once; a cap in case strange data arrives.
+const MAX_REMEMBERED: usize = 1000;
 
 #[derive(Debug, PartialEq, Clone)]
 pub struct Event {
@@ -161,9 +172,84 @@ pub fn login(room: u64) -> Vec<u8> {
     frame("im_enter_room", 0, &Writer::default().integer(1, room).integer(4, 12).bytes(5, b"audience").bytes(9, b"0").0)
 }
 
+/// What has to be remembered from one message to the next, also when the connection drops in between.
+#[derive(Default)]
+pub struct Memory {
+    streaks: Vec<Streak>,
+    /// Who subscribed, whether a super fan notice said it, and when.
+    subscriptions: Vec<(i64, bool, Instant)>,
+}
+
+/// A gift sent many times in a row. Each notice carries the running total and only the last one says it is the
+/// end, so nothing is counted until then.
+struct Streak {
+    /// Person, gift and number TikTok gives to the streak.
+    key: (i64, i64, i64),
+    latest: Event,
+    /// How many were counted without waiting for the end.
+    counted: i64,
+    seen: Instant,
+}
+
+impl Streak {
+    /// What was not counted yet.
+    fn rest(&mut self) -> Option<Event> {
+        let mut e = self.latest.clone();
+        let Kind::Gift { count, diamonds, .. } = &mut e.kind else { return None };
+        let (total, before) = (*count, self.counted);
+        self.counted = total.max(before);
+        if total <= before {
+            return None;
+        }
+        *diamonds = *diamonds / total * (total - before);
+        *count = total - before;
+        Some(e)
+    }
+}
+
+impl Memory {
+    fn streak(&mut self, e: Event, number: i64, end: bool, now: Instant) -> Option<Event> {
+        let Kind::Gift { gift, .. } = e.kind else { return None };
+        let key = (e.who.id, gift, number);
+        let i = self.streaks.iter().position(|s| s.key == key);
+        if end {
+            let Some(i) = i else { return Some(e) };
+            let mut s = self.streaks.swap_remove(i);
+            s.latest = e;
+            return s.rest();
+        }
+        match i {
+            Some(i) => (self.streaks[i].latest, self.streaks[i].seen) = (e, now),
+            None if self.streaks.len() < MAX_REMEMBERED => self.streaks.push(Streak { key, latest: e, counted: 0, seen: now }),
+            None => {}
+        }
+        None
+    }
+
+    /// The gifts whose end is not coming, because it is taking too long or, with `all`, because the connection
+    /// dropped. They were paid for: they can't be lost.
+    pub fn unfinished(&mut self, all: bool, now: Instant) -> Vec<Event> {
+        let silence = |s: &Streak| now.saturating_duration_since(s.seen);
+        let gifts = self.streaks.iter_mut().filter(|s| all || silence(s) > STREAK_SILENCE).filter_map(Streak::rest).collect();
+        // Without its number, a later streak could be taken for this one.
+        self.streaks.retain(|s| s.counted == 0 || s.key.2 != 0 && silence(s) < STREAK_MEMORY);
+        gifts
+    }
+
+    /// A super fan may be announced in two ways. Several notices of the same kind are different subscriptions.
+    fn is_new_subscription(&mut self, id: i64, super_fan: bool, now: Instant) -> bool {
+        self.subscriptions.retain(|(_, _, when)| now.saturating_duration_since(*when) < SAME_SUBSCRIPTION);
+        let known = id != 0 && self.subscriptions.iter().any(|(i, s, _)| *i == id && (super_fan || *s));
+        if !known && self.subscriptions.len() < MAX_REMEMBERED {
+            self.subscriptions.push((id, super_fan, now));
+        }
+        !known
+    }
+}
+
 /// Parses a socket message: calls `emit` for each event and returns the acknowledgement to send, if TikTok asks
 /// for one.
-pub fn process(data: &[u8], mut stream: impl FnMut(Event)) -> Option<Vec<u8>> {
+pub fn process(data: &[u8], memory: &mut Memory, mut emit: impl FnMut(Event)) -> Option<Vec<u8>> {
     let (mut id, mut kind, mut content) = (0, &b""[..], &b""[..]);
     for (n, v) in Fields(data) {
         match n {
@@ -187,8 +273,8 @@ pub fn process(data: &[u8], mut stream: impl FnMut(Event)) -> Option<Vec<u8>> {
     for (n, v) in Fields(content) {
         match n {
             1 => {
-                if let Some(e) = message(v.bytes()) {
-                    stream(e);
+                if let Some(e) = message(v.bytes(), memory) {
+                    emit(e);
                 }
             }
             5 => ext = v.bytes(),
@@ -199,7 +285,7 @@ pub fn process(data: &[u8], mut stream: impl FnMut(Event)) -> Option<Vec<u8>> {
     (wants_ack && !ext.is_empty()).then(|| frame("ack", id, ext))
 }
 
-fn message(data: &[u8]) -> Option<Event> {
+fn message(data: &[u8], memory: &mut Memory) -> Option<Event> {
     let (mut kind, mut body) = (&b""[..], &b""[..]);
     for (n, v) in Fields(data) {
         match n {
@@ -216,8 +302,18 @@ fn message(data: &[u8]) -> Option<Event> {
             (with_identity(c(2, 0).0, body, 18), Kind::Chat(text))
         }
         b"WebcastGiftMessage" => {
-            let gift = read_gift(body)?;
-            (with_identity(c(7, 0).0, body, 32), gift)
+            let (gift, progress) = read_gift(body);
+            let who = with_identity(c(7, 0).0, body, 32);
+            if let Some((number, end)) = progress {
+                return memory.streak(Event { who, kind: gift }, number, end, Instant::now());
+            }
+            (who, gift)
+        }
+        // What someone asks in the question box is one more message for the voice.
+        b"WebcastQuestionNewMessage" => {
+            let question = Fields(body).find(|(n, _)| *n == 2)?.1.bytes();
+            let text = Fields(question).find(|(n, _)| *n == 2)?.1.text();
+            (username_and_number(question, 5, 0).0, Kind::Chat(text))
         }
         b"WebcastLikeMessage" => {
             let (username, count) = c(5, 2);
@@ -236,16 +332,61 @@ fn message(data: &[u8]) -> Option<Event> {
         b"WebcastSubNotifyMessage" => {
             let (mut username, months) = c(2, 4);
             username.roles.subscriber = true;
+            if !memory.is_new_subscription(username.id, false, Instant::now()) {
+                return None;
+            }
             (username, Kind::Subscription(months.max(1)))
+        }
+        // The subscription of a live is now called Super Fan, and is announced with a banner.
+        b"WebcastBarrageMessage" => {
+            let mut who = new_super_fan(body)?;
+            who.roles.subscriber = true;
+            if !memory.is_new_subscription(who.id, true, Instant::now()) {
+                return None;
+            }
+            (who, Kind::Subscription(1))
         }
         b"WebcastRoomUserSeqMessage" => (Person::default(), Kind::Viewers(c(0, 3).1)),
         b"WebcastControlMessage" => match c(0, 2) {
-            (username, 3) => (username, Kind::End),
+            (username, 3 | 4) => (username, Kind::End), // 4: TikTok suspended it
             _ => return None,
         },
         _ => return None,
     };
     Some(Event { who, kind })
+}
+
+/// Banners announce all kinds of things; the name of their text tells which. Super fans who just come in are not
+/// new.
+fn new_super_fan(body: &[u8]) -> Option<Person> {
+    let (mut who, mut inside, mut new) = (None, None, false);
+    for (n, v) in Fields(body) {
+        match n {
+            5 | 24 => {
+                for (n, v) in Fields(v.bytes()) {
+                    match n {
+                        1 => {
+                            let name = v.text().to_lowercase();
+                            if name.contains("superfanjoined") {
+                                return None;
+                            }
+                            new |= name.contains("ttlive_superfan") && !name.contains("superfanbox");
+                        }
+                        // The person may only come as a piece of the text.
+                        4 => inside = inside.or_else(|| find(v.bytes(), 21).and_then(|u| find(u, 1)).map(read_user)),
+                        _ => {}
+                    }
+                }
+            }
+            50 => who = Some(read_user(v.bytes())),
+            _ => {}
+        }
+    }
+    who.or(inside).filter(|_| new)
+}
+
+fn find(data: &[u8], field: u32) -> Option<&[u8]> {
+    Fields(data).find(|(n, _)| *n == field).map(|(_, v)| v.bytes())
 }
 
 /// (person, number) from the given fields.
@@ -340,14 +481,16 @@ fn is_from_tiktok(address: &[u8]) -> bool {
         && address.iter().all(|b| b.is_ascii_graphic() && !b"\"'<>\\`".contains(b))
 }
 
-fn read_gift(body: &[u8]) -> Option<Kind> {
+/// The gift and, if it can be sent in a streak, the number of that streak and whether it ended.
+fn read_gift(body: &[u8]) -> (Kind, Option<(i64, bool)>) {
     let (mut name, mut count, mut streak_end, mut kind, mut price) = (String::new(), 1, false, 0, 0i64);
-    let (mut gift, mut drawing, mut icon) = (0, &b""[..], &b""[..]);
+    let (mut gift, mut streak, mut drawing, mut icon) = (0, 0, &b""[..], &b""[..]);
     for (n, v) in Fields(body) {
         match n {
             2 => gift = v.integer(),
             5 => count = v.integer().max(1),
             9 => streak_end = v.integer() != 0,
+            11 => streak = v.integer(),
             15 => {
                 for (n, v) in Fields(v.bytes()) {
                     match n {
@@ -363,12 +506,8 @@ fn read_gift(body: &[u8]) -> Option<Kind> {
             _ => {}
         }
     }
-    // Type 1 = gift in a streak: each notice carries the running total, so only the last one counts.
-    if kind == 1 && !streak_end {
-        return None;
-    }
     let image = [drawing, icon].map(image).into_iter().find(|i| !i.is_empty()).unwrap_or_default();
-    Some(Kind::Gift { gift, name, count, diamonds: price.saturating_mul(count), image })
+    (Kind::Gift { gift, name, count, diamonds: price.saturating_mul(count), image }, (kind == 1).then_some((streak, streak_end)))
 }
 
 #[cfg(test)]
@@ -392,9 +531,13 @@ mod tests {
     }
 
     fn receive(kind: &str, body: Writer) -> Vec<Event> {
+        receive_with(&mut Memory::default(), kind, body)
+    }
+
+    fn receive_with(memory: &mut Memory, kind: &str, body: Writer) -> Vec<Event> {
         let msg = e().bytes(1, kind.as_bytes()).bytes(2, &body.0).0;
         let mut events = vec![];
-        process(&frame("msg", 1, &e().bytes(1, &msg).0), |e| events.push(e));
+        process(&frame("msg", 1, &e().bytes(1, &msg).0), memory, |e| events.push(e));
         events
     }
 
@@ -408,7 +551,7 @@ mod tests {
         gz.write_all(&resp).unwrap();
 
         let mut events = vec![];
-        let ack = process(&frame("msg", 99, &gz.finish().unwrap()), |e| events.push(e));
+        let ack = process(&frame("msg", 99, &gz.finish().unwrap()), &mut Memory::default(), |e| events.push(e));
         assert_eq!(events, [ev("Ana", Kind::Chat("¡hola!".into()))]);
         assert_eq!(ack, Some(frame("ack", 99, b"ext")));
     }
@@ -428,6 +571,65 @@ mod tests {
     }
 
     #[test]
+    fn a_streak_without_end_is_not_lost() {
+        let gift = |m: &mut Memory, count, end, number| {
+            let detail = e().integer(11, 1).integer(12, 5).bytes(16, b"Rose").0;
+            let body = e().integer(2, 5655).integer(5, count).bytes(7, &username("Beto")).integer(9, end).integer(11, number).bytes(15, &detail);
+            counts(receive_with(m, "WebcastGiftMessage", body))
+        };
+        fn counts(events: Vec<Event>) -> Vec<(i64, i64)> {
+            let of = |e: Event| if let Kind::Gift { count, diamonds, .. } = e.kind { (count, diamonds) } else { (0, 0) };
+            events.into_iter().map(of).collect()
+        }
+        let (now, m) = (Instant::now(), &mut Memory::default());
+        let later = |s| now + Duration::from_secs(s);
+        // The connection drops in the middle, and the streak goes on after coming back.
+        assert_eq!([gift(m, 1, 0, 9), gift(m, 4, 0, 9)], [[], []]);
+        assert_eq!(counts(m.unfinished(false, now)), []);
+        assert_eq!(counts(m.unfinished(true, now)), [(4, 20)]);
+        assert_eq!(counts(m.unfinished(true, now)), [], "only once");
+        assert_eq!([gift(m, 6, 0, 9), gift(m, 7, 1, 9)], [vec![], vec![(3, 15)]]);
+        assert_eq!(gift(m, 2, 1, 10), [(2, 10)], "another streak");
+        // The end never comes, or comes late and with nothing new.
+        gift(m, 3, 0, 11);
+        assert_eq!(counts(m.unfinished(false, later(40))), [(3, 15)]);
+        assert_eq!(gift(m, 3, 1, 11), []);
+        assert!(m.streaks.is_empty());
+        // Without a number it can't be told from the next one: better not to subtract.
+        gift(m, 3, 0, 0);
+        assert_eq!(counts(m.unfinished(true, now)), [(3, 15)]);
+        assert_eq!(gift(m, 3, 1, 0), [(3, 15)]);
+        gift(m, 3, 0, 12);
+        m.unfinished(false, later(40));
+        m.unfinished(false, later(400));
+        assert!(m.streaks.is_empty(), "nothing is kept forever");
+    }
+
+    #[test]
+    fn super_fans() {
+        let text = |name: &str| e().bytes(1, name.as_bytes());
+        let banner = |field, name: &str| e().bytes(field, &text(name).0).bytes(50, &username("Caro"));
+        let new = "pm_mt_TTLive_SuperFan_commentNotif_becameSuperFan";
+        for field in [5, 24] {
+            let fan = receive("WebcastBarrageMessage", banner(field, new)).remove(0);
+            assert_eq!((fan.who.nick.as_str(), fan.who.roles.subscriber, fan.kind), ("Caro", true, Kind::Subscription(1)));
+        }
+        let piece = e().bytes(21, &e().bytes(1, &username("Beto")).0).0;
+        assert_eq!(receive("WebcastBarrageMessage", e().bytes(5, &text(new).bytes(4, &piece).0))[0].who.nick, "Beto");
+        for other in ["ttlive_superFan_commentNotif_superFanJoined", "ttlive_superfanbox", "pm_mt_userlevel", ""] {
+            assert_eq!(receive("WebcastBarrageMessage", banner(5, other)), [], "{other}");
+        }
+        // The two notices of the same one count once, in any order; two gifted subscriptions, twice.
+        let sub = || e().bytes(2, &username("Caro"));
+        let m = &mut Memory::default();
+        assert_eq!(receive_with(m, "WebcastBarrageMessage", banner(5, new)).len(), 1);
+        assert_eq!(receive_with(m, "WebcastSubNotifyMessage", sub()).len(), 0);
+        let m = &mut Memory::default();
+        assert_eq!([1, 2].map(|_| receive_with(m, "WebcastSubNotifyMessage", sub()).len()), [1, 1]);
+        assert_eq!(receive_with(m, "WebcastBarrageMessage", banner(5, new)).len(), 0);
+    }
+
+    #[test]
     fn other_events() {
         let u = || e().bytes(2, &username("Caro"));
         assert_eq!(receive("WebcastMemberMessage", u().integer(10, 1)), [ev("Caro", Kind::Join)]);
@@ -439,7 +641,11 @@ mod tests {
         assert_eq!((sub.who.roles.subscriber, sub.kind), (true, Kind::Subscription(3)));
         assert_eq!(receive("WebcastRoomUserSeqMessage", e().integer(3, 250))[0].kind, Kind::Viewers(250));
         assert_eq!(receive("WebcastControlMessage", e().integer(2, 3))[0].kind, Kind::End);
+        assert_eq!(receive("WebcastControlMessage", e().integer(2, 4))[0].kind, Kind::End);
         assert_eq!(receive("WebcastControlMessage", e().integer(2, 1)), []);
+        let question = e().integer(1, 5).bytes(2, "¿De dónde eres?".as_bytes()).bytes(5, &username("Caro"));
+        assert_eq!(receive("WebcastQuestionNewMessage", e().bytes(2, &question.0)), [ev("Caro", Kind::Chat("¿De dónde eres?".into()))]);
+        assert_eq!(receive("WebcastQuestionNewMessage", e()), []);
         assert_eq!(receive("WebcastOtraCosa", e()), []);
     }
 

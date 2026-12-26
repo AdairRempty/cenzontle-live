@@ -1,8 +1,8 @@
 // Song requests, the same in the panel and in the phone view: they are drawn in #songs.
 document.head.append(Object.assign(document.createElement("style"), { textContent: `
-  #songs { display: grid; gap: 12px; }
-  #songs h3 { margin: 0; font-size: 15px; }
-  #songs ul { list-style: none; margin: 0; padding: 0; }
+  #song-requests { display: grid; gap: 12px; }
+  #song-requests h3 { margin: 0; font-size: 15px; }
+  #song-requests ul { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow-y: auto; }
   .song { display: flex; gap: 6px 10px; align-items: center; padding: 8px 0; }
   li.song { border-top: 1px solid var(--line); }
   .song > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -24,7 +24,7 @@ function buildSongs() {
   add.append(icon("add"));
   text.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); add.click(); } });
   const clear = buttonWith("erase", "Clear the list", () => { if (confirm(t("Remove every song from the list?"))) sendSong("/songs-clear"); });
-  $("#songs").append(
+  $("#song-requests").append(
     el("div", { id: "songs-problem", className: "highlight", role: "status" }),
     el("div", { id: "songs-list" }),
     el("div", { className: "row" }, text, add),
@@ -80,9 +80,11 @@ function setSongs(d) {
   })));
   if (!parts.length) parts.push(el("div", { className: "note", textContent: `${t("No requests.")} ${d.enabled && config?.songs ? config.songs.command + " Hey Jude" : ""}` }));
   if (withSpotify) parts.push(el("div", { className: "from-spotify" }, icon("spotify"), "Spotify"));
+  const scrolled = box.querySelector("ul")?.scrollTop ?? 0;
   box.replaceChildren(...parts);
+  if (scrolled && box.querySelector("ul")) box.querySelector("ul").scrollTop = scrolled;
   // If its button is gone, the focus moves to the one that takes its place.
-  if (focused) (box.querySelector(`[data-song="${focused}"]`) ?? [...box.querySelectorAll("li")].slice(0, row + 1).at(-1)?.querySelector("button:last-child") ?? $("#songs input")).focus();
+  if (focused) (box.querySelector(`[data-song="${focused}"]`) ?? [...box.querySelectorAll("li")].slice(0, row + 1).at(-1)?.querySelector("button:last-child") ?? $("#song-requests input")).focus();
 
   const toApprove = d.requested.filter(c => c.phase === "approve").length;
   for (const bubble of document.querySelectorAll("[data-to-approve]")) {

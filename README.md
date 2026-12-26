@@ -38,7 +38,7 @@ Open it, type your username and press “Connect”. There is nothing to install
 “More info” and “Run anyway”. [Why it warns, and how to check your file](docs/MANUAL.md#warnings-when-installing-it).
 
 On Windows the panel has its own window, which takes about 130 MB while open. Close it and that memory comes back: the app
-keeps reading from its icon by the clock. On Linux the panel opens in your browser.
+asks whether to keep reading from its icon by the clock or quit. On Linux the panel opens in your browser.
 
 The rest, step by step, is in the [manual](docs/MANUAL.md). **Something does not work?**
 [Look for what you see here](docs/MANUAL.md#something-does-not-work).
@@ -55,15 +55,18 @@ The rest, step by step, is in the [manual](docs/MANUAL.md). **Something does not
 Copy each one's link in the panel and paste it in your program: a “Link” source in **TikTok LIVE Studio**, or a
 “Browser” source in **OBS**.
 
-There are eighteen: chat, alerts, audio, subtitles, avatar, top gifters, top likes, latest and biggest gift, goals,
-viewers, timer, giveaway, poll, song, wheel, duel, auction and points. You change colours, font and size, or everything
-with your own CSS.
+There are twenty-six: chat, alerts, audio, subtitles, avatar, top gifters, top likes, latest and biggest gift, goals,
+viewers, timer, giveaway, poll, song, wheel, duel, auction, points, chat games, throne, counters, what each gift
+does, marble race, gift jar, fireworks and hearts.
+You change colours, font and size, or everything with your own CSS.
 
 ## Play with your viewers
 
 ![The wheel, a poll and a duel on a live](docs/play.webp)
 
 ![Wheel, duel between two teams, auction and points](docs/games.webp)
+
+![Marble race, gift jar, fireworks and hearts](docs/effects.webp)
 
 A gift can spin the wheel, give to a team, bid, add minutes to the timer, change the scene in OBS, press a key in your
 game or call a monster in Minecraft.
@@ -89,7 +92,7 @@ open a giveaway. On Android it also works on its own, without a computer.
 | **Alerts** | By gift, diamonds, likes, follower, subscription, command or goal, with sound, image and phrase |
 | **Games** | Timer, goals, giveaway, poll, wheel, duel, auction, loyalty points and reminders |
 | **VTubers** | An avatar that moves its mouth with the voice, and VTube Studio hotkeys |
-| **Other programs** | [API](docs/API.md), webhooks, Minecraft, keys, Stream Deck and keyboard shortcuts |
+| **Other programs** | [API](docs/API.md), webhooks, Streamer.bot, Minecraft, keys, Stream Deck and keyboard shortcuts |
 | **When it ends** | A summary of each live |
 | **Languages** | Menus in English or Spanish; lives in English, Spanish or Portuguese. Each chosen separately |
 

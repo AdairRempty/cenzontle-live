@@ -230,7 +230,7 @@ mod tests {
                 for piece in phrase.as_str().unwrap().split('{').skip(1) {
                     let word = piece.split(['}', '|']).next().unwrap();
                     // The ones of the games are filled in apart.
-                    let of_games = ["points", "result", "team", "item"].contains(&word);
+                    let of_games = ["points", "result", "team", "item", "answer"].contains(&word);
                     assert!(variable(word).is_some() || of_games, "{code}, {name}: {word}");
                 }
             }

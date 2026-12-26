@@ -542,6 +542,44 @@ paths:
                     type: string
                   minItems: 2
                   maxItems: 9
+  /poll-answer:
+    post:
+      summary: Says which option was right, and gives points to whoever chose it
+      tags:
+      - Commands
+      operationId: poll-answer
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - option
+              properties:
+                option:
+                  type: integer
+                  minimum: 1
+                  maximum: 9
+                points:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000000
   /poll-close:
     post:
       summary: Closes the voting
@@ -1091,6 +1129,389 @@ paths:
           $ref: '#/components/responses/Text'
         '403':
           $ref: '#/components/responses/Text'
+  /counter:
+    post:
+      summary: Changes a counter
+      tags:
+      - Commands
+      operationId: counter
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - name
+              properties:
+                name:
+                  type: string
+                add:
+                  type: integer
+                  description: How many to add, or to take away if negative. It wins over `value`
+                value:
+                  type: integer
+                  description: What to leave it at
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /race:
+    post:
+      summary: Opens a marble race
+      tags:
+      - Commands
+      operationId: race
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - word
+              properties:
+                word:
+                  type: string
+  /race-start:
+    post:
+      summary: Starts the race
+      tags:
+      - Commands
+      operationId: race-start
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /race-remove:
+    post:
+      summary: Removes the race
+      tags:
+      - Commands
+      operationId: race-remove
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /quiz:
+    post:
+      summary: Opens a chat game
+      tags:
+      - Commands
+      operationId: quiz
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - game
+              properties:
+                game:
+                  type: string
+                  enum:
+                  - word
+                  - letters
+                  - number
+                  - sum
+                  - questions
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /quiz-end:
+    post:
+      summary: Shows the answer and there are no more rounds
+      tags:
+      - Commands
+      operationId: quiz-end
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /quiz-remove:
+    post:
+      summary: Removes the chat game
+      tags:
+      - Commands
+      operationId: quiz-remove
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /try-sound:
+    post:
+      summary: Plays one of these sounds
+      tags:
+      - Commands
+      operationId: try-sound
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - files
+              properties:
+                files:
+                  type: array
+                  items:
+                    type: string
+                in_order:
+                  type: boolean
+                vary:
+                  type: integer
+                  minimum: 0
+                  maximum: 2
+                volume:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /counter-new:
+    post:
+      summary: Creates a counter, at 0
+      tags:
+      - Commands
+      operationId: counter-new
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - name
+              properties:
+                name:
+                  type: string
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /counter-delete:
+    post:
+      summary: Erases a counter
+      tags:
+      - Commands
+      operationId: counter-delete
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - name
+              properties:
+                name:
+                  type: string
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /profile-use:
+    post:
+      summary: Changes to a profile
+      tags:
+      - Commands
+      operationId: profile-use
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - name
+              properties:
+                name:
+                  type: string
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /profile-save:
+    post:
+      summary: Keeps the current settings as a profile, or replaces it
+      tags:
+      - Commands
+      operationId: profile-save
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - name
+              properties:
+                name:
+                  type: string
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /profile-delete:
+    post:
+      summary: Erases a profile
+      tags:
+      - Commands
+      operationId: profile-delete
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - name
+              properties:
+                name:
+                  type: string
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
   /simulate:
     post:
       summary: A pretend event
@@ -1125,6 +1546,7 @@ paths:
                   type: string
                   enum:
                   - chat
+                  - first
                   - gift
                   - likes
                   - follow
@@ -1139,6 +1561,9 @@ paths:
                   type: integer
                 diamonds:
                   type: integer
+                who:
+                  type: string
+                  description: The nickname, for the rules about one person
   /events:
     get:
       summary: What happens in the live, as it happens
@@ -1192,6 +1617,14 @@ paths:
           - wheel
           - duel
           - auction
+          - quiz
+          - throne
+          - race
+          - jar
+          - fireworks
+          - hearts
+          - counters
+          - gifts
       responses:
         '200':
           description: '`data` depends on `m`: see API.md'

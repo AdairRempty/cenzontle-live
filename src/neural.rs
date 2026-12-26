@@ -102,9 +102,8 @@ impl Neural {
             return Err(format!("The voice “{voice}” is damaged: delete it and download it again."));
         };
 
-        let lib = downloads::engine_folder().join("lib");
-        let (onnx, api) = if cfg!(windows) { ("onnxruntime.dll", "sherpa-onnx-c-api.dll") } else { ("libonnxruntime.so", "libsherpa-onnx-c-api.so") };
-        let libraries = [open(&lib.join(onnx))?, open(&lib.join(api))?];
+        let [onnx, api] = downloads::engine_files(&downloads::engine_folder());
+        let libraries = [open(&onnx)?, open(&api)?];
 
         // The settings can only be given in a file, and if the engine can't read it, it crashes.
         let settings = paths::voices().join("engine-settings.txt");

@@ -800,8 +800,8 @@ impl Obs {
     }
 }
 
-/// Proves that it has the password without sending it.
-fn authentication(password: &str, salt: &str, challenge: &str) -> String {
+/// Proves that it has the password without sending it. Streamer.bot copied it from OBS.
+pub fn authentication(password: &str, salt: &str, challenge: &str) -> String {
     let summary = |s: String| base64(&Sha256::digest(s));
     summary(summary(format!("{password}{salt}")) + challenge)
 }

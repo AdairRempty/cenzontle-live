@@ -5,6 +5,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.Context;
 import android.content.Intent;
 import android.net.wifi.WifiManager;
 import android.os.Build;
@@ -57,15 +58,36 @@ public final class LiveService extends Service {
         if (command == null) {
             startForeground(NOTICE, notification());
         } else if (command.equals(CLOSE)) {
-            closing = true;
-            if (Panel.open != null) Panel.open.finishAndRemoveTask();
-            stopSelf();
+            quit();
         } else {
             new Thread(() -> runCommand(command)).start();
         }
         // If the system kills it, it can't come back by itself: starting sound from the background is not
         // allowed.
         return START_NOT_STICKY;
+    }
+
+    /** Nothing stays open. */
+    private void quit() {
+        closing = true;
+        if (Panel.open != null) Panel.open.finishAndRemoveTask();
+        stopSelf();
+    }
+
+    static void quit(Context c) {
+        c.startService(new Intent(c, LiveService.class).setAction(CLOSE));
+    }
+
+    /** The app was swiped away. Android leaves no room for a question here: without an answer, it goes on. */
+    @Override
+    public void onTaskRemoved(Intent intent) {
+        new Thread(() -> {
+            try {
+                if (Core.onClose().equals("quit")) screen.post(this::quit);
+            } catch (Exception | LinkageError e) {
+                Core.log("swiped away: " + e);
+            }
+        }).start();
     }
 
     @Override

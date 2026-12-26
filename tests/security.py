@@ -7,10 +7,11 @@ It only uses its own copy, on 127.0.0.1 and with a temporary folder. It takes le
 """
 import base64, gzip, hashlib, http.server, json, os, random, re, shutil, signal, socket, struct, subprocess, sys, tempfile, threading, time
 from pathlib import Path
+from fake_streamerbot import StreamerBot
 
 exe = str(Path(sys.argv[1]).resolve())
 ONLY = sys.argv[2] if len(sys.argv) > 2 else ""
-LOCAL, SERVER, INTERNAL, TIKTOK = 8858, 8859, 9158, 9159
+LOCAL, SERVER, INTERNAL, TIKTOK, STREAMERBOT = 8858, 8859, 9158, 9159, 9160
 PASSWORD = "una clave larga"
 WINDOWS = os.name == "nt"
 house = Path(tempfile.mkdtemp())
@@ -224,6 +225,7 @@ in_thread(hear)
 time.sleep(0.3)
 owner("POST", "/connect")
 seen_ones = {}
+listeners = []
 
 
 def look():
@@ -239,7 +241,7 @@ time.sleep(1.5)
 
 OWNER_ONLY = ["/panel", "/config", "/history", "/gifts"]
 SHOW = ["/state?m=feed", "/state?m=feed&v=0", "/events", "/files/a-x.png", "/audio/1.wav"]
-COMMANDS = "config connect disconnect say simulate raffle poll voice-download voice-delete file?name=a.png file-delete pause mute skip clear reset vts winner test-goal".split()
+COMMANDS = "config connect disconnect say simulate raffle poll voice-download voice-delete file?name=a.png file-delete pause mute skip clear reset vts streamerbot-connect minecraft-connect winner test-goal".split()
 
 
 # ---- Permissions ----
@@ -347,7 +349,7 @@ def _():
 
 @test("the pages only insert text, never HTML")
 def _():
-    for path in ["/", "/mobile", "/help", "/overlay", "/common.js", "/pages.js", "/language.js"]:
+    for path in ["/", "/mobile", "/help", "/overlay", "/common.js", "/together.js", "/pages.js", "/language.js"]:
         code = request(SERVER, "GET", path, Cookie=SESSION)[2].decode()
         if m := re.search(r"innerHTML|outerHTML|insertAdjacentHTML|document\.write|createContextualFragment|srcdoc|\beval\(|new Function", code):
             return f"{path} uses {m[0]}"
@@ -435,9 +437,11 @@ def _():
 # ---- From the panel to the server's network ----
 @test("on a server, the panel can't reach the internal network (SSRF)")
 def _():
-    configure(rules=[{"when": "follow", "webhook": f"http://127.0.0.1:{INTERNAL}/webhook"}], vts_address=f"127.0.0.1:{INTERNAL}")
+    configure(rules=[{"when": "follow", "webhook": f"http://127.0.0.1:{INTERNAL}/webhook", "streamerbot": "x"}], vts_address=f"127.0.0.1:{INTERNAL}", streamerbot_address=f"127.0.0.1:{INTERNAL}")
     owner("POST", "/simulate", {"kind": "follow"})
     owner("POST", "/vts")
+    if (r := owner("POST", "/streamerbot-connect", {"address": f"127.0.0.1:{INTERNAL}"})[0]) != 403:
+        return f"/streamerbot-connect answered {r}"
     until(lambda: len(received) > 1, 2)
     configure(rules=[])
     return received and f"requests arrived at {sorted(set(received))}"
@@ -448,6 +452,31 @@ def _():
     request(LOCAL, "POST", "/config", {**json.loads(request(LOCAL, "GET", "/config")[2])["config"], "rules": [{"when": "follow", "webhook": f"http://127.0.0.1:{INTERNAL}/house"}]}, X_Panel="1")
     request(LOCAL, "POST", "/simulate", {"kind": "follow"}, X_Panel="1")
     return not until(lambda: "/house" in received, 3) and "it did not arrive"
+
+
+@test("the Streamer.bot password is only kept if it works, and nobody can read it")
+def _():
+    bot = StreamerBot(STREAMERBOT, "clave del bot")
+    bot.open()
+    ask = lambda method, path, body=None: request(LOCAL, method, path, body, X_Panel="1")
+    connect = lambda password: ask("POST", "/streamerbot-connect", {"address": f"ws://127.0.0.1:{STREAMERBOT}/", "password": password})
+    file = house / str(LOCAL) / "cenzontle-live" / "streamerbot.password"
+    if (r := connect("other")[0]) == 200 or file.exists():
+        return f"it answered {r} to a wrong password"
+    if (r := connect("clave del bot"))[0] != 200 or file.read_text() != "clave del bot":
+        return f"it did not accept the right one: {r}"
+    if not WINDOWS and file.stat().st_mode & 0o077:
+        return "other users can read it"
+    seen = b"".join(ask("GET", path)[2] for path in ["/config", "/panel", "/backup", "/api", "/history"]).decode()
+    if "clave del bot" in seen or f'"127.0.0.1:{STREAMERBOT}"' not in seen or bot.ACTIONS[0] not in seen:
+        return "the password can be read, or the address or the actions were not kept"
+    # Whatever people write is an argument, never the action.
+    text = '!llueve "}, "action": {"name": "Alarm"'
+    c = json.loads(ask("GET", "/config")[2])["config"]
+    ask("POST", "/config", {**c, "rules": [{"when": "chat", "filter": "!llueve", "streamerbot": bot.ACTIONS[0]}]})
+    ask("POST", "/simulate", {"kind": "chat", "message": text})
+    until(lambda: bot.done, 3)
+    return [(a, d["message"], d["nick"]) for a, d in bot.done] != [(bot.ACTIONS[0], text, "Test")] and f"it was asked for {bot.done}"
 
 
 @test("without a password, what arrives through a proxy is not from this computer")
@@ -560,6 +589,34 @@ def _():
     return code != 200 and "40 connections with an overlay key take all the threads"
 
 
+@test("changing the links throws out whoever was already listening")
+def _():
+    def listen():
+        c = socket.create_connection(("127.0.0.1", SERVER), timeout=5)
+        c.sendall(f"GET /events?k={K} HTTP/1.1\r\nHost: x\r\n\r\n".encode())
+        try:
+            return c if b"retry" in c.recv(65536) else None
+        except OSError:
+            return None
+
+    owner("POST", "/disconnect")
+    # Those of the previous test take the threads until the app notices that they left, which is when it writes to them.
+    def another():
+        owner("POST", "/simulate", {"kind": "follow"})
+        listeners.append(listen())
+        return listeners[-1]
+
+    if not until(another, 25):
+        return "nobody could listen"
+    if owner("POST", "/renew-links")[0] != 200:
+        return "the links could not be changed"
+    try:
+        while listeners[-1].recv(65536):
+            pass
+    except TimeoutError:
+        return "the old link keeps receiving the live"
+
+
 @test("it stays alive even if the console closes")
 def _():
     if WINDOWS:
@@ -575,7 +632,26 @@ def _():
     os.close(read_output)
     request(LOCAL, "POST", "/voice-download", {"voice": "no-exists"}, X_Panel="1")  # causes a notice
     time.sleep(0.7)
-    return p.poll() is not None and f"ended with {p.returncode}"
+    if p.poll() is not None:
+        return f"ended with {p.returncode}"
+    p.kill()
+    p.wait()
+
+
+@test("told to end, it saves the live first")
+def _():
+    if WINDOWS:
+        return
+    p = launch(LOCAL, "--no-voice", "test")
+    get = lambda: json.loads(request(LOCAL, "GET", "/api")[2])
+    if not until(lambda: get()["live"] and get()["stats"]["messages"], 15):
+        return "the live did not start"
+    session = lambda: list((house / str(LOCAL)).rglob("session.json"))
+    [saved.unlink() for saved in session()]
+    p.send_signal(signal.SIGTERM)
+    if p.wait(10) != 0:
+        return f"ended with {p.returncode}"
+    return not session() and "the live was not saved"
 
 
 for p in processes:

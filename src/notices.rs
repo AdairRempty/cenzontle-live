@@ -3,7 +3,7 @@
 use crate::config::{Config, Rule};
 use crate::text::{clean, without_accents};
 use crate::tiktok::{Event, Kind, Person};
-use crate::{gifts, languages, people};
+use crate::{gifts, languages, moderation, people};
 use std::collections::HashMap;
 
 /// What to read for an event. `key`: what is compared to avoid reading repeats; None if it is important and
@@ -82,7 +82,7 @@ fn comes_after(template: &str, name: &str, words: &[&str]) -> bool {
 
 /// Fills in the data (name, text, value). {count|like|likes} picks the word from the value. The names can be in
 /// any language. In a single pass: a nick like "{message}" is not replaced again.
-fn fill_in(template: &str, data: &[(&str, String, i64)]) -> String {
+pub fn fill_in(template: &str, data: &[(&str, String, i64)]) -> String {
     let mut output = String::new();
     let mut rest = template;
     while let Some(i) = rest.find('{') {
@@ -118,7 +118,7 @@ fn without_prefix<'a>(text: &'a str, prefix: &str) -> Option<&'a str> {
     let end = text.char_indices().nth(n).map_or(text.len(), |(i, _)| i);
     let (start, rest) = text.split_at(end);
     let complete = rest.is_empty() || rest.starts_with(char::is_whitespace);
-    (complete && start.to_lowercase() == prefix).then(|| rest.trim_start())
+    (complete && without_accents(start) == without_accents(prefix)).then(|| rest.trim_start())
 }
 
 /// The person or what they wrote is blocked: it is neither read nor triggers rules.
@@ -135,8 +135,14 @@ fn has_blocked(text: &str, c: &Config) -> bool {
         let t = without_accents(t);
         c.blocked_words.iter().any(|p| if p.is_ascii() { t.contains(p.as_str()) } else { t.contains(&without_accents(p)) })
     };
+    // Also as whole words without disguises, like the ready-made lists: "m4la", "m a l a".
+    let disguised = |t: &str| {
+        let t = moderation::normalize(t);
+        c.blocked_words.iter().any(|p| moderation::contains(&t, &moderation::normalize(p)))
+    };
     // Also on the cleaned text: otherwise "𝓶𝓪𝓵𝓪" dodges the block on "mala".
-    c.filter.blocks(text) || !c.blocked_words.is_empty() && (has(text) || has(&clean(text)))
+    let own = || has(text) || has(&clean(text)) || disguised(text) || moderation::rejoined(text).is_some_and(|t| has(&t));
+    c.filter.blocks(text) || !c.blocked_words.is_empty() && own()
 }
 
 /// What to read for an event that is not blocked. A rule's phrase is always read; the normal one, only if that
@@ -175,22 +181,30 @@ pub fn reading(e: &Event, c: &Config, rule: Option<&Rule>) -> Option<Reading> {
     Some(Reading { text, key })
 }
 
-/// The most specific rule that applies: first those asking for something concrete (a gift or a command) and,
-/// among equals, the one with the highest minimum.
-pub fn rule_for<'a>(e: &Event, c: &'a Config) -> Option<(usize, &'a Rule)> {
+/// The most specific rule that applies: first those asking for something concrete (a gift or a command), better with
+/// its whole name than with a part, then those for a group of people and, among equals, the one with the highest
+/// minimum.
+/// `class`: that of the event or, for its first message in the live, "first". `ready`: whether that one can fire now.
+pub fn rule_for<'a>(e: &Event, class: &str, c: &'a Config, ready: impl Fn(usize, &Rule) -> bool) -> Option<(usize, &'a Rule)> {
     let value = match &e.kind {
         Kind::Gift { diamonds, .. } => *diamonds,
         Kind::Likes(n) => *n,
         _ => i64::MAX,
     };
     let matches = |r: &Rule| match &e.kind {
+        _ if class == "first" => r.filter.is_empty() || people::is(&e.who, &r.filter),
+        Kind::Join => r.filter.is_empty() || people::is(&e.who, &r.filter),
         // Without a command it would fire on every message.
         Kind::Chat(t) => !r.filter.is_empty() && without_prefix(t, &r.filter).is_some(),
         Kind::Gift { name, .. } => r.filter.is_empty() || gifts::matches(name, &r.filter, &c.language, &c.gifts),
         _ => true,
     };
-    let class = class(&e.kind);
-    c.rules.iter().enumerate().filter(|(_, r)| r.when == class && value >= r.min && matches(r)).max_by_key(|(_, r)| (!r.filter.is_empty(), r.min))
+    let whole = |r: &Rule| matches!(&e.kind, Kind::Gift { name, .. } if gifts::is_whole_name(name, &r.filter));
+    c.rules
+        .iter()
+        .enumerate()
+        .filter(|(i, r)| r.when == class && value >= r.min && people::is_in(e.who.roles, &r.who) && matches(r) && ready(*i, r))
+        .max_by_key(|(_, r)| (!r.filter.is_empty(), whole(r), !r.who.is_empty(), r.min))
 }
 
 pub fn short_nick(nick: &str, c: &Config) -> String {
@@ -287,6 +301,7 @@ impl Streaks {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tiktok::Roles;
 
     fn who(id: i64, nick: &str) -> Person {
         Person { id, nick: nick.into(), ..Default::default() }
@@ -301,7 +316,7 @@ mod tests {
     }
 
     fn read(e: &Event, c: &Config) -> Option<Reading> {
-        if blocked(e, c) { None } else { reading(e, c, rule_for(e, c).map(|(_, r)| r)) }
+        if blocked(e, c) { None } else { reading(e, c, rule_for(e, class(&e.kind), c, |_, _| true).map(|(_, r)| r)) }
     }
 
     #[test]
@@ -367,11 +382,25 @@ mod tests {
     fn the_most_specific_rule_wins() {
         let rule = |filter: &str, min| Rule { when: "gift".into(), filter: filter.into(), min, ..Rule::default() };
         let c = Config { rules: vec![rule("", 0), rule("", 100), rule("pegaso", 0), rule("", 1000)], ..Config::for_language("es") };
-        let which = |t| rule_for(&ev("Ana", t), &c).map(|(i, _)| i);
+        let which = |t: Kind| {
+            let class = class(&t);
+            rule_for(&ev("Ana", t), class, &c, |_, _| true).map(|(i, _)| i)
+        };
         assert_eq!(which(gift("Rose", 1, 1)), Some(0));
         assert_eq!(which(gift("Rose", 1, 500)), Some(1));
         assert_eq!(which(gift("Pegasus", 1, 5000)), Some(2));
         assert_eq!(which(Kind::Follow), None);
+    }
+
+    #[test]
+    fn a_rule_for_a_group_of_people() {
+        let rule = |who: &str| Rule { when: "follow".into(), who: who.into(), ..Rule::default() };
+        let c = Config { rules: vec![rule("moderators"), rule(""), rule("subscribers"), rule("others")], ..Config::for_language("es") };
+        let which = |roles| rule_for(&Event { who: Person { roles, ..who(1, "Ana") }, kind: Kind::Follow }, "follow", &c, |_, _| true).map(|(i, _)| i);
+        let nobody = Roles::default();
+        assert_eq!(which(nobody), Some(1));
+        assert_eq!(which(Roles { subscriber: true, ..nobody }), Some(2));
+        assert_eq!(which(Roles { host: true, ..nobody }), Some(0));
     }
 
     #[test]
@@ -443,5 +472,24 @@ mod tests {
         assert_eq!(r.close(40_000)[0].kind, Kind::Likes(31)); // partial
         assert!(r.close(50_000).is_empty()); // without new likes it is not repeated
         assert!(r.0.is_empty());
+    }
+
+    /// Without a table of names, "Rose" is also part of "Rose Hand".
+    #[test]
+    fn the_rule_with_the_whole_name_of_the_gift_wins() {
+        let rule = |filter: &str| Rule { when: "gift".into(), filter: filter.into(), ..Rule::default() };
+        for (filters, expected) in [(["rose hand", "rose"], 0), (["rose", "rose hand"], 1)] {
+            let c = Config { rules: filters.map(rule).to_vec(), ..Config::for_language("en") };
+            assert_eq!(rule_for(&ev("Ana", gift("Rose Hand", 1, 1)), "gift", &c, |_, _| true).map(|(i, _)| i), Some(expected));
+        }
+    }
+
+    #[test]
+    fn the_users_words_see_through_disguises_too() {
+        let c = Config { blocked_words: vec!["ricardo".into(), "calle luna".into(), "🍑".into()], ..Config::for_language("es") };
+        for t in ["Ricardo", "r1cardo", "r i c a r d o", "ricaaaardo", "ric.ardo", "calle.luna", "🍑"] {
+            assert!(blocked(&ev("Ana", Kind::Chat(t.into())), &c), "{t}");
+        }
+        assert!(!blocked(&ev("Ana", Kind::Chat("vive en la calle de la luna llena 🍎".into())), &c));
     }
 }

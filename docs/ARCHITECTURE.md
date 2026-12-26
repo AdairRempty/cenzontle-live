@@ -14,9 +14,9 @@ diagrams.
 | Follow a live knowing only the username, wait for it to start and come back after a cut | `connection.rs`, `tiktok.rs` | `cargo test`, `smoke.py` |
 | Read aloud what the streamer chooses, to whom and with which voice | `people.rs`, `queue.rs`, `voice.rs` | `cargo test`, `smoke.py` |
 | Hide and skip what is not wanted, on screen too | `moderation.rs`, `people.rs` | `cargo test` |
-| Eighteen overlays that any program accepts by link | `web/overlay.html`, `State::public` | `pages.js` |
+| Twenty-six overlays that any program accepts by link | `web/overlay.html`, `State::public` | `pages.js` |
 | Rules: something happens, something is done | `state.rs`, `actions.rs`, `game.rs`, `obs.rs` | `cargo test`, `obs.py` |
-| Games and points | `games.rs`, `ranking.rs`, `points.rs` | `cargo test`, `pages.js` |
+| Games and points | `games.rs`, `quiz.rs`, `ranking.rs`, `points.rs` | `cargo test`, `pages.js` |
 | Song requests, as a list or with Spotify | `songs.rs`, `spotify.rs` | `songs.py` |
 | An API for other programs | `server.rs`, `openapi.yaml` | `smoke.py`: every path in the file has to exist |
 | Try everything without a live | `State::simulate` | `cargo test` |
@@ -49,6 +49,7 @@ flowchart LR
   app -->|scenes, clips| obs[OBS WebSocket]
   app -->|hotkeys| vts[VTube Studio]
   app -->|commands| mc[Minecraft RCON]
+  app -->|actions| bot[Streamer.bot]
   app -->|queue, now playing| spotify[Spotify Web API]
   app -->|voices, only when asked| hub[GitHub / Hugging Face]
   app <-->|events, commands, webhooks| other[Other programs]
@@ -91,12 +92,13 @@ flowchart TB
 | `people.rs`, `moderation.rs` | Who is read, who is blocked, blocked words, moderators' commands |
 | `notices.rs`, `gifts.rs`, `text.rs`, `languages.rs` | What is said, and how, in each language |
 | `queue.rs`, `voice.rs`, `neural.rs`, `audio.rs`, `downloads.rs` | In which order, with which voice, and its files |
-| `state.rs`, `ranking.rs`, `games.rs`, `points.rs` | Rankings, goals, rules, timer, giveaway, poll, wheel, duel, auction and points |
-| `actions.rs`, `game.rs`, `obs.rs` | VTube Studio, webhooks, keys, Minecraft and OBS |
+| `state.rs`, `ranking.rs`, `games.rs`, `quiz.rs`, `race.rs`, `effects.rs`, `points.rs`, `counters.rs` | Rankings, goals, rules, timer, giveaway, poll, wheel, duel, auction, chat games, marble race, effects, points and counters |
+| `actions.rs`, `game.rs`, `obs.rs`, `streamerbot.rs` | VTube Studio, webhooks, keys, Minecraft, OBS and Streamer.bot |
 | `songs.rs`, `spotify.rs` | Songs the audience requests |
+| `shutdown.rs` | Linux: saves when told to end (`SIGTERM`, `SIGINT`) |
 | `server.rs`, `access.rs`, `web/` | Panel, phone view, overlays, API and password |
 | `window.rs`, `hotkeys.rs` | Windows only: the icon by the clock, the panel's window and the keyboard shortcuts |
-| `config.rs`, `lib.rs`, `main.rs`, `android.rs`, `paths.rs`, `memory.rs` | Settings, start-up, a single copy at a time and what differs in each system |
+| `config.rs`, `profiles.rs`, `lib.rs`, `main.rs`, `android.rs`, `paths.rs`, `memory.rs` | Settings, start-up, a single copy at a time and what differs in each system |
 | `gifts_es.tsv`, `voices.tsv`, `licenses.tsv` | Data: names of gifts in Spanish, the voices that can be downloaded and what each one allows |
 | `android/` | The app's screen, the service that keeps it alive and the phone's voice, in Java, without Gradle |
 | `windows/` | The package for the Microsoft Store |
@@ -151,6 +153,18 @@ signs in, and only that cookie is read. A server has no screen, so it only keeps
 
 **The pages** do not ask every second. They ask “anything after version N?” and the answer waits until there is
 (long polling). `/events` keeps the connection open, and groups what happens within 10 ms.
+The overlays open in the same program share a worker (`web/together.js`) that asks once for all of them and wakes each one
+only when what it shows has changed. Without that worker, or if it ends, each one asks on its own. Those that go with the
+voice always do: they cannot wait for the rest.
+
+**The scene** is several overlays in one page, `/overlay?m=scene`, each in a frame of its own. Only that page asks, for all
+of them at once: a browser keeps at most six requests open to the same place, counting all its pages, and a seventh would
+wait. The app compares what they would see every 700 ms and answers when something is different.
+
+**Sleep.** In the scene, an overlay with nothing to show has no frame: a giveaway that is not open, or the alerts when there
+are none. After a minute like that its frame is removed, with all its memory. It wakes up when its data changes, and starts from
+the last thing it saw, so nothing is lost or repeated. Emptying a canvas or loading the page again was tried too: the browser
+kept the memory.
 
 **The voice engine** is another process, closed after 45 seconds of silence: it is the only sure way for its RAM to go
 back to the system. At most two are open, so that two voices taking turns do not start one with every message.
@@ -184,13 +198,13 @@ On Android everything is in the app's private folder, and in the container, in `
 
 | In the settings folder | |
 |---|---|
-| `config.json` | Everything chosen in the panel. If it can't be read, it is renamed to `config.json.damaged` and the app starts afresh |
+| `config.json` | Everything chosen in the panel. If part of it is not understood, that part takes its factory values, a copy stays in `config.json.damaged` and the panel says so |
 | `history.jsonl`, `session.json` | Past lives, and the current one in case it is cut short |
 | `points.json` | Points: number, nick and total of each person |
 | `files/`, `languages/` | Uploaded sounds and images, and languages added by hand |
 | `secret` | With a password: from it come the overlays' key and the sessions |
 | `ttwid` | TikTok's visitor cookie |
-| `obs.password`, `minecraft.password`, `spotify.json`, `vtube-studio.token` | Permissions of other programs, each apart, out of the backup |
+| `obs.password`, `minecraft.password`, `streamerbot.password`, `spotify.json`, `vtube-studio.token` | Permissions of other programs, each apart, out of the backup |
 | `open`, `open-port` | The copy that is open |
 
 | In the other two | |
@@ -231,4 +245,4 @@ A natural voice adds 100 to 190 MB in its own process, only while it speaks.
 | TikTok asks for a check that a person has to do | Its own page is shown to the person. It does not always work, and TikTok's rules might not allow it. On a server there is no screen |
 | TikTok limits servers in data centres | Not checked with each provider: do a test live first |
 | Windows warns about an unknown publisher | It is not signed. Explained in the manual and in the notes of each version. The package for the Microsoft Store is signed by the Store |
-| Automatic tests only use imitations | TikTok, OBS and Spotify are imitated in `tests/`. The protocol was also compared with real lives, but LIVE Studio, VTube Studio, Minecraft and a physical phone can only be checked by hand |
+| Automatic tests only use imitations | TikTok, OBS, Streamer.bot and Spotify are imitated in `tests/`. The protocol was also compared with real lives, but LIVE Studio, VTube Studio, Minecraft, Streamer.bot and a physical phone can only be checked by hand |

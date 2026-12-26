@@ -16,8 +16,9 @@ you use, how to reproduce it and what can be achieved with it. Only the latest v
 | Someone on the network opens the panel | By default it only listens on the same computer. With `--lan`, the others can only read |
 | Someone guesses the password | At least 8 characters, and a minute of waiting after 10 failures from the same network. Who a proxy says it speaks for is believed only on the same computer, or with `TTS_BEHIND_PROXY=1` |
 | An overlay link is seen on stream | Its key only allows reading, and “Change links” makes it useless |
-| Rules reach inside a server's network | With `--server`, webhooks have to be HTTPS, with a valid certificate, and there are no keys, Minecraft or VTube Studio |
+| Rules reach inside a server's network | With `--server`, webhooks have to be HTTPS, with a valid certificate, and there are no keys, Minecraft, Streamer.bot or VTube Studio |
 | Chat sends commands to Minecraft | Whatever people write loses all the symbols that mean something to the game |
+| Chat chooses what Streamer.bot does | The action is always the one written in the rule. What people write arrives as an argument, as they wrote it: be careful with actions that run programs or open addresses with it |
 | A gift with a huge number, or a flood of messages | Every list, queue and size has a limit |
 | Someone reads very slowly to block the app | Whoever does not take the answer at once waits apart from the others |
 | Someone reaches the browser through TikTok's window | That window has a temporary profile, empty and deleted afterwards. See below |
@@ -50,6 +51,6 @@ It is TikTok who decides whether to give the cookie, and its rules might not all
 ## What it stores
 
 On your device only: settings, history, points (number, nick and total) and the files you upload. The passwords of
-OBS and Minecraft and the permissions of Spotify and VTube Studio are in separate files, which only your user can read on
+OBS, Minecraft and Streamer.bot and the permissions of Spotify and VTube Studio are in separate files, which only your user can read on
 Linux and which never go into the backup. Neither do TikTok's visitor cookie and the secret from which the overlay links
 come. Where each file is: [ARCHITECTURE.md](docs/ARCHITECTURE.md#7-deployment). The app never asks for your TikTok password or stream key.

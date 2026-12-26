@@ -78,7 +78,7 @@ or stream any music. The sound comes from the Spotify app, not from this one.
   each live, and the session keys of the services you connect. The summary may include the public names of people
   who took part.
 - It connects to TikTok to read your live; to GitHub and Hugging Face when you download voices; and, only if you
-  set them up, to Spotify, OBS, VTube Studio and the webhooks you write. Each one has its own privacy policy.
+  set them up, to Spotify, OBS, VTube Studio, Streamer.bot and the webhooks you write. Each one has its own privacy policy.
 - From Spotify it uses only song search, what is playing, your queue and the control of playback. The permission is
   stored on the computer running the app and shared with nobody. **Disconnect Spotify** deletes it from there; you
   can also withdraw it at spotify.com/account/apps.

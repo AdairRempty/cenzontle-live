@@ -9,6 +9,10 @@
   <string name="resume">Seguir</string>
   <string name="skip">Saltar</string>
   <string name="close">Cerrar</string>
+  <string name="keep_reading">¿Seguir leyendo en segundo plano?</string>
+  <string name="keep">Seguir leyendo</string>
+  <string name="quit">Cerrar la app</string>
+  <string name="always">Hacer siempre esto. Se cambia en Ajustes.</string>
   <string name="no_voice">Este celular no tiene ninguna voz instalada.</string>
   <string name="no_language">Este celular no tiene voz en «%s».</string>
   <string name="does_not_open">No se pudo abrir la app: %s</string>

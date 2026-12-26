@@ -80,7 +80,7 @@ mezcla, captura ni transmite música. El sonido sale de la app de Spotify, no de
   resumen de cada directo y las llaves de sesión de los servicios que conectas. El resumen puede incluir los
   nombres públicos de quienes participaron.
 - Se conecta a TikTok para leer tu directo; a GitHub y Hugging Face cuando descargas voces; y, solo si los
-  configuras, a Spotify, OBS, VTube Studio y los webhooks que escribas. Cada uno tiene su propia política de
+  configuras, a Spotify, OBS, VTube Studio, Streamer.bot y los webhooks que escribas. Cada uno tiene su propia política de
   privacidad.
 - De Spotify usa solo la búsqueda de canciones, lo que está sonando, tu cola y el control de la reproducción. El
   permiso se guarda en la computadora donde corre la app y no se comparte con nadie. **Desconectar Spotify** lo

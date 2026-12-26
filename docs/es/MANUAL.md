@@ -29,11 +29,12 @@ Los números de la imagen son los de los pasos.
    - OBS: fuente «Navegador».
 5. Abre **Probar sin estar en vivo** y mándate un regalo: debes oírlo y verlo.
 
-Puedes cerrar el panel: la app sigue. Si pierdes el panel, abre otra vez el programa y te lleva a él.
+Si pierdes el panel, abre otra vez el programa y te lleva a él.
 
-En Windows el panel tiene su propia ventana, aparte de tu navegador. Al cerrarla devuelve su memoria, y la app sigue
-leyendo desde su icono junto al reloj. El menú de ese icono abre el panel, lo pasa a tu navegador, silencia o sale.
-**Cerrar la app**, en el panel, sirve en cualquier computadora.
+En Windows el panel tiene su propia ventana, aparte de tu navegador. Al cerrarla, la app pregunta si
+[sigue leyendo en segundo plano o se cierra](#elegir-qué-pasa-al-cerrar-la-ventana). En segundo plano gasta mucho menos y
+queda su icono junto al reloj: su menú abre el panel, lo pasa a tu navegador, silencia o sale. En Linux el panel es una
+pestaña de tu navegador, y cerrarla no detiene la app. **Cerrar la app**, en el panel, sirve en cualquier computadora.
 
 ## Cómo…
 
@@ -69,23 +70,63 @@ puedes dejar que tus moderadores usen `!saltar`, `!silenciar` y `!bloquear`.
 ### Que un regalo haga algo
 
 **Alertas** › regla nueva › elige el regalo › **Agregar acción**: un sonido, una imagen, una frase, una escena de OBS, un
-atajo de VTube Studio, teclas en tu juego, un comando de Minecraft o la ruleta.
+atajo de VTube Studio, teclas en tu juego, un comando de Minecraft, una acción de Streamer.bot, un contador o la ruleta.
+Con **Solo para**, en esa misma lista, la regla vale únicamente para tus seguidores, suscriptores, club de fans, quienes han
+regalado o moderadores.
+
+Para saludar a la gente, elige **Primer mensaje** o **Entrada**. Con el usuario de alguien, es solo para esa persona. La
+espera para repetir puede ser para todos o para cada persona, y así nadie repite un comando sin parar.
+
+El overlay **Qué hace cada regalo** le enseña tus reglas al público. Se llena solo con las de la ruleta y los contadores; en
+las demás, escríbelo en **Lo que lee el público**.
 
 ![Una regla para el regalo Galaxia, con alerta, frase y comando de Minecraft](rule.webp)
 
-Tus sonidos e imágenes se suben en la misma sección: sonidos WAV e imágenes PNG, JPG, GIF o WebP, de hasta 20 MB cada uno.
+**Sonido de cada momento**, en la misma sección, es para todo lo demás: metas, seguidores nuevos, el sorteo, la ruleta y más.
+Puede sonar junto con la voz o en su lugar, con **Sin la voz**. Si eliges varios, se turnan, al azar o en orden, y el tono
+puede variar un poco para que el mismo no canse. La app trae ocho sonidos propios, que puedes usar en tu directo sin dar
+crédito a nadie.
+
+Tus sonidos e imágenes se suben en la misma sección: sonidos, como MP3 o WAV, e imágenes PNG, JPG, GIF o WebP, de hasta 20 MB cada uno. Una alerta también puede mostrar un video MP4 o WebM.
 
 Para pulsar teclas (solo en Windows), escribe sus nombres unidos con `+`, como `w`, `space` o `ctrl+f5`. Las que tienen
 nombre son `space` (espacio), `enter`, `esc`, `tab`, `backspace` (retroceso), `delete` (suprimir), `insert`, `home`
 (inicio), `end` (fin), `pageup` y `pagedown` (avanzar y retroceder página), `left`, `up`, `right` y `down` (flechas),
 `shift` (mayúsculas), `ctrl`, `alt` y de `f1` a `f12`. Pueden quedarse pulsadas hasta 10 segundos.
 
+### Usar Streamer.bot
+
+Con él, un regalo puede hacer cualquier cosa que sepa hacer [Streamer.bot](https://streamer.bot).
+
+1. En Streamer.bot: **Servers/Clients** › **WebSocket Server** › **Start Server**. Marca **Auto Start** para que esté siempre
+   encendido.
+2. En **Alertas** › **Streamer.bot**, pulsa **Conectar y leer acciones**. La contraseña solo hace falta si activaste su
+   autenticación.
+3. En una regla: **Agregar acción** › **Streamer.bot**, y elige una de tus acciones.
+
+La acción recibe lo que pasó como argumentos, como `%nick%`, `%message%`, `%gift%`, `%count%` y `%diamonds%`.
+[Todos](API.md#streamerbot).
+
 ### Jugar con tu público
 
-En **Dinámicas**: temporizador, metas, sorteo, encuesta, ruleta, duelo, subasta y puntos. Agrega el overlay de la que uses
+En **Dinámicas**: temporizador, metas, sorteo, encuesta, juegos de chat, contadores, ruleta, duelo, subasta y puntos. Agrega el overlay de la que uses
 para que la vean.
 
 ![Ruleta, duelo entre dos equipos, subasta y puntos](games.webp)
+
+Una meta puede ser de diamantes, likes, seguidores nuevos o hasta seis regalos, como 50 rosas y 3 galaxias.
+
+Los **juegos de chat** son palabra oculta, letras revueltas, un número del 1 al 100, cuentas rápidas o tus propias preguntas.
+Gana quien escribe primero la respuesta, y recibe puntos si están activados. Sola empieza otra ronda, y para después de cinco
+sin respuesta. Si pones tus palabras, solo salen las tuyas.
+
+En la **carrera de canicas**, quien escribe la palabra tiene una canica, hasta 30. Pulsa **Empezar la carrera** cuando quieras.
+
+Para una **predicción** («¿Le gano a este jefe?»), abre una encuesta. Cuando sepas el resultado, abre **¿Era una predicción?** y
+elige la respuesta correcta: quien la eligió gana puntos. Participar siempre es gratis, así que nadie puede perderlos.
+
+Un contador puede ser de muertes, victorias o lagartijas. Se cambia en el panel, en el celular o con una regla. Si permites
+los comandos de moderadores, escriben `!muertes` para sumar una, `!muertes -` para quitarla y `!muertes 5` para dejarlo en 5.
 
 El temporizador crece con regalos, likes y seguidores. También puedes sumarle o quitarle minutos, o escribir el tiempo
 exacto que queda.
@@ -96,6 +137,11 @@ exacto que queda.
 [estos pasos](SPOTIFY.md), una sola vez. Deja su sonido fuera de tu directo: ni Spotify ni TikTok permiten transmitirlo.
 
 ![La canción que suena, la lista y cómo se pide](songs.webp)
+
+### Tener todo listo para cada tipo de directo
+
+En **Ajustes** › **Perfiles**, guarda lo que tienes ahora con un nombre, como «Cantar». Después vuelves con **Usar**. Lo que
+bloqueas, las conexiones con otros programas y los contadores son los mismos en todos.
 
 ### Probar todo sin estar en vivo
 
@@ -111,14 +157,40 @@ enlace otra vez. **Aspecto** los cambia todos a la vez.
 
 ![Los ajustes del overlay del chat: tamaño, lugar, líneas y qué muestra](overlay-look.webp)
 
+### Poner varios overlays en un solo enlace
+
+Cada enlace que agregas es una página más abierta en tu programa de transmisión. Con **Varios en un solo enlace**, el primero
+de **Overlays**, hay una sola página para todos, y gasta menos memoria. Los demás enlaces siguen funcionando igual. Los que no
+tienen nada que mostrar ni se cargan hasta que lo tengan.
+
+1. Abre sus ajustes y marca los overlays que quieras. Cada uno toma un lugar libre, lejos de lo sombreado si cabe:
+   es más o menos lo que TikTok tapa en un celular.
+2. Arrástralos para moverlos, o por su esquina para cambiarles el tamaño. Al pulsar uno salen sus ajustes, con controles que
+   hacen lo mismo que arrastrar.
+3. Copia el enlace y agrégalo una sola vez. En OBS, dale a la fuente el **Ancho y alto** elegido ahí, como 1080 × 1920.
+
+![Elegir los overlays y arrastrarlos a su lugar](one-link.webp)
+
+Lo que cambies después se ve al momento, sin pegar el enlace otra vez. Cambiar **Ancho y alto** los acomoda todos de nuevo. El
+overlay «Audio» va aparte, con su propio enlace.
+
+### Elegir qué pasa al cerrar la ventana
+
+La app te lo pregunta cada vez: **Seguir leyendo en segundo plano** o **Cerrar la app**. Marca **Hacer siempre esto** para
+que no pregunte más. Se cambia en **Ajustes** › **Al cerrar la ventana**.
+
+![Ajustes: idiomas, ventana, atajos de teclado y copia de seguridad](settings.webp)
+
+En Android pregunta al salir con «Atrás» durante un directo. El botón de inicio y apagar la pantalla nunca la cierran.
+
 ### Usar atajos de teclado
 
-En Windows, marca **VTuber** › **Atajos de teclado** y vuelve a abrir la app. Sirven desde cualquier ventana: Ctrl+Alt+P
+En Windows, marca **Ajustes** › **Atajos de teclado** y vuelve a abrir la app. Sirven desde cualquier ventana: Ctrl+Alt+P
 pausa, S salta, C vacía y M silencia. Para un Stream Deck, usa [comandos](#para-quien-usa-comandos).
 
 ### Cambiar de computadora
 
-**Historial** › **Guardar una copia**. En la otra, **Recuperar una copia** en el mismo sitio. Lleva tus ajustes y, si los
+**Ajustes** › **Guardar una copia**. En la otra, **Recuperar una copia** en el mismo sitio. Lleva tus ajustes y, si los
 puntos están activados, los de todos. No lleva contraseñas, el permiso de Spotify, sonidos, imágenes, voces ni el historial.
 
 ### Actualizarla o quitarla
@@ -285,7 +357,7 @@ suena aquí.
 
 **Por qué:** la computadora no tiene voz en el idioma de tu directo, así que usa la más parecida que tiene.
 
-**Qué hacer:** mira primero **Idioma del directo**, en el menú. Luego, en **Voz**, descarga una de tu idioma. Son gratis y
+**Qué hacer:** mira primero **Ajustes** › **Idioma del directo**. Luego, en **Voz**, descarga una de tu idioma. Son gratis y
 funcionan sin internet. En Windows también puedes pulsar **Agregar voces gratuitas de Windows**.
 
 #### «No hay ninguna voz en tu idioma.»
@@ -369,10 +441,11 @@ estaba.
 
 #### Cerraste la ventana y sigue leyendo
 
-**Por qué:** la ventana es solo el panel. Así no gasta memoria mientras transmites.
+**Por qué:** elegiste que siga en segundo plano. Así no gasta la memoria de la ventana mientras transmites.
 
 **Qué hacer:** para cerrar todo, usa **Cerrar la app**, al final del menú del panel, o **Salir** en el menú del icono junto al
-reloj. En Android, **Cerrar** en su notificación.
+reloj. En Android, **Cerrar** en su notificación. Para que se cierre siempre con la ventana, cambia **Ajustes** › **Al cerrar
+la ventana**.
 
 #### «Otro programa está usando el puerto 8765»
 
@@ -444,6 +517,11 @@ de guardar: cada cambio se guarda al hacerlo.
 
 **Qué hacer:** hace falta OBS 28 o posterior. En OBS: Herramientas › Ajustes del servidor WebSocket › Habilitar. Copia la
 contraseña de «Mostrar información de conexión» y pégala en **Overlays** › **OBS**.
+
+#### Streamer.bot no conecta
+
+**Qué hacer:** en Streamer.bot, revisa que **Servers/Clients** › **WebSocket Server** esté iniciado, y que su dirección y su
+puerto sean los de **Alertas** › **Streamer.bot**. Si dice que falta la contraseña, copia la que está escrita allí.
 
 #### Un regalo se dice en otro idioma
 

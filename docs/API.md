@@ -70,6 +70,9 @@ data: {"blocked":false,"count":3,"diamonds":15,"gift":"Rose","gift_id":5655,"gif
 | `duel` | A duel ended | `winner`: the name of the team, `null` if they tied |
 | `raffle` | A giveaway chose someone | `nick` |
 | `auction` | An auction ended | `item`; `nick` and `diamonds` of whoever won, empty and 0 if nobody sent anything |
+| `quiz` | Someone won a round of a chat game | `nick`, `answer` |
+| `prediction` | The right answer of a poll was given | `answer`, `count` |
+| `race` | Someone won the marble race | `nick` |
 
 They all bring `host`, the username of the live. Those made by a person also bring:
 
@@ -106,6 +109,7 @@ the connection was cut.
 | Path | Data | What it does |
 |---|---|---|
 | `/say` | `{"text":"Hello"}` | Reads it aloud, without emojis or symbols. Takes `voice`, `speed` and `pitch` just for this time |
+| `/try-sound` | `{"files":[":bell","a-mine.wav"],"vary":1}` | Plays one of them. The included ones are `:bell`, `:coin`, `:chime`, `:fanfare`, `:pop`, `:drums`, `:sad` and `:applause`; the others, uploaded files. Takes `in_order`, `vary` (0 to 2) and `volume`, the same as `sounds` in the settings |
 | `/pause` | | Pauses the voice or resumes it |
 | `/mute` | | Mutes the voice or unmutes it. While muted nothing piles up, `/say` included |
 | `/skip`, `/clear` | | Skips the message being read, or all of them |
@@ -118,18 +122,23 @@ the connection was cut.
 | `/timer` | | Starts or pauses it. `/timer-set` with `{"seconds": 5400}` puts the exact time, and with `{"add": -60}` it changes it. Also `/timer-more` and `/timer-less` (5 minutes) and `/timer-reset` |
 | `/raffle` | `{"word":"me"}` | Opens a giveaway. `/winner` picks someone and `/raffle-remove` removes it |
 | `/poll` | `{"question":"What do we play?","options":["Chess","Checkers"]}` | From 2 to 9 options. People vote in the chat with the number or the exact text. Then, `/poll-close` and `/poll-remove` |
+| `/poll-answer` | `{"option":1,"points":50}` | For predictions: says which option was right, closes the voting and gives those points to whoever chose it, if they are on. Taking part costs nothing |
 | `/wheel` | | Spins the panel's wheel. If it is already spinning, it queues up |
 | `/duel` | `{"teams":[{"name":"Red"},{"name":"Blue","gift":"Rose"}],"minutes":3}` | Two teams compete with gifts, for up to 24 hours. Then, `/duel-end` and `/duel-remove` |
 | `/auction` | `{"item":"A drawing","minutes":2}` | Whoever sends the most wins. A gift in the last 10 seconds extends it. Then, `/auction-end` and `/auction-remove` |
+| `/quiz` | `{"game":"word"}` | A chat game: `word`, `letters`, `number`, `sum` or `questions`. The first one to answer wins, and another round follows. Then, `/quiz-end` and `/quiz-remove` |
+| `/race` | `{"word":"go"}` | A marble race: the first 30 people to type the word are in. Then, `/race-start` and `/race-remove` |
 | `/points` | `{"id":"100","give":50}` | Gives points to that person; with a negative number, takes them away |
+| `/counter` | `{"name":"Deaths","add":1}` | Adds to that counter; with a negative number, takes away; and with `{"value":0}` leaves it there. `/counter-new` and `/counter-delete`, with `name` |
+| `/profile-use` | `{"name":"Singing"}` | Changes to that profile. `/profile-save` keeps the current settings with that name, and `/profile-delete` erases it |
 | `/obs-scene`, `/obs-show`, `/obs-hide`, `/obs-mute` | `{"value":"Game"}` | With OBS connected: goes to that scene, shows or hides that source, or mutes that audio and unmutes it |
 | `/obs-clip`, `/obs-stream`, `/obs-record` | | Saves a clip, starts streaming or starts recording. `/obs-stream-stop` and `/obs-record-stop` stop |
 | `/visit-tiktok` | | Opens TikTok's page on the app's computer. See [below](#when-tiktok-wants-to-check-that-a-person-is-there) |
 | `/simulate` | `{"kind":"gift","gift":"Rose","count":3,"diamonds":3}` | A pretend event, to test. It does not count in the figures |
 
-`/simulate` takes `chat` (with `message`), `gift`, `likes`, `follow`, `share`, `join` and `subscription`. A `chat` that
+`/simulate` takes `chat` (with `message`), `first` (someone's first message), `gift`, `likes`, `follow`, `share`, `join` and `subscription`. A `chat` that
 starts with `!` also runs the command, such as `!song` or `!points`, so that you can try them without a live. The person is
-called “Test” and has every role.
+called “Test”, or what `who` says, and has every role.
 
 Commands without data can also be given with the program itself, for example from a Stream Deck button:
 `cenzontle-live --command skip`. If the app has a password, add `--password` or put it in the `TTS_PASSWORD`
@@ -169,14 +178,22 @@ and then. It also brings `language`, that of the live. The values of `m` that ar
 |---|---|
 | `gifters`, `likes` | The top 5: `[{"nick":"Beto 🔥","photo":"https://…","value":30}]` |
 | `points` | The top 5, or `null` if points are off: `[{"id":"101","nick":"Beto 🔥","value":298}]` |
-| `goals` | `[{"current":110,"goal":0,"what":"diamonds"},{"current":30,"goal":0,"what":"likes"},{"current":2,"goal":0,"what":"followers"}]` |
+| `goals` | `[{"current":110,"goal":0,"helped":[],"what":"diamonds"},{"current":30,"goal":0,"helped":[],"what":"likes"},{"current":2,"goal":0,"helped":[],"what":"followers"}]`, and for each gift with a goal, `{"current":4,"goal":50,"helped":[],"name":"Rose","what":"gift"}`. `helped`: once reached, the three that helped the most. |
 | `viewers` | `117` |
 | `timer` | `{"remaining":3596802,"running":true}`, in milliseconds |
 | `raffle` | `{"open":true,"participants":0,"winner":"","word":"me"}` |
-| `poll` | `{"open":true,"options":[{"text":"Chess","votes":0},{"text":"Checkers","votes":1}],"question":"What do we play?"}` |
+| `poll` | `{"open":true,"options":[{"text":"Chess","votes":0},{"text":"Checkers","votes":1}],"question":"What do we play?","right":null}`. `right` is the position of the right answer, from 0 |
 | `wheel` | `{"n":1,"nick":"Ana","options":["Sing","Dance"],"result":1,"t":5576}`. `result` is the position in `options`, and `t` the milliseconds since it started: it stops at 5000. `null` if it is still |
 | `duel` | `{"open":true,"t":174396,"teams":[{"gift":"","members":4,"name":"Red","total":0},{"gift":"Rose","members":2,"name":"Blue","total":5}]}`. `t`: milliseconds left. `null` if there is none |
 | `auction` | `{"item":"A drawing","open":true,"t":114395,"top":[{"nick":"Ana","photo":"","value":5}]}`. `null` if there is none |
+| `quiz` | `{"game":"number","open":true,"t":52000,"text":"","between":[21,69]}`. When the round is over it brings `answer` and `winner`, empty if nobody got it. `null` if there is none |
+| `throne` | Whoever sent the biggest gift: `{"diamonds":1000,"nick":"Ana","photo":"","text":"Galaxy","what":"biggest"}`, or `null` |
+| `race` | `{"word":"go","open":false,"runners":[{"nick":"Ana","photo":""},{"nick":"Beto","photo":""}],"order":[1,0],"t":3000,"finished":false}`. `order` is `null` until it starts. `null` if there is none |
+| `jar` | The latest gifts, up to 120: `[{"n":7,"image":"https://…","diamonds":1}]`, or `null` if it is off, like the next two |
+| `fireworks` | `[{"n":8,"nick":"Ana","photo":"","image":"https://…","diamonds":1000}]` |
+| `hearts` | `{"likes":120}` |
+| `counters` | `[{"name":"Deaths","value":12}]` |
+| `gifts` | What each gift and command does, from the rules: `[{"cost":"","does":"Spins the wheel","min":0,"name":"Rose"}]`. `min`: diamonds from which it applies; `cost`: its price in points |
 
 `GET /history`, only with permission for everything: the last 100 lives, the newest first. `start` and `end` are
 Unix time.
@@ -202,6 +219,12 @@ likes). `text` is the rule's phrase, and likes come added up when the streak end
 {"blocked":false,"count":1,"diamonds":5,"event":"gift","gift":"Rose","gift_id":5655,"gift_text":"Rose","host":"test","id":"103","kind":"gift","nick":"Dani","photo":"","text":"Dani sent Rose!","username":"dani_3","value":5}
 ```
 
+## Streamer.bot
+
+A rule can run one of its actions. The action receives as arguments the same a webhook does, with everything at the first
+level: `nick` is read there as `%nick%`, and `roles.moderator` as `%roles_moderator%`. `user` and the others that
+Streamer.bot fills in for other services are not sent.
+
 ## From a web page
 
 The browser only allows reading `/events`, `/state` and `/api`, never sending commands, and only if:
@@ -221,6 +244,7 @@ The code says what happened and the body is a phrase to show, in plain text.
 | 403 | The reading key does not allow that, or `X-Panel: 1` is missing |
 | 404, 405 | It does not exist, or it is neither `GET` nor `POST` |
 | 409 | OBS is not connected |
+| 411 | The body came in pieces (`Transfer-Encoding: chunked`): send it with `Content-Length` |
 | 413 | More than 20 MB, or more than 1 KB without a password or without `X-Panel: 1` |
 | 500 | It could not be saved on the disk |
 

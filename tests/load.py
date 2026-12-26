@@ -69,16 +69,17 @@ def generate(howMany):
             m = ("WebcastSocialMessage", pb((2, u), (4, 3)))
         else:
             # Streaks: several notices with the running total and a final one, which is the one that counts.
-            caro, end = rng.random() < 0.01, rng.random() < 0.3
+            caro = rng.random() < 0.01
             n = 1 if caro else rng.randint(1, 50)
             price = CARO if caro else rng.choice([1, 1, 1, 5, 10, 99])
-            if caro or end:
-                diamonds[i] += n * price
-                expensive += caro
+            diamonds[i] += n * price
+            expensive += caro
             gift = pb((11, 2 if caro else 1), (12, price), (16, "Leon and Lion" if caro else rng.choice(["Rose", "Finger Heart", "Regalo Raro"])))
-            m = ("WebcastGiftMessage", pb((5, n), (7, u), (9, int(end)), (15, gift)))
+            if not caro:
+                frame += [(1, pb((1, "WebcastGiftMessage"), (2, pb((5, so_far), (7, u), (9, 0), (11, k), (15, gift))))) for so_far in range(1, n, 9)]
+            m = ("WebcastGiftMessage", pb((5, n), (7, u), (9, 1), (11, k), (15, gift)))
         frame.append((1, pb((1, m[0]), (2, m[1]))))
-        if len(frame) == PER_FRAME:
+        if len(frame) >= PER_FRAME or k == howMany - 1:
             frame.append((1, pb((1, "WebcastRoomUserSeqMessage"), (2, pb((3, 1000 + k))))))
             resp = pb(*frame, (5, "ext"), (9, 1))
             frames.append(pb((2, k), (7, "msg"), (8, gzip.compress(resp, 1))))

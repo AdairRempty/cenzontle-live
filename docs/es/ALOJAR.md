@@ -56,8 +56,8 @@ nadie más pueda llegar a la app. Sin él, la contraseña viaja a la vista:
 TTS_PASSWORD='una contraseña larga' ./cenzontle-live --server --bind 127.0.0.1
 ```
 
-En un servidor la app no maneja programas de la computadora: ni OBS, ni VTube Studio, ni Minecraft, ni teclas. Los webhooks
-tienen que empezar por `https://`.
+En un servidor la app no maneja programas de la computadora: ni OBS, ni VTube Studio, ni Minecraft, ni Streamer.bot,
+ni teclas. Los webhooks tienen que empezar por `https://`.
 
 ## Sin servidor propio
 
