@@ -1,5 +1,5 @@
 name: Release
-# Pushing a tag such as v0.3.0 publishes that version. By hand (Actions > Release > Run workflow) it is
+# Pushing a tag such as v0.3.0 leaves that version ready, as a draft, to be signed and published. By hand (Actions > Release > Run workflow) it is
 # a rehearsal: it builds and tests everything the same, and leaves it to download on the run's page.
 on:
   push:
@@ -86,11 +86,13 @@ jobs:
           - **Android** will ask for permission to install apps from your browser.
           - \`SHA256SUMS.txt\` is there to check that the download arrived intact.
 
+          [What is new]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/v$VERSION/CHANGELOG.md)
+
           Free and with its code in the open, under the Apache 2.0 + Commons Clause licence: you can use it, change it and share it, also in lives you earn money with. What you can't do is sell it.
 
           ---
 
-          **En español.** Windows avisará de que el editor es desconocido, porque el programa no está firmado: se abre con «Más información» y «Ejecutar de todas formas». Android pedirá permiso para instalar apps desde tu navegador. Es gratis y puedes usarlo en directos con los que ganas dinero; lo que no se puede es venderlo.
+          **En español.** [Qué hay de nuevo]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/v$VERSION/docs/es/CAMBIOS.md). Windows avisará de que el editor es desconocido, porque el programa no está firmado: se abre con «Más información» y «Ejecutar de todas formas». Android pedirá permiso para instalar apps desde tu navegador. Es gratis y puedes usarlo en directos con los que ganas dinero; lo que no se puede es venderlo.
           END
           cat release/notes.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -127,10 +129,8 @@ jobs:
             docker tag tts:test "$image:$VERSION-$system"
             docker push "$image:$VERSION-$system"
           done
-          tags=(-t "$image:$VERSION")
-          # A trial version, such as 0.3.0-beta, must not reach whoever uses “latest”.
-          [[ $VERSION == *-* ]] || tags+=(-t "$image:latest")
-          docker buildx imagetools create "${tags[@]}" "$image:$VERSION-x64" "$image:$VERSION-arm64"
+          # “latest” moves when the release is published: see published.yml.
+          docker buildx imagetools create -t "$image:$VERSION" "$image:$VERSION-x64" "$image:$VERSION-arm64"
           echo "name=$image" >> "$GITHUB_OUTPUT"
           echo "digest=$(docker buildx imagetools inspect "$image:$VERSION" --format '{{.Manifest.Digest}}')" >> "$GITHUB_OUTPUT"
       # Proves they came out of this repository: gh attestation verify <file> -R <repository>.
@@ -144,10 +144,10 @@ jobs:
         with:
           subject-name: ${{ steps.image.outputs.name }}
           subject-digest: ${{ steps.image.outputs.digest }}
-      # No draft: pushing the tag already is the decision to publish, everything passed the tests and the
-      # rehearsal is there to check it beforehand. gh does not make it visible until every file is up.
-      - name: Create the release
+      # A draft: its author adds the signature, whose key is not on GitHub, and publishes it. Afterwards nobody can add files,
+      # because releases are immutable here.
+      - name: Leave the release ready
         run: |
           trial=()
           [[ $VERSION != *-* ]] || trial=(--prerelease)
-          gh release create "$GITHUB_REF_NAME" all/release/files/* --verify-tag --title "$VERSION" --notes-file all/release/notes.md "${trial[@]}"
+          gh release create "$GITHUB_REF_NAME" all/release/files/* --draft --verify-tag --title "$VERSION" --notes-file all/release/notes.md "${trial[@]}"

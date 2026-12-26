@@ -125,12 +125,13 @@ For whoever maintains the project:
    `cargo check`, which updates `Cargo.lock`. For a trial version, put it next to the release in the download table of both
    READMEs; take that column away in the final one. A test checks it.
 2. Rehearse: Actions > Release > Run workflow. It builds and tests everything the same, without publishing.
-3. Push the change and a tag with the same version and a `v` in front, such as `v0.3.0`. It appears in Releases when it
-   ends, with the programs, the Android app, the container image and `SHA256SUMS.txt`. What is published is exactly what was
+3. Push the change and a tag with the same version and a `v` in front, such as `v0.3.0`. When it ends, it leaves a
+   draft in Releases, which only you can see, with the programs, the Android app, the container image and `SHA256SUMS.txt`. What is published is exactly what was
    tested. A version `0.3.0-rc.1` is marked as a trial and does not replace the latest one. Trials always end in `-rc.` and a
    number: it is the only kind the app looks for.
-4. On your computer, `python tools/sign.py 0.3.0` signs the list of hashes and says where to attach `SHA256SUMS.sig`. Until then,
-   the app only offers to download that version by hand.
+4. Download `SHA256SUMS.txt` from the draft. On your computer, `python tools/sign.py 0.3.0` signs it and leaves `SHA256SUMS.sig`.
+5. Edit the draft, add `SHA256SUMS.sig` to its files and press **Publish release**. It has to be in that order: a published release
+   can't be changed. Without the signature, the app only offers to download that version by hand.
 
 The key to sign is made once, with `python tools/sign.py --new-key`, and never leaves your computer: neither the repository nor
 GitHub has it, so whoever gets into them can't update anybody. Its public half goes in `KEY`, in `src/updates.rs`. Keep a copy

@@ -62,6 +62,8 @@ pub fn check(state: &'static State) {
             network::redirect(&connection::github(), LATEST)
         };
         let version = found.and_then(|text| newer(&text, env!("CARGO_PKG_VERSION"), trials));
+        // That list also has the tags whose release is not out yet: there would be nothing to download.
+        let version = version.filter(|v| !trials || fetch(&format!("/download/v{v}/SHA256SUMS.txt"), 4096).is_ok());
         // If the setting changed meanwhile, another one is already asking.
         let tell = |hash| {
             if state.config().trial_versions == config.trial_versions {

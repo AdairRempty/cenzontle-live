@@ -5,6 +5,16 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions
 [Semantic Versioning](https://semver.org).
 
+## [1.1.0] - 2026-12-26
+
+Everything in its three trial versions, explained below. The main things since 1.0.1: profiles, chat games, predictions, counters, a
+throne, a marble race, several overlays in one link, Streamer.bot, moderation in 20 more languages, names in other alphabets read
+by how they sound, and an app that updates itself with one click.
+
+### Fixed
+
+- A trial version is only announced when it can already be downloaded.
+
 ## [1.1.0-rc.3] - 2026-12-26
 
 ### Added

@@ -2,16 +2,18 @@
 """Signs a release, so that the app can install it by itself. Only whoever keeps the key can.
 
   python tools/sign.py --new-key    once: makes the key, and shows its public half, which goes in KEY of src/updates.rs
-  python tools/sign.py 1.1.0        after publishing: leaves SHA256SUMS.sig here, to add to the files of that release
+  python tools/sign.py 1.1.0        before publishing: signs the SHA256SUMS.txt of that release, which you have to download from its
+                                    draft, and leaves SHA256SUMS.sig here, to add to its files. Then it can be published
 
 The key stays in ~/Documents/cenzontle-live-signing-key.pem, locked with a password, and must never reach GitHub: it is what
 protects everyone who has the app if someone gets into the account. Needs OpenSSL 3 or later, which comes with Git for Windows.
 """
-import getpass, os, shutil, subprocess, sys, urllib.request
+import getpass, os, shutil, subprocess, sys
 from pathlib import Path
 
 REPOSITORY = "https://github.com/AdairRempty/cenzontle-live"
 KEY = Path.home() / "Documents/cenzontle-live-signing-key.pem"
+DOWNLOADS = Path.home() / "Downloads"
 GIT = Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "Git"
 
 
@@ -49,6 +51,14 @@ def sign(sums, path, password, signature):
         raise SystemExit("That signature is not valid: OpenSSL 3 or later is needed.")
 
 
+def find_sums(version, *folders):
+    """The newest list of hashes of that version. The browser may have saved it as “SHA256SUMS (1).txt”."""
+    # The version goes in what is signed: with the list of another one, the app would not accept it.
+    first = f"# cenzontle-live {version}".encode()
+    lists = [f for folder in folders for f in Path(folder).glob("SHA256SUMS*.txt") if f.read_bytes().splitlines()[:1] == [first]]
+    return max(lists, key=lambda f: f.stat().st_mtime, default=None)
+
+
 def main():
     if len(sys.argv) != 2 or sys.argv[1] in ("-h", "--help"):
         raise SystemExit(__doc__)
@@ -63,16 +73,12 @@ def main():
         print(f"\nThe key is in {KEY}. Keep a copy of it and of its password outside this computer.\n\nPublic half, which anyone can see:\n{half}")
         return
     version = sys.argv[1].removeprefix("v")
-    with urllib.request.urlopen(f"{REPOSITORY}/releases/download/v{version}/SHA256SUMS.txt", timeout=30) as r:
-        data = r.read()
-    if data.splitlines()[0].decode() != f"# cenzontle-live {version}":
-        raise SystemExit("That list does not say it is of that version. Do not sign it.")
-    print(data.decode())
-    sums = Path("SHA256SUMS.txt")
-    sums.write_bytes(data)
+    sums = find_sums(version, DOWNLOADS, ".")
+    if not sums:
+        raise SystemExit(f"Download SHA256SUMS.txt from the draft of {version} first, and leave it in {DOWNLOADS}:\n{REPOSITORY}/releases")
+    print(f"{sums}\n\n{sums.read_text()}")
     sign(sums, KEY, getpass.getpass("Password of the key: "), "SHA256SUMS.sig")
-    sums.unlink()
-    print(f"\nReady: {Path('SHA256SUMS.sig').resolve()}\nAdd it to the files of the release, here: {REPOSITORY}/releases/edit/v{version}")
+    print(f"\nReady: {Path('SHA256SUMS.sig').resolve()}\nAdd it to the files of the draft, and then publish it: {REPOSITORY}/releases")
 
 
 if __name__ == "__main__":

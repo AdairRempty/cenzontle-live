@@ -128,12 +128,13 @@ Para quien mantiene el proyecto:
    `cargo check`, que actualiza `Cargo.lock`. Si es una versión de prueba, ponla junto a la estable en la tabla de descargas
    de los dos README; en la final, quita esa columna. Una prueba lo comprueba.
 2. Ensaya: Actions > Release > Run workflow. Compila y prueba todo igual, sin publicar.
-3. Sube el cambio y una etiqueta con la misma versión y una `v` delante, como `v0.3.0`. Aparece en Releases al terminar, con
-   los programas, la app de Android, la imagen del contenedor y `SHA256SUMS.txt`. Se publica exactamente lo que se probó. Una
+3. Sube el cambio y una etiqueta con la misma versión y una `v` delante, como `v0.3.0`. Al terminar deja en Releases un
+   borrador, que solo ves tú, con los programas, la app de Android, la imagen del contenedor y `SHA256SUMS.txt`. Se publica exactamente lo que se probó. Una
    versión `0.3.0-rc.1` queda marcada como de prueba y no sustituye a la última. Las de prueba terminan siempre en `-rc.` y un
    número: son las únicas que busca la app.
-4. En tu computadora, `python tools/sign.py 0.3.0` firma la lista de huellas y te dice dónde adjuntar `SHA256SUMS.sig`. Hasta
-   entonces, la app solo ofrece descargar esa versión a mano.
+4. Descarga `SHA256SUMS.txt` del borrador. En tu computadora, `python tools/sign.py 0.3.0` lo firma y deja `SHA256SUMS.sig`.
+5. Edita el borrador, agrega `SHA256SUMS.sig` a sus archivos y pulsa **Publish release**. Tiene que ser en ese orden: una versión
+   publicada ya no se puede cambiar. Sin la firma, la app solo ofrece descargar esa versión a mano.
 
 La clave para firmar se hace una vez, con `python tools/sign.py --new-key`, y nunca sale de tu computadora: no la tienen ni el
 repositorio ni GitHub, así que quien entre en ellos no puede actualizarle nada a nadie. Su mitad pública va en `KEY`, en

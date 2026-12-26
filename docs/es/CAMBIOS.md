@@ -5,6 +5,16 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y las versiones, el
 [versionado semántico](https://semver.org).
 
+## [1.1.0] - 2026-12-26
+
+Todo lo de sus tres versiones de prueba, explicado más abajo. Lo principal desde la 1.0.1: perfiles, juegos de chat, predicciones,
+contadores, trono, carrera de canicas, varios overlays en un solo enlace, Streamer.bot, moderación en 20 idiomas más, nombres en otros
+alfabetos leídos por cómo suenan y una app que se actualiza con un clic.
+
+### Corregido
+
+- Una versión de prueba solo se anuncia cuando ya se puede descargar.
+
 ## [1.1.0-rc.3] - 2026-12-26
 
 ### Agregado

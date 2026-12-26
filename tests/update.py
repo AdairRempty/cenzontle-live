@@ -25,6 +25,7 @@ suffix = ".exe" if WINDOWS else ""
 folder = house / "Mis cosas ñ"
 program, previous, half_done = (folder / f"cenzontle{x}{suffix}" for x in ("", "-previous", "-new"))
 published = {}
+TRIAL, trial_is_out = "99.1.0-rc.2", False
 key = house / "key.pem"
 public = sign.new_key(key, PASSWORD)
 
@@ -37,7 +38,9 @@ class GitHub(http.server.BaseHTTPRequestHandler):
         moved.update({f"download/v{NEW}/{name}": f"/files/{name}" for name in published})
         data = published.get(self.path.removeprefix("/files/"))
         if self.path.endswith("/releases.atom"):
-            data = "".join(f'<link href="https://github.com/AdairRempty/cenzontle-live/releases/tag/v{v}"/>' for v in [NEW, "99.1.0-rc.2", "1.0.0"]).encode()
+            data = "".join(f'<link href="https://github.com/AdairRempty/cenzontle-live/releases/tag/v{v}"/>' for v in [NEW, TRIAL, "1.0.0"]).encode()
+        if path == f"download/v{TRIAL}/SHA256SUMS.txt" and trial_is_out:
+            data = b"# its files"
         self.send_response(302 if path in moved else 200 if data is not None else 404)
         if path in moved:
             self.send_header("Location", moved[path])
@@ -62,6 +65,8 @@ def publish(content, *, version=NEW, signed=True, changed=False):
         package = packed.getvalue()
     sums = house / "SHA256SUMS.txt"
     sums.write_bytes(f"# cenzontle-live {version}\n{hashlib.sha256(b'another').hexdigest()}  other.apk\n{hashlib.sha256(package).hexdigest()}  {FILE}\n".encode())
+    (house / "SHA256SUMS (1).txt").write_bytes(b"# cenzontle-live 0.0.1\n")
+    assert sign.find_sums(version, house) == sums, "it would sign the list of another version"
     sign.sign(sums, key, PASSWORD, house / "SHA256SUMS.sig")
     published.clear()
     published.update({FILE: package + b"!" * changed, "SHA256SUMS.txt": sums.read_bytes()})
@@ -144,10 +149,14 @@ try:
         open_app()
         if what == "without a signature":
             request("/config", json.dumps({"trial_versions": True}))
-            until("whoever wants to try versions is told about them", lambda: request("/panel")["update"]["version"] == "99.1.0-rc.2")
-            ok("with their page", request("/panel")["update"]["page"].endswith("/tag/v99.1.0-rc.2"))
+            until("a trial version that is not out yet is not announced", lambda: request("/panel")["update"] is None)
             request("/config", json.dumps({"trial_versions": False}))
-            until("and whoever does not, only about the final ones", lambda: request("/panel")["update"]["version"] == NEW)
+            trial_is_out = True
+            request("/config", json.dumps({"trial_versions": True}))
+            until("whoever wants to try versions is told about them", lambda: (request("/panel")["update"] or {}).get("version") == TRIAL)
+            ok("with their page", request("/panel")["update"]["page"].endswith(f"/tag/v{TRIAL}"))
+            request("/config", json.dumps({"trial_versions": False}))
+            until("and whoever does not, only about the final ones", lambda: (request("/panel")["update"] or {}).get("version") == NEW)
         ok(f"{what} it only offers to download it by hand", request("/panel")["update"]["here"] is False, request("/panel")["update"])
         close()
 

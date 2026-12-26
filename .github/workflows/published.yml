@@ -1,0 +1,22 @@
+name: Published
+# When its author publishes a release that was waiting as a draft, whoever uses the “latest” image gets it too.
+on:
+  release:
+    types: [published]
+permissions: {}
+
+jobs:
+  latest:
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      packages: write
+    env:
+      TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - run: |
+          image=ghcr.io/${GITHUB_REPOSITORY,,}
+          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+          docker buildx imagetools create -t "$image:latest" "$image:${TAG#v}"
