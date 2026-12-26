@@ -229,12 +229,12 @@ En Android todo está en la carpeta privada de la app, y en el contenedor, en `/
 
 | Qué | Límite en las pruebas | Medido en Linux x64 |
 |---|---|---|
-| RAM privada en el pico de 10,000 eventos por segundo | 20 MB | 15.3 MB |
-| RAM privada después: 300,000 eventos de 200,000 personas | 9 MB | 7.2 MB |
-| Cuando empieza otro directo | 4 MB | 3.2 MB |
-| CPU por cada 10,000 eventos | 0.5 s | 0.38 s |
-| En reposo, sin directo | | 0.8 MB privados, 6 residentes, 0 despertares por segundo |
-| Tamaño del programa | | 2.4 MB |
+| RAM privada en el pico de 10,000 eventos por segundo | 20 MB | 16.4 MB |
+| RAM privada después: 300,000 eventos de 200,000 personas | 9 MB | 8.4 MB |
+| Cuando empieza otro directo | 4 MB | 3.7 MB |
+| CPU por cada 10,000 eventos | 0.5 s | 0.40 s |
+| En reposo, sin directo | | 0.9 MB privados, 7 residentes, 0 despertares por segundo |
+| Tamaño del programa | | 3.4 MB |
 
 Una voz natural suma de 100 a 190 MB en su propio proceso, solo mientras habla.
 

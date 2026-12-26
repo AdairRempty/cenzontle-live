@@ -106,9 +106,9 @@ open a giveaway. On Android it also works on its own, without a computer.
 
 | Situation | RAM | CPU |
 |---|---|---|
-| Open, without a live | 6 MB | None |
-| Quiet live, with the panel and nine overlays | 7 MB | 0.3 % of one core |
-| Huge live: 10,000 events per second from 200,000 people | 21 MB at most | 38 % of one core |
+| Open, without a live | 7 MB | None |
+| Quiet live, with the panel and nine overlays | 7 MB | 0.2 % of one core |
+| Huge live: 10,000 events per second from 200,000 people | 23 MB at most | 40 % of one core |
 
 | What is added | RAM | When |
 |---|---|---|

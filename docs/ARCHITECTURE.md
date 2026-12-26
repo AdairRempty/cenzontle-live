@@ -230,12 +230,12 @@ On Android everything is in the app's private folder, and in the container, in `
 
 | What | Limit in the tests | Measured on Linux x64 |
 |---|---|---|
-| Private RAM at the peak of 10,000 events per second | 20 MB | 15.3 MB |
-| Private RAM after it: 300,000 events from 200,000 people | 9 MB | 7.2 MB |
-| When another live starts | 4 MB | 3.2 MB |
-| CPU for every 10,000 events | 0.5 s | 0.38 s |
-| At rest, without a live | | 0.8 MB private, 6 resident, 0 wake-ups per second |
-| Size of the program | | 2.4 MB |
+| Private RAM at the peak of 10,000 events per second | 20 MB | 16.4 MB |
+| Private RAM after it: 300,000 events from 200,000 people | 9 MB | 8.4 MB |
+| When another live starts | 4 MB | 3.7 MB |
+| CPU for every 10,000 events | 0.5 s | 0.40 s |
+| At rest, without a live | | 0.9 MB private, 7 resident, 0 wake-ups per second |
+| Size of the program | | 3.4 MB |
 
 A natural voice adds 100 to 190 MB in its own process, only while it speaks.
 

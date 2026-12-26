@@ -105,9 +105,9 @@ abres un sorteo. En Android también funciona sola, sin computadora.
 
 | Situación | RAM | CPU |
 |---|---|---|
-| Abierta, sin directo | 6 MB | Nada |
-| Directo tranquilo, con el panel y nueve overlays | 7 MB | 0.3 % de un núcleo |
-| Directo enorme: 10,000 eventos por segundo de 200,000 personas | 21 MB como máximo | 38 % de un núcleo |
+| Abierta, sin directo | 7 MB | Nada |
+| Directo tranquilo, con el panel y nueve overlays | 7 MB | 0.2 % de un núcleo |
+| Directo enorme: 10,000 eventos por segundo de 200,000 personas | 23 MB como máximo | 40 % de un núcleo |
 
 | Lo que se suma | RAM | Cuándo |
 |---|---|---|
