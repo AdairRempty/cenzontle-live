@@ -98,6 +98,8 @@ pub enum Kind {
     Subscription(i64),
     /// How many people are watching the live.
     Viewers(i64),
+    /// How a battle against other lives is going.
+    Battle(Box<crate::battle::Report>),
     End,
 }
 
@@ -378,6 +380,8 @@ fn message(data: &[u8], memory: &mut Memory) -> Option<Event> {
             (who, Kind::Subscription(1))
         }
         b"WebcastRoomUserSeqMessage" => (Person::default(), Kind::Viewers(c(0, 3).1)),
+        b"WebcastLinkMicBattle" => (Person::default(), Kind::Battle(crate::battle::read_battle(body, memory.host)?.into())),
+        b"WebcastLinkMicArmies" => (Person::default(), Kind::Battle(crate::battle::read_points(body, memory.host)?.into())),
         b"WebcastControlMessage" => match c(0, 2) {
             (username, 3 | 4) => (username, Kind::End), // 4: TikTok suspended it
             _ => return None,

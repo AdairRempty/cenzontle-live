@@ -315,6 +315,13 @@ First, add the overlay **Credits** to your live, as tall as you can. Before a li
 
 Up to 100 names of each kind come out, and of the gifts, those who gave the most. Whoever you block never shows.
 
+#### Battle scoreboard
+
+For TikTok battles, add the overlay **Battle scoreboard**. It appears by itself when the battle starts, with the points of each side, the
+time left and who is helping you the most, and leaves when it ends. There is nothing to press.
+
+TikTok does not say how long is left every time: then the clock does not show.
+
 #### Points
 
 <img src="points.webp" width="400" alt="Points: turning them on, what they are called, the command and who has them">

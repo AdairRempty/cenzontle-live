@@ -1734,6 +1734,7 @@ paths:
           - throne
           - race
           - credits
+          - battle
           - jar
           - fireworks
           - hearts
@@ -1991,6 +1992,7 @@ components:
           - join
           - viewers
           - goal
+          - battle
           - wheel
           - duel
           - auction

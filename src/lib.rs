@@ -6,6 +6,7 @@ mod actions;
 mod android;
 mod audio;
 mod backup;
+mod battle;
 mod config;
 mod connection;
 mod counters;

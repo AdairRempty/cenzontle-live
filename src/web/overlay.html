@@ -44,7 +44,7 @@
   .row .nick { flex: 1; min-width: 3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* As wide as their longest line: at the full width of the source, the number would be far from its name. */
   #gifters, #likes, #points, #last, #counters, #gifts { width: fit-content; max-width: 100%; }
-  #duel { width: min(100%, 22em); }
+  #duel, #battle { width: min(100%, 22em); }
   #quiz .big { overflow-wrap: anywhere; }
   #quiz .asked { font-size: 1.4em; }
   #throne .crown { font-size: 2em; line-height: 1; }
@@ -98,8 +98,9 @@
   .versus { display: flex; justify-content: center; align-items: start; gap: 1em; }
   .versus .team { flex: 1; min-width: min-content; overflow-wrap: anywhere; }
   .versus .big { overflow-wrap: normal; }
+  .several .big { font-size: 1.5em; }
   .versus .won { color: var(--accent); }
-  #duel .bar { background: var(--nick); }
+  #duel .bar, #battle .bar { background: var(--nick); }
   #auction .row { max-width: 20em; margin-inline: auto; }
   #auction.left .row { margin-inline: 0; }
   #auction.right .row { margin-right: 0; }
@@ -449,6 +450,17 @@ const paint = {
     const team = e => el("team" + (!d.open && e.total > (e === a ? b : a).total ? " won" : ""), "", el("nick", e.name), el("big", number(e.total)), ...d.open && e.gift ? [el("what", e.gift)] : []);
     box.replaceChildren(el("versus", "", team(a), d.open ? countdown(d.t, "box") : el("", t("versus")), team(b)), el("bar", "", share), ...d.open ? [el("what", t("type_team"))] : []);
   },
+  battle(d) {
+    clearInterval(advancing);
+    if (!d) return box.replaceChildren();
+    const most = Math.max(...d.sides.map(s => s.points)), alone = d.sides.filter(s => s.points === most).length === 1;
+    const side = s => el("team" + (!d.open && alone && s.points === most ? " won" : ""), "", el("nick", s.nick || t("battle_rival")), el("big", number(s.points)));
+    const left = d.open && d.t !== null ? [countdown(d.t, "box")] : [], parts = d.sides.map(side), two = parts.length === 2;
+    const total = d.sides.reduce((n, s) => n + s.points, 0), share = el("", "");
+    if (two) share.style.width = (total ? 100 * d.sides[0].points / total : 50) + "%";
+    box.replaceChildren(el(two ? "versus" : "versus several", "", ...two ? [parts[0], left[0] ?? el("", t("versus")), parts[1]] : parts), ...two ? [el("bar", "", share)] : left,
+      ...d.helpers.length ? [el("what", t("battle_helpers") + " " + d.helpers.join(", "))] : []);
+  },
   auction(d) {
     clearInterval(advancing);
     if (!d) return box.replaceChildren();
@@ -551,7 +563,7 @@ function fit() {
   put(small);
 }
 
-const WHOLE = ["goals", "poll", "gifters", "likes", "points", "raffle", "throne", "duel", "auction", "quiz", "counters", "gifts"];
+const WHOLE = ["goals", "poll", "gifters", "likes", "points", "raffle", "throne", "duel", "battle", "auction", "quiz", "counters", "gifts"];
 const own = document.createElement("style");
 document.head.append(own);
 function stylize(e) {

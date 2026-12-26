@@ -74,6 +74,7 @@ data: {"blocked":false,"count":3,"diamonds":15,"gift":"Rose","gift_id":5655,"gif
 | `quiz` | Alguien ganó una ronda de un juego de chat | `nick`, `answer` |
 | `prediction` | Se dio la respuesta correcta de una encuesta | `answer`, `count` |
 | `race` | Alguien ganó la carrera de canicas | `nick` |
+| `battle` | Empezó o terminó una batalla de TikTok | `ended`; `sides`: cada lado con `nick`, `points` y `ours` |
 
 Todos traen `host`, el usuario del directo; con varias cuentas, el de la primera. Los que hace una persona traen además:
 
@@ -193,6 +194,7 @@ son de los overlays.
 | `auction` | `{"item":"A drawing","open":true,"t":114395,"top":[{"nick":"Ana","photo":"","value":5}]}`. `null` si no hay |
 | `quiz` | `{"game":"number","open":true,"t":52000,"text":"","between":[21,69]}`. Al terminar la ronda trae `answer` y `winner`, vacío si nadie acertó. `null` si no hay |
 | `throne` | Quien envió el mayor regalo: `{"diamonds":1000,"nick":"Ana","photo":"","text":"Galaxia","what":"biggest"}`, o `null` |
+| `battle` | `{"open":true,"t":125000,"sides":[{"nick":"Me","points":12500,"ours":true},{"nick":"Rival","points":9800,"ours":false}],"helpers":["Ana","Beto"]}`. `t` es `null` si TikTok no dice cuánto falta, y `nick` va vacío si no se sabe. `null` si no hay |
 | `credits` | `{"n":81250,"t":3000,"lasts":15300,"message":"","parts":[{"what":"gifts","names":["Ana","Beto"]}]}`. `t` y `lasts` en milisegundos. `message` va vacío si nadie escribió uno. `what`: `gifts`, `subscriptions`, `follows`, `shares` o `moderators`. `null` si no están en pantalla |
 | `race` | `{"word":"corre","open":false,"runners":[{"nick":"Ana","photo":""},{"nick":"Beto","photo":""}],"order":[1,0],"t":3000,"finished":false}`. `order` es `null` hasta que empieza. `null` si no hay |
 | `jar` | Los últimos regalos, hasta 120: `[{"n":7,"image":"https://…","diamonds":1}]`, o `null` si está apagado, igual que los dos siguientes |

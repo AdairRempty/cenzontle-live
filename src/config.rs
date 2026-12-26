@@ -496,7 +496,8 @@ fn is_overlay_name(name: &str) -> bool {
 /// Where each overlay goes if nothing else is chosen. panel.html has the same list.
 fn usual_place(name: &str) -> (&'static str, &'static str) {
     let centered =
-        ["wheel", "duel", "auction", "quiz", "throne", "race", "fireworks", "alerts", "raffle", "timer", "viewers", "subtitles", "credits"].contains(&name);
+        ["wheel", "duel", "auction", "quiz", "throne", "race", "fireworks", "alerts", "raffle", "timer", "viewers", "subtitles", "credits", "battle"]
+            .contains(&name);
     (if centered { "center" } else { "left" }, if name == "feed" { "bottom" } else { "top" })
 }
 

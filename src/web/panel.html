@@ -2392,7 +2392,7 @@ $("#look-undo").onclick = () => {
   $("#looks [aria-pressed=true]").focus();
 };
 /** The same as in config.rs. */
-const CENTRED = ["wheel", "duel", "auction", "quiz", "throne", "race", "fireworks", "alerts", "raffle", "timer", "viewers", "subtitles", "credits"];
+const CENTRED = ["wheel", "duel", "auction", "quiz", "throne", "race", "fireworks", "alerts", "raffle", "timer", "viewers", "subtitles", "credits", "battle"];
 const AS_IT_COMES = { size: 100, own_colors: false, seconds: 0, newest_first: false, hide: [], title: true, rows: 5 };
 const KINDS = {
   feed: { chat: "Chat", gift: "Gifts", follow: "New followers", subscription: "Subscriptions", share: "Shares", likes: "Likes", join: "Joins", notice: "Goals, songs and reminders" },
@@ -2579,7 +2579,7 @@ const OVERLAYS = {
   feed: "Chat and events", alerts: "Alerts", audio: "Audio", subtitles: "Captions", avatar: "Avatar", gifters: "Top gifters", likes: "Top likers",
   last: "Latest and biggest gift", goals: "Goals", viewers: "Viewers", timer: "Timer", raffle: "Giveaway", poll: "Poll", song: "Song",
   wheel: "Wheel", duel: "Duel", auction: "Auction", points: "Most points",
-  quiz: "Chat games", throne: "Throne of the biggest gift", counters: "Counters", gifts: "What each gift does", race: "Marble race", credits: "Credits",
+  quiz: "Chat games", throne: "Throne of the biggest gift", counters: "Counters", gifts: "What each gift does", race: "Marble race", credits: "Credits", battle: "Battle scoreboard",
   jar: "Gift jar", fireworks: "Fireworks", hearts: "Hearts",
 };
 /** Those that move just for show, and the memory that was measured in each one: see docs/ARCHITECTURE.md. */

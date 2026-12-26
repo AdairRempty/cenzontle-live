@@ -74,6 +74,7 @@ data: {"blocked":false,"count":3,"diamonds":15,"gift":"Rose","gift_id":5655,"gif
 | `quiz` | Someone won a round of a chat game | `nick`, `answer` |
 | `prediction` | The right answer of a poll was given | `answer`, `count` |
 | `race` | Someone won the marble race | `nick` |
+| `battle` | A TikTok battle started or ended | `ended`; `sides`: each with `nick`, `points` and `ours` |
 
 They all bring `host`, the username of the live; with several accounts, that of the first one. Those made by a person also bring:
 
@@ -193,6 +194,7 @@ and then. It also brings `language`, that of the live. The values of `m` that ar
 | `auction` | `{"item":"A drawing","open":true,"t":114395,"top":[{"nick":"Ana","photo":"","value":5}]}`. `null` if there is none |
 | `quiz` | `{"game":"number","open":true,"t":52000,"text":"","between":[21,69]}`. When the round is over it brings `answer` and `winner`, empty if nobody got it. `null` if there is none |
 | `throne` | Whoever sent the biggest gift: `{"diamonds":1000,"nick":"Ana","photo":"","text":"Galaxy","what":"biggest"}`, or `null` |
+| `battle` | `{"open":true,"t":125000,"sides":[{"nick":"Me","points":12500,"ours":true},{"nick":"Rival","points":9800,"ours":false}],"helpers":["Ana","Beto"]}`. `t` is `null` if TikTok does not say how long is left, and `nick` is empty if it is not known. `null` if there is none |
 | `credits` | `{"n":81250,"t":3000,"lasts":15300,"message":"","parts":[{"what":"gifts","names":["Ana","Beto"]}]}`. `t` and `lasts` in milliseconds. `message` is empty if nobody wrote one. `what`: `gifts`, `subscriptions`, `follows`, `shares` or `moderators`. `null` if they are not on |
 | `race` | `{"word":"go","open":false,"runners":[{"nick":"Ana","photo":""},{"nick":"Beto","photo":""}],"order":[1,0],"t":3000,"finished":false}`. `order` is `null` until it starts. `null` if there is none |
 | `jar` | The latest gifts, up to 120: `[{"n":7,"image":"https://…","diamonds":1}]`, or `null` if it is off, like the next two |

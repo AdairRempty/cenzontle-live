@@ -321,6 +321,13 @@ ver cómo queda.
 
 Salen hasta 100 nombres de cada tipo y, de los regalos, quienes más dieron. Quien bloqueas nunca sale.
 
+#### Marcador de batallas
+
+Para las batallas de TikTok, agrega el overlay **Marcador de batallas**. Aparece solo cuando empieza la batalla, con los puntos de cada
+lado, el tiempo que falta y quienes más te ayudan, y se va cuando termina. No hay que pulsar nada.
+
+TikTok no siempre dice cuánto falta: entonces no sale el reloj.
+
 #### Puntos
 
 <img src="points.webp" width="400" alt="Puntos: activarlos, cómo se llaman, el comando y quién tiene">

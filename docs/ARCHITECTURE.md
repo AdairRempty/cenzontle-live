@@ -96,7 +96,7 @@ flowchart TB
 | `people.rs`, `moderation.rs` | Who is read, who is blocked, blocked words, moderators' commands |
 | `notices.rs`, `gifts.rs`, `text.rs`, `phonetics.rs`, `languages.rs` | What is said, and how, in each language |
 | `queue.rs`, `voice.rs`, `neural.rs`, `audio.rs`, `downloads.rs` | In which order, with which voice, and its files |
-| `state.rs`, `ranking.rs`, `games.rs`, `quiz.rs`, `race.rs`, `credits.rs`, `effects.rs`, `points.rs`, `counters.rs` | Rankings, goals, rules, timer, giveaway, poll, wheel, duel, auction, chat games, marble race, credits, effects, points and counters |
+| `state.rs`, `ranking.rs`, `games.rs`, `quiz.rs`, `race.rs`, `credits.rs`, `battle.rs`, `effects.rs`, `points.rs`, `counters.rs` | Rankings, goals, rules, timer, giveaway, poll, wheel, duel, auction, chat games, marble race, credits, battles, effects, points and counters |
 | `actions.rs`, `game.rs`, `obs.rs`, `streamerbot.rs` | VTube Studio, webhooks, keys, Minecraft, OBS and Streamer.bot |
 | `songs.rs`, `spotify.rs` | Songs the audience requests |
 | `backup.rs`, `updates.rs` | The copy of the settings, without webhook addresses, and the newer versions: the notice, and putting one in place if its signature is good |

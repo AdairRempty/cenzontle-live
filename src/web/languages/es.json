@@ -80,7 +80,9 @@
     "credits_follows": "Nuevos seguidores",
     "credits_shares": "Compartieron el directo",
     "credits_moderators": "Moderadores",
-    "credits_thanks": "¡Gracias por verme!"
+    "credits_thanks": "¡Gracias por verme!",
+    "battle_rival": "Rival",
+    "battle_helpers": "Quienes más ayudan:"
   },
   "songs": {
     "empty": "escribe {} y el nombre de la canción",
@@ -1095,6 +1097,7 @@
     "Timer, giveaways, polls and points.": "Temporizador, sorteos, encuestas y puntos.",
     "Your viewers ask for them in the chat.": "Tu público las pide en el chat.",
     "An avatar that moves its mouth with the voice.": "Un avatar que mueve la boca con la voz.",
-    "Control the app from your phone or with the keyboard.": "Controla la app desde tu celular o con el teclado."
+    "Control the app from your phone or with the keyboard.": "Controla la app desde tu celular o con el teclado.",
+    "Battle scoreboard": "Marcador de batallas"
   }
 }

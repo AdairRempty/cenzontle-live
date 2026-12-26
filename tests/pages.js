@@ -341,6 +341,19 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   await p.locator('#credits button', { hasText: 'Stop' }).click();
   await film.locator('.roll').waitFor({ state: 'detached' });
   await film.close();
+  // ---- The scoreboard of a battle ----
+  const fight = await open('en-US', 540, 300, '/overlay?m=battle'), sides = [{ nick: 'Me', points: 30, ours: true }, { nick: '', points: 10, ours: false }];
+  await fight.waitForFunction(() => language && style.size);
+  await fight.evaluate(() => { receive = async () => {}; });
+  const board = async d => { await fight.evaluate(d => paint.battle(d), d); return fight.locator('#battle').innerText(); };
+  const going = await board({ open: true, t: 65000, sides, helpers: ['Ana'] });
+  ok('the points of each side, what is left and who helps', /Me\s+30\s+1:0\d\s+Rival\s+10/.test(going) && /Ana/.test(going));
+  ok('with its share of the bar', await fight.locator('.bar > *').evaluate(e => e.style.width) === '75%');
+  ok('without a time there is no clock', !/\d:\d\d/.test(await board({ open: true, t: null, sides: [...sides, { nick: 'Third', points: 5, ours: false }], helpers: [] })));
+  await board({ open: false, t: null, sides, helpers: [] });
+  ok('at the end it says who won', await fight.locator('.won').innerText().then(x => x.startsWith('Me')) && await fight.locator('.won').count() === 1);
+  ok('and then it leaves', !(await board(null)).trim());
+  await fight.close();
   await p.locator('#duel input').nth(0).fill('Red');
   await p.click('#duel button >> nth=0');
   ok('a duel needs both teams', await p.waitForSelector('#notice:not([hidden])').then(n => n.innerText()).then(t => t.includes('different name')));
@@ -1087,6 +1100,7 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   const samples = {
     song: { title: 'Bohemian Rhapsody - Remastered 2011', artist: 'Queen', cover, duration: 354000, t: 90000, nick: 'Beto_oficial_mx', url: 'x' },
     duel: { open: true, t: 65000, teams: [{ name: 'Reds', total: 12500, gift: 'Rose' }, { name: 'Blues', total: 9800, gift: 'TikTok' }] },
+    battle: { open: true, t: 65000, sides: [{ nick: 'Beto_oficial_mx', points: 125000, ours: true }, { nick: 'La_rival_de_hoy', points: 98000, ours: false }], helpers: ['Ana', 'Dani', 'Eli'] },
     auction: { open: true, t: 65000, item: 'A drawing', top: best }, points: best, gifters: best, likes: best,
     last: ['follow', 'gift', 'biggest'].map(what => ({ what, nick: 'Beto_oficial_mx', photo: '', drawing: '', text: what === 'follow' ? '' : 'Rose x5' })),
     goals: ['likes', 'followers', 'diamonds'].map(what => ({ what, current: 12000, goal: 50000, helped: ['Ana', 'Beto'] })),

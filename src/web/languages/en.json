@@ -80,7 +80,9 @@
     "credits_follows": "New followers",
     "credits_shares": "Shared the live",
     "credits_moderators": "Moderators",
-    "credits_thanks": "Thanks for watching!"
+    "credits_thanks": "Thanks for watching!",
+    "battle_rival": "Rival",
+    "battle_helpers": "Helping the most:"
   },
   "songs": {
     "empty": "type {} and the song's name",

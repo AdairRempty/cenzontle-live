@@ -3,6 +3,7 @@
 use crate::access::Access;
 use crate::actions::{self, Action};
 use crate::audio::Audio;
+use crate::battle::{self, Battle};
 use crate::config::{self, Config, GiftGoal, MAX_GIFT_GOALS, Overlay, Rule};
 use crate::connection::{Listener, Phase};
 use crate::counters::{self, Change};
@@ -195,6 +196,7 @@ struct Inner {
     quiz: Quiz,
     race: Race,
     credits: Credits,
+    battle: Battle,
     /// Which one of several came out the last time, for each rule or moment.
     last_sounds: HashMap<String, usize>,
     points: Points,
@@ -536,6 +538,10 @@ impl Inner {
     }
 
     fn event(&mut self, mut e: Event, x: &Context) {
+        if let Kind::Battle(r) = &e.kind {
+            let news = self.battle.hear(r, x.now);
+            return self.tell_battle(news, x);
+        }
         if matches!(e.kind, Kind::Follow) && !self.stats.is_new_follower(e.who.id) {
             return;
         }
@@ -559,7 +565,7 @@ impl Inner {
         }
         let only_if_they_stay = self.config.joins_only_if_they_stay;
         match &e.kind {
-            Kind::End => return,
+            Kind::End | Kind::Battle(_) => return,
             Kind::Viewers(n) => {
                 self.stats.viewers = *n;
                 self.stats.max_viewers = self.stats.max_viewers.max(*n);
@@ -806,6 +812,26 @@ impl Inner {
         }
     }
 
+    /// Only when it starts and when it ends: the points change all the time.
+    fn tell_battle(&mut self, news: Option<battle::News>, x: &Context) {
+        // Its end has to be looked at on time.
+        self.wake = true;
+        if let Some(news) = news {
+            let sides = self.battle_json(x.now)["sides"].take();
+            self.publish("battle", |_| json!({"ended": news == battle::News::Ended, "sides": sides}), x);
+        }
+    }
+
+    /// Whoever is blocked is not named: a rival is on everybody's screen, but not in the overlay.
+    fn battle_json(&self, now: u64) -> Value {
+        let blocked = |nick: &str| notices::person_blocked(&Person { nick: nick.into(), ..Default::default() }, &self.config);
+        let nick = |s: &battle::Side| {
+            let known: Vec<_> = s.nicks.iter().filter(|n| !n.is_empty() && !blocked(n)).map(String::as_str).collect();
+            if known.is_empty() && s.ours { self.host().cloned().unwrap_or_default() } else { known.join(" + ") }
+        };
+        self.battle.json(nick, |n| !blocked(n), now)
+    }
+
     fn start_credits(&mut self, now: u64) {
         let live = self.is_live();
         self.credits.start(&self.stats.cast, &self.config, live, now);
@@ -844,6 +870,8 @@ impl Inner {
         // The wheel leaves without a word.
         self.changes += u64::from(self.next_step().is_some_and(|t| t <= x.now));
         self.credits.step(x.now);
+        let news = self.battle.step(x.now);
+        self.tell_battle(news, x);
         let news = self.quiz.step(&self.config.language, &self.config.quiz, x.now);
         self.tell_quiz(news, "", x);
         if let Some(winner) = self.race.step(x.now) {
@@ -891,10 +919,19 @@ impl Inner {
 
     /// When there is something to look at again.
     fn next_step(&self) -> Option<u64> {
-        [self.timer.next(), self.wheel.next(), self.duel.next(), self.auction.next(), self.quiz.next(), self.race.next(), self.credits.next()]
-            .into_iter()
-            .flatten()
-            .min()
+        [
+            self.timer.next(),
+            self.wheel.next(),
+            self.duel.next(),
+            self.auction.next(),
+            self.quiz.next(),
+            self.race.next(),
+            self.credits.next(),
+            self.battle.next(),
+        ]
+        .into_iter()
+        .flatten()
+        .min()
     }
 
     /// When the first line that the chat overlay showed at `then` disappears, if they last a set time. Nothing
@@ -1976,6 +2013,7 @@ impl State {
                 "quiz" => i.quiz.json(x.now),
                 "race" => i.race.json(i.config.photos, x.now),
                 "credits" => i.credits.json(x.now),
+                "battle" => i.battle_json(x.now),
                 "jar" | "fireworks" | "hearts" => i.stats.effects.json(module, &i.config.effects),
                 "throne" => i.last_ones(&usual).as_array_mut().and_then(|l| l.pop()).filter(|l| l["what"] == "biggest").unwrap_or_default(),
                 "points" if i.config.points.enabled => i.points.on_screen(&i.config),
@@ -2861,6 +2899,24 @@ mod tests {
         // Another live starts with nobody, and there only the goodbye is left.
         e.command("reset");
         assert!(e.with(|i, _| i.stats.cast.parts(&i.config).is_empty()));
+    }
+
+    #[test]
+    fn a_battle_is_on_screen_until_it_ends() {
+        use crate::protobuf::Writer;
+        let e = || Writer::default();
+        let (s, _rx) = state(Config { blocked_words: vec!["evil".into()], ..Config::for_language("en") });
+        let person = |id, nick: &str| e().bytes(2, &e().bytes(1, &e().integer(1, id).bytes(2, nick.as_bytes()).0).0).0;
+        let start = e().integer(2, 9).integer(4, 4).bytes(10, &person(1, "Me")).bytes(10, &person(2, "evil one"));
+        send(&s, 0, Kind::Battle(battle::read_battle(&start.0, 1).unwrap().into()));
+        let army = |id, n| e().integer(1, id).bytes(2, &e().integer(2, n).0).0;
+        send(&s, 0, Kind::Battle(battle::read_points(&e().integer(2, 9).bytes(3, &army(1, 7)).bytes(3, &army(2, 5)).0, 1).unwrap().into()));
+        let d = s.public("battle")["data"].clone();
+        assert_eq!(d["sides"], json!([{"nick": "Me", "points": 7, "ours": true}, {"nick": "", "points": 5, "ours": false}]));
+        // It is neither read, nor written in the chat, nor counted as the start of the live.
+        assert!(s.queue.wait(Duration::ZERO).is_none() && s.with(|i, _| i.feed.is_empty() && i.stats.start == 0));
+        send(&s, 0, Kind::Battle(battle::read_battle(&e().integer(2, 9).integer(4, 5).0, 1).unwrap().into()));
+        assert_eq!((s.public("battle")["data"]["open"].as_bool(), s.with(|i, _| i.next_step().is_some())), (Some(false), true));
     }
 
     #[test]

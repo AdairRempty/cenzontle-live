@@ -25,6 +25,7 @@ pub fn class(t: &Kind) -> &'static str {
         Kind::Join => "join",
         Kind::Subscription(_) => "subscription",
         Kind::Viewers(_) => "viewers",
+        Kind::Battle(_) => "battle",
         Kind::End => "end",
     }
 }
@@ -44,7 +45,7 @@ pub fn phrase(e: &Event, c: &Config, template: Option<&str>, voice: bool) -> Str
         Kind::Join => (&f.join, "", String::new(), 1, 0, 0),
         Kind::Subscription(m) => (&f.subscription, "", String::new(), 1, 0, *m),
         Kind::GiftFor { to, name, count } => return format!("{} → {to}: {}", e.who.nick, gifts::name_gift(name, *count, &c.language, &c.gifts, voice)),
-        Kind::Viewers(_) | Kind::End => return String::new(),
+        Kind::Viewers(_) | Kind::Battle(_) | Kind::End => return String::new(),
     };
     let nick = if voice { spoken_nick(&e.who.nick, spoken_language(e, c), c) } else { e.who.nick.clone() };
     let template = template.unwrap_or(normal);
@@ -182,7 +183,7 @@ pub fn reading(e: &Event, c: &Config, rule: Option<&Rule>) -> Option<Reading> {
         Kind::Share => c.read_shares,
         Kind::Join => c.read_joins,
         Kind::Subscription(_) => c.read_subscriptions,
-        Kind::GiftFor { .. } | Kind::Viewers(_) | Kind::End => false,
+        Kind::GiftFor { .. } | Kind::Viewers(_) | Kind::Battle(_) | Kind::End => false,
     };
     if !read {
         return None;

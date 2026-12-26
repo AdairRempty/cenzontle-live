@@ -21,6 +21,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y las 
 - **Créditos al final**, un overlay nuevo: los nombres de quien regaló, se suscribió, te siguió, compartió y moderó suben como en una
   película, con tu despedida. Empiezan con un botón en **Dinámicas**, un atajo de teclado, o solos cuando el temporizador termina. Quien
   bloqueas nunca sale.
+- **Marcador de batallas**, un overlay nuevo para las batallas de TikTok: los puntos de cada lado, el tiempo que falta y quienes más te
+  ayudan. Aparece y se va solo. Falta verlo en una batalla real: si algo no coincide, abre un issue.
 - Una [declaración de accesibilidad](ACCESIBILIDAD.md), con todas las páginas revisadas en cada cambio, y un
   [código de conducta](CONDUCTA.md).
 
