@@ -5,6 +5,13 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y las versiones, el
 [versionado semántico](https://semver.org).
 
+## [1.1.1] - 2026-12-26
+
+### Cambiado
+
+- **Ajustes** › **Actualizaciones** dice qué versión tienes. Antes solo lo decía el final de la ayuda.
+- Al actualizar, la versión anterior se borra cuando la nueva ya abrió, para que no haya dos programas entre los que elegir.
+
 ## [1.1.0] - 2026-12-26
 
 Todo lo de sus tres versiones de prueba, explicado más abajo. Lo principal desde la 1.0.1: perfiles, juegos de chat, predicciones,

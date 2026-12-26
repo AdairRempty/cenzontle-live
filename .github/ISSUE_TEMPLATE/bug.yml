@@ -31,6 +31,6 @@ body:
     id: version
     attributes:
       label: Version / Versión
-      description: At the end of the panel's help. / Al final de la ayuda del panel.
+      description: In Settings > Updates. / En Ajustes > Actualizaciones.
     validations:
       required: true

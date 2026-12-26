@@ -328,6 +328,10 @@ fn run() -> Result<(), String> {
         }
         Err(e) => return Err(e),
     };
+    #[cfg(any(windows, target_os = "linux"))]
+    if o.updated {
+        updates::forget_the_previous();
+    }
     console(&format!("Panel: {panel}   (Ctrl+C to quit)\nRAM: {}", ram()));
     #[cfg(windows)]
     if !o.server {

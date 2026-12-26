@@ -203,14 +203,15 @@ try:
     until("it opens by itself, without anyone's help", lambda: request("/panel")["counter"] is not None)
     if not WINDOWS:
         ok("in the same process", app.poll() is None and os.readlink(f"/proc/{app.pid}/exe") == str(program))
-    ok("the previous one stays next to it, to go back", previous.read_bytes() == old and not half_done.exists(), list(folder.iterdir()))
+    until("and only the new one is left, so nobody opens the other by mistake", lambda: sorted(folder.iterdir()) == [program])
     ok("the settings are still there", request("/config")["config"]["username"] == "ana")
     ok("with the same password", request("/config")["overlay_key"])
     ok("and the same options", request("/panel")["username"] == "nobody")
     close()
 
-    # Going back: the previous one is not taken forward again.
-    program, spare = previous, program
+    # If the new one had not opened, the previous one would still be there: it is not taken forward again.
+    shutil.copy2(built, previous)
+    program = previous
     open_app()
     ok("the previous version does not offer to replace itself", request("/panel")["update"]["here"] is False, request("/panel")["update"])
     close()

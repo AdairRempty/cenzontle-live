@@ -440,8 +440,8 @@ Nor the addresses of your webhooks, because whoever has one can use it: on anoth
 When there is a newer version, the panel says so when the app opens, and nothing changes until you press the button:
 
 - **Windows and Linux:** **Update** downloads it, checks that it is the author's and opens the app again. Your settings stay. It
-  waits until your live ends. The one you had is left next to it, with `-previous` in its name: if the new one does not suit you,
-  close the app and open that one.
+  waits until your live ends. The one you had is deleted once the new one has opened. If the new one does not suit you, all of them are
+  in [Releases](https://github.com/AdairRempty/cenzontle-live/releases).
 - **Microsoft Store:** the Store updates it by itself. The button hurries it.
 - **Android:** the button opens its page. Download the APK and install it on top.
 
@@ -449,7 +449,7 @@ If it says **See and download**, that version can't be put in by itself: downloa
 
 ![Updates: telling about new versions and also about trial ones](updates.webp)
 
-In **Settings** › **Updates** you can stop it from looking (1), or ask for **trial versions** too (2). Those come out earlier and may fail:
+**Settings** › **Updates** says which version you have. There you can stop it from looking (1), or ask for **trial versions** too (2). Those come out earlier and may fail:
 do not try them for the first time in an important live.
 
 To remove it, close it and delete the

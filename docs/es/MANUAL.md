@@ -445,8 +445,8 @@ reglas.
 Cuando hay una versión nueva, el panel lo dice al abrir la app, y nada cambia hasta que pulsas el botón:
 
 - **Windows y Linux:** **Actualizar** la descarga, comprueba que es la de su autor y vuelve a abrir la app. Tus ajustes se quedan.
-  Espera a que termine tu directo. La que tenías queda al lado, con `-previous` en el nombre: si la nueva no te convence, cierra la
-  app y abre esa.
+  Espera a que termine tu directo. La que tenías se borra cuando la nueva ya abrió. Si la nueva no te convence, todas están en
+  [Releases](https://github.com/AdairRempty/cenzontle-live/releases).
 - **Microsoft Store:** la Tienda la actualiza sola. El botón la apura.
 - **Android:** el botón abre su página. Descarga el APK e instálalo encima.
 
@@ -454,7 +454,7 @@ Si dice **Ver y descargar**, esa versión no se puede poner sola: descárgala, c
 
 ![Actualizaciones: avisar de versiones nuevas y también de las de prueba](updates.webp)
 
-En **Ajustes** › **Actualizaciones** puedes hacer que no busque (1), o pedir también las **versiones de prueba** (2). Esas salen antes y
+**Ajustes** › **Actualizaciones** dice qué versión tienes. Ahí puedes hacer que no busque (1), o pedir también las **versiones de prueba** (2). Esas salen antes y
 pueden fallar: no las estrenes en un directo importante.
 
 Para quitarla, ciérrala y borra el

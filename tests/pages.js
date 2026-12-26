@@ -143,6 +143,8 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   const trials = p.locator('[name=trial_versions]');
   ok('trial versions are only for whoever asks for them', !(await config()).trial_versions && !await trials.isChecked());
   await p.evaluate(() => { location.hash = 'settings'; });
+  const installed = fs.readFileSync(path.join(ROOT, 'Cargo.toml'), 'utf8').match(/^version = "(.+)"/m)[1];
+  ok('the settings say which version is installed', await p.locator('#installed').innerText() === `You have version ${installed}`);
   await trials.check();
   await saved('they can be asked for', c => c.trial_versions);
   await p.uncheck('[name=check_updates]');

@@ -618,6 +618,7 @@
     "Tell me when there is a new version": "Avisarme cuando haya una versión nueva",
     "It asks GitHub when the app opens. It never installs anything by itself.": "Le pregunta a GitHub al abrir la app. Nunca instala nada por su cuenta.",
     "Version {} is out": "Ya salió la versión {}",
+    "You have version {}": "Tienes la versión {}",
     "See and download": "Ver y descargar",
     "Update": "Actualizar",
     "Updating. The app closes and opens again by itself.": "Actualizando. La app se cierra y se vuelve a abrir sola.",

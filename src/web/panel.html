@@ -671,6 +671,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
       </div>
       <div class="box">
         <h3>Updates</h3>
+        <p id="installed"></p>
         <label><input type="checkbox" name="check_updates">Tell me when there is a new version</label>
         <label id="trial-versions"><input type="checkbox" name="trial_versions">Also trial versions: they come out earlier and may fail</label>
         <p class="note">It asks GitHub when the app opens. It never installs anything by itself.</p>
@@ -2255,6 +2256,7 @@ async function refresh(d) {
   $("#state").title = d.waiting ? t("It connects by itself when the live starts") : "";
   $("#robot").hidden = !d.robot || !environment.can_visit;
   showUpdate(d.update);
+  write("#installed", t("You have version {}").replace("{}", d.app));
   $("[data-command=pause]").setAttribute("aria-pressed", d.paused);
   $("[data-command=mute]").setAttribute("aria-pressed", d.muted);
   write("[data-command=clear] span", t("Clear queue") + (d.pending ? ` (${d.pending})` : ""));

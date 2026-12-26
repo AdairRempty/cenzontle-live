@@ -6,7 +6,7 @@
 
 use crate::{connection, memory, network, state::State};
 #[cfg(any(windows, target_os = "linux"))]
-pub use install::{install, wait_for_the_previous};
+pub use install::{forget_the_previous, install, wait_for_the_previous};
 use std::io::Cursor;
 
 const LATEST: &str = "/AdairRempty/cenzontle-live/releases/latest";
@@ -311,6 +311,21 @@ mod install {
             }
             std::thread::sleep(Duration::from_millis(100));
         }
+    }
+
+    /// Once the new version works, the one it replaced is only a second program to open by mistake.
+    pub fn forget_the_previous() {
+        let Ok(program) = std::env::current_exe() else { return };
+        std::thread::spawn(move || {
+            let previous = beside(&program, PREVIOUS);
+            // Windows does not delete a program until it has closed, or while the antivirus looks at it.
+            for _ in 0..60 {
+                if fs::remove_file(&previous).is_ok() || !previous.exists() {
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(500));
+            }
+        });
     }
 }
 
