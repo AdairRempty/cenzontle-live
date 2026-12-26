@@ -24,23 +24,26 @@ $folder = Join-Path ([IO.Path]::GetTempPath()) "cenzontle-msix-$([guid]::NewGuid
 New-Item -ItemType Directory $folder | Out-Null
 try {
     Copy-Item $Program "$folder/cenzontle-live.exe"
-    Copy-Item "$PSScriptRoot/*.png", "$PSScriptRoot/../LICENSE", "$PSScriptRoot/../THIRD-PARTY-LICENSES.txt" $folder
+    Copy-Item "$PSScriptRoot/icons/*.png", "$PSScriptRoot/../LICENSE", "$PSScriptRoot/../THIRD-PARTY-LICENSES.txt" $folder
     $manifest = Get-Content -Raw "$PSScriptRoot/AppxManifest.xml"
     $values = @{ NAME = Get-Value STORE_NAME "CenzontleLive.Test"; PUBLISHER = $publisher; PUBLISHER_NAME = Get-Value STORE_PUBLISHER_NAME "AdairRempty"; VERSION = "$version.0" }
     foreach ($key in $values.Keys) { $manifest = $manifest.Replace("@$key@", [Security.SecurityElement]::Escape($values[$key])) }
     Set-Content "$folder/AppxManifest.xml" $manifest -Encoding utf8
+    # The index with which Windows finds the icon of each size. All in one package: divided by size, the Store would need several.
+    $index = "$folder.xml"
+    & "$($sdk.DirectoryName)/makepri.exe" createconfig /cf $index /dq en-US /o | Out-Null
+    $settings = [xml](Get-Content -Raw $index)
+    $divided = $settings.SelectSingleNode("//packaging")
+    if ($divided) { $divided.ParentNode.RemoveChild($divided) | Out-Null }
+    $settings.Save($index)
+    & "$($sdk.DirectoryName)/makepri.exe" new /pr $folder /cf $index /mn "$folder/AppxManifest.xml" /of "$folder/resources.pri" /o | Select-Object -Last 3
     & $sdk.FullName pack /o /d $folder /p $Package | Select-Object -Last 3
 } finally {
-    Remove-Item -Recurse -Force $folder
+    Remove-Item -Recurse -Force $folder, "$folder.xml" -ErrorAction SilentlyContinue
 }
 if (-not $Test) { return }
 
-$signed = "$Package.test.msix"
-Copy-Item $Package $signed
-$certificate = New-SelfSignedCertificate -Type Custom -Subject $publisher -KeyUsage DigitalSignature -CertStoreLocation Cert:/CurrentUser/My -FriendlyName "Cenzontle Live test" -TextExtension "2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}"
-Export-Certificate -Cert $certificate -FilePath "$Package.cer" | Out-Null
-Import-Certificate -FilePath "$Package.cer" -CertStoreLocation Cert:/LocalMachine/TrustedPeople | Out-Null
-& "$($sdk.DirectoryName)/signtool.exe" sign /fd SHA256 /sha1 $certificate.Thumbprint $signed
+$signed = & "$PSScriptRoot/sign-for-testing.ps1" $Package
 Add-AppxPackage -Path $signed
 $installed = Get-AppxPackage -Name (Get-Value STORE_NAME "CenzontleLive.Test")
 Start-Process "shell:AppsFolder/$($installed.PackageFamilyName)!App".Replace("/", "\")
@@ -55,5 +58,5 @@ if (-not $answer -or $from -notlike "*WindowsApps*") { throw "the installed pack
 foreach ($i in 1..20) { if (Get-Process cenzontle-live -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 500 } else { break } }
 if (Get-Process cenzontle-live -ErrorAction SilentlyContinue) { throw "it did not close" }
 Remove-AppxPackage -Package $installed.PackageFullName
-Remove-Item $signed, "$Package.cer"
+Remove-Item $signed
 Write-Host "ok: the package installs, opens, takes orders and goes away"

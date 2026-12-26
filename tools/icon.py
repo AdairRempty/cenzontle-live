@@ -61,7 +61,12 @@ sizes = [16, 24, 32, 48, 256]
 drawings = [svg(False, "translate(-46 -64) scale(1.14)") if s <= 32 else svg() for s in sizes]
 images = png([(d.replace("<svg ", f'<svg width="{s}" height="{s}" '), s) for d, s in zip(drawings, sizes)])
 (ROOT / "src/icon.ico").write_bytes(ico(list(zip(sizes, images))))
-# For the Microsoft Store, twice the size they are named after: they have to look sharp on any screen.
-names = {"small": 88, "store": 100, "medium": 300}
-for name, image in zip(names, png([(svg().replace("<svg ", f'<svg width="{s}" height="{s}" '), s) for s in names.values()])):
-    (ROOT / f"windows/{name}.png").write_bytes(image)
+# For the Microsoft Store. Windows picks the one that fits each screen, so none is stretched: the name says its size.
+folder = ROOT / "windows/icons"
+folder.mkdir(exist_ok=True)
+files = {f"{name}.scale-{scale}": (size * scale + 50) // 100 for name, size in (("small", 44), ("store", 50), ("medium", 150)) for scale in (100, 125, 150, 200, 400)}
+# The taskbar and the lists ask for these, without a square of the system's colour behind.
+files |= {f"small.targetsize-{size}_altform-unplated": size for size in sizes}
+drawings = [svg(False, "translate(-46 -64) scale(1.14)") if s <= 32 else svg() for s in files.values()]
+for (name, size), image in zip(files.items(), png([(d.replace("<svg ", f'<svg width="{s}" height="{s}" '), s) for d, s in zip(drawings, files.values())])):
+    (folder / f"{name}.png").write_bytes(image)

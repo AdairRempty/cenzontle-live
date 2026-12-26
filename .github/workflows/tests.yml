@@ -77,6 +77,25 @@ jobs:
           path: cenzontle-live.msix
           if-no-files-found: error
 
+  certification:
+    name: Microsoft Store certification
+    needs: windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: microsoft-store
+      - name: Windows App Certification Kit
+        shell: pwsh
+        run: ./windows/certify.ps1 cenzontle-live.msix certification.xml
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: certification
+          path: certification.xml
+
   linux:
     if: ${{ github.event_name != 'push' || !github.event.repository.private }}
     strategy:

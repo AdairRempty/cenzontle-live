@@ -130,7 +130,8 @@ mod tests {
     fn draws_what_cameras_read() {
         let drawn = squares("http://192.168.1.5:8766/remote#ABCDEFGH").unwrap();
         let rows: Vec<String> = drawn.iter().map(|r| r.iter().map(|d| if *d { '#' } else { '.' }).collect()).collect();
-        assert_eq!(rows.join("\n"), include_str!("../tests/qr.txt").trim_end());
+        // By lines: on Windows, git ends them in another way.
+        assert_eq!(rows, include_str!("../tests/qr.txt").lines().collect::<Vec<_>>());
         assert!(path(&"a".repeat(53)).is_some() && path(&"a".repeat(54)).is_none());
     }
 }
