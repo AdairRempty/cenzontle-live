@@ -24,6 +24,8 @@ Tú decides qué se lee, qué se muestra y qué suena en tu directo. Por eso te 
 
 - Transmitir o reproducir en público música u otro contenido sin tener derecho a hacerlo.
 - Acosar, amenazar, suplantar o discriminar a alguien, ni reunir datos para hacerlo.
+- Apostar. La ruleta, el sorteo, las predicciones y las demás dinámicas son para divertirse: no ofrezcas dinero ni nada de valor
+  al azar a cambio de regalos, puntos o dinero.
 - Enviar spam, fingir regalos, espectadores o interacciones, ni engañar a tu público o a una plataforma.
 - Saltarte bloqueos, límites o medidas de seguridad de un servicio, ni atacar sistemas ajenos.
 

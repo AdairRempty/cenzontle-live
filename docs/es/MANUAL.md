@@ -292,6 +292,8 @@ respuesta correcta: quien la eligió gana puntos. Participar es gratis, así que
 1. Escribe en qué puede caer y pulsa **Agregar**, una por una.
 2. Pulsa **Girar**. También puede girarla un regalo, con una regla.
 
+Es para divertirse y poner retos, no para apostar: mira las [condiciones](CONDICIONES.md#2-para-qué-no-es).
+
 #### Duelo
 
 <img src="duel.webp" width="400" alt="Duelo: los dos equipos, sus regalos, los minutos y el botón Abrir">

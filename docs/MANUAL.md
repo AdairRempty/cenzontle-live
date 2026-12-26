@@ -287,6 +287,8 @@ right answer: whoever chose it earns points. Taking part is free, so nobody can 
 1. Write where it can land and press **Add**, one by one.
 2. Press **Spin**. A gift can spin it too, with a rule.
 
+It is for fun and dares, not for gambling: see the [terms](../TERMS.md#2-what-it-is-not-for).
+
 #### Duel
 
 <img src="duel.webp" width="400" alt="Duel: the two teams, their gifts, the minutes and the Open button">

@@ -24,6 +24,8 @@ You decide what is read, shown and played in your live. So you are responsible f
 
 - Broadcasting or publicly playing music or any other content without the right to do so.
 - Harassing, threatening, impersonating or discriminating against anyone, or collecting data to do so.
+- Gambling or betting. The wheel, the giveaway, the predictions and the other games are for fun: do not offer money or anything of value
+  by chance in exchange for gifts, points or money.
 - Sending spam, faking gifts, viewers or interactions, or deceiving your audience or a platform.
 - Avoiding blocks, limits or security measures of any service, or attacking someone else's systems.
 
