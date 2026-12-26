@@ -23,6 +23,21 @@ defaults:
     shell: bash
 
 jobs:
+  # What the app is made of, against the public list of known vulnerabilities.
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TOOL: cargo-audit-x86_64-unknown-linux-gnu-v0.22.0
+      HASH: 210d47f963a3570bd47645c983893bdbcb562a0cbc440d8b0aafc250bfefe118
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/tool.tgz" "https://github.com/rustsec/rustsec/releases/download/cargo-audit/v0.22.0/$TOOL.tgz"
+          echo "$HASH  $RUNNER_TEMP/tool.tgz" | sha256sum -c
+          tar xzf "$RUNNER_TEMP/tool.tgz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/$TOOL/cargo-audit" audit
+
   windows:
     # In a private repository every minute counts against the account: there, only by hand.
     if: ${{ github.event_name != 'push' || !github.event.repository.private }}

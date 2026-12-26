@@ -25,7 +25,8 @@ reproduce y qué se puede conseguir con ello. Solo se corrige la última versió
 | Alguien llega al navegador por la ventana de TikTok | Esa ventana tiene un perfil temporal, vacío, que se borra después. Está más abajo |
 | Cambian una voz o su motor por el camino | Se descargan por HTTPS y se comparan con el SHA-256 escrito en la app |
 
-`tests/security.py` ataca el programa terminado en cada cambio, y `cargo test` comprueba lo demás.
+`tests/security.py` ataca el programa terminado en cada cambio, y `cargo test` comprueba lo demás, también con miles de mensajes
+rotos de cada plataforma. Las bibliotecas que usa se comparan cada vez con la lista pública de fallos conocidos.
 
 ## La ventana de TikTok
 

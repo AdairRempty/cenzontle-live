@@ -513,4 +513,11 @@ mod tests {
         assert!(number.len() == 5 && number.bytes().all(|b| b.is_ascii_digit()));
         assert_eq!([&heard[0], &heard[2], &heard[3], &heard[4]], ["CAP REQ :twitch.tv/tags twitch.tv/commands", "JOIN #rose", "PONG :1 2", "PING :cenzontle"]);
     }
+
+    #[test]
+    fn whatever_arrives_it_goes_on() {
+        let tags = ANA.replace("emotes=", "emotes=25:0-4,6-10/1902:12-14");
+        let whole = format!("{tags};reply-parent-msg-id=1 :ana!ana@ana.tmi.twitch.tv PRIVMSG #rose :Kappa Kappa ñu \u{1}ACTION x\u{1}\r");
+        crate::damage::damage(whole.as_bytes(), |data| drop(hear(&String::from_utf8_lossy(data), "rose")));
+    }
 }

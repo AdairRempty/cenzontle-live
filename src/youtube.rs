@@ -765,4 +765,21 @@ mod tests {
             assert!(matches!(same_site(to), Err(End::Temporary(_))), "{to}");
         }
     }
+
+    #[test]
+    fn whatever_arrives_it_goes_on() {
+        let one = said(
+            json!({"id": "a", "message": {"runs": [{"text": "hi ñ"}, {"emoji": {"emojiId": "😀", "shortcuts": [":x:"]}}]}, "authorName": {"simpleText": "@Ana"},
+            "authorExternalChannelId": ANA, "authorPhoto": {"thumbnails": [{"url": "https://yt4.ggpht.com/x"}]}, "timestampUsec": "1790000000000000"}),
+        );
+        let mut seen = Seen::default();
+        crate::damage::damage(answer(json!([one])).as_bytes(), |data| drop(hear(&String::from_utf8_lossy(data), &mut seen, true, &mut Heard::default())));
+        let page = watch(json!({"videoDetails": {"videoId": VIDEO, "isLive": true}, "playabilityStatus": {"status": "OK"}}));
+        crate::damage::damage(page.as_bytes(), |data| {
+            let page = String::from_utf8_lossy(data);
+            _ = (find_live(&page, true), find_live(&page, false));
+        });
+        let page = chat_page(json!({"liveChatRenderer": {"continuations": [{"timedContinuationData": {"timeoutMs": 1, "continuation": "x"}}]}}));
+        crate::damage::damage(page.as_bytes(), |data| drop(open(&String::from_utf8_lossy(data))));
+    }
 }

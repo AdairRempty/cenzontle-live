@@ -546,7 +546,7 @@ fn read_gift(body: &[u8]) -> (Kind, Option<(i64, bool)>) {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
     use std::io::Write;
 
@@ -783,5 +783,39 @@ mod tests {
         assert_eq!(read_ttwid("other=1"), None);
         assert!(room_path("a b&c").contains("uniqueId=a%20b%26c&"));
         assert!(!socket_path(1, "America/Mexico_City").contains(' '));
+    }
+
+    /// What is understood of many damaged messages, for whoever has to deal with it.
+    pub fn damaged(mut emit: impl FnMut(Event)) {
+        let detail = e().integer(11, 1).integer(12, 5).bytes(16, b"Rose").0;
+        let gift =
+            e().integer(2, 5655).integer(5, 3).bytes(7, &username("Beto")).bytes(8, &e().integer(1, 60).bytes(3, b"Caro").0).integer(9, 1).bytes(15, &detail).0;
+        let one = |n, w: Writer| w.integer(n, 3).bytes(7, &username("Ana")).bytes(2, &username("Ana")).0;
+        let bodies = [
+            ("WebcastChatMessage", e().bytes(2, &username("Ana")).bytes(3, b"hello").0),
+            ("WebcastGiftMessage", gift),
+            ("WebcastLikeMessage", one(3, e())),
+            ("WebcastSocialMessage", one(4, e())),
+            ("WebcastMemberMessage", one(3, e())),
+            ("WebcastRoomUserSeqMessage", one(3, e())),
+            ("WebcastLinkMicBattle", e().integer(2, 9).integer(4, 4).0),
+        ];
+        for (kind, body) in bodies {
+            let msg = e().bytes(1, kind.as_bytes()).bytes(2, &body).0;
+            let mut memory = Memory { host: 50, ..Default::default() };
+            crate::damage::damage(&frame("msg", 1, &e().bytes(1, &msg).0), |data| {
+                process(data, &mut memory, &mut emit);
+            });
+            // Closer: only the inside is damaged, so more of it gets to be understood.
+            crate::damage::damage(&body, |data| {
+                let msg = e().bytes(1, kind.as_bytes()).bytes(2, data).0;
+                process(&frame("msg", 1, &e().bytes(1, &msg).0), &mut memory, &mut emit);
+            });
+        }
+    }
+
+    #[test]
+    fn whatever_arrives_it_goes_on() {
+        crate::damage::damage(b"{\"data\":{\"user\":{\"id\":\"5\",\"roomId\":\"77\"},\"liveRoom\":{\"status\":2}}}", |data| drop(read_room(200, data)));
     }
 }

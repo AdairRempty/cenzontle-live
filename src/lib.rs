@@ -11,6 +11,8 @@ mod config;
 mod connection;
 mod counters;
 mod credits;
+#[cfg(test)]
+mod damage;
 mod downloads;
 mod effects;
 mod game;
@@ -229,7 +231,11 @@ fn use_the_terminal() -> bool {
 
 /// Like `println!`, which would close the app if the console is gone.
 fn console(text: &str) {
-    _ = writeln!(std::io::stdout(), "{text}");
+    if cfg!(test) {
+        println!("{text}"); // it is only seen if the test fails
+    } else {
+        _ = writeln!(std::io::stdout(), "{text}");
+    }
 }
 
 fn ram() -> String {

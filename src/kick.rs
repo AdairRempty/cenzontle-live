@@ -527,4 +527,16 @@ mod tests {
         assert!(matches!(closed(4009), Err(End::Permanent(_))));
         assert!(matches!((closed(4100), closed(0)), (Err(End::Temporary(_)), Err(End::Temporary(_)))));
     }
+
+    #[test]
+    fn whatever_arrives_it_goes_on() {
+        let sender = json!({"id": 99, "username": "Ana_Luz", "identity": {"badges": [{"type": "subscriber", "count": 3}]}});
+        let whole = frame(r"App\Events\ChatMessageEvent", json!({"id": "a-1", "content": "hi [emote:37:EZ] ñ", "sender": sender}));
+        crate::damage::damage(&whole, |data| drop(said(data)));
+        let inside = json!({"content": "hi [emote:37:EZ] ñ", "sender": sender}).to_string();
+        crate::damage::damage(inside.as_bytes(), |data| drop(message(&serde_json::from_slice(data).unwrap_or_default())));
+        for whole in [frame("pusher:error", json!({"code": 4200})), frame("pusher:connection_established", json!({"activity_timeout": 120}))] {
+            crate::damage::damage(&whole, |data| drop(said(data)));
+        }
+    }
 }

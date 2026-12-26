@@ -287,7 +287,7 @@ impl Battle {
         sides.sort_by_key(|s| !s.contains(&r.host));
         let side = |ids: Vec<i64>| Side {
             nicks: ids.iter().map(|id| r.names.iter().find(|n| n.0 == *id).map(|n| n.1.clone()).unwrap_or_default()).collect(),
-            points: ids.iter().filter_map(|id| r.points.iter().find(|p| p.0 == *id)).map(|p| p.1).sum(),
+            points: ids.iter().filter_map(|id| r.points.iter().find(|p| p.0 == *id)).fold(0, |all: i64, p| all.saturating_add(p.1)),
             ours: r.host != 0 && ids.contains(&r.host),
         };
         sides.into_iter().map(side).collect()
@@ -442,5 +442,45 @@ mod tests {
         assert_eq!(left(&e().integer(2, SENT).integer(3, 60).0, SENT as i64), Some(60_000));
         assert_eq!((left(&settings(5_000), 0), left(&settings(MAX_MS as u64 + 1), SENT as i64), left(&[], 5)), (None, None, None));
         assert_eq!(varints(&[0x96, 0x01, 0x05]), [150, 5]);
+    }
+
+    #[test]
+    fn impossible_points_do_not_wrap_around() {
+        let huge = i64::MAX as u64;
+        let team = [1, 2].iter().fold(e(), |w, id| w.bytes(2, &e().integer(1, *id).integer(2, huge).0));
+        let mut b = Battle::default();
+        b.hear(&read_points(&e().integer(2, 9).bytes(14, &team.0).0, 1).unwrap(), 0);
+        assert_eq!(b.sides()[0].points, i64::MAX);
+    }
+
+    #[test]
+    fn whatever_arrives_it_goes_on() {
+        let team = e().integer(1, 1).bytes(2, &e().integer(1, 1).integer(2, 5).0).bytes(2, &e().integer(1, 2).integer(2, 6).0).0;
+        let body = e()
+            .bytes(1, &head())
+            .integer(2, 9)
+            .bytes(3, &army(2, 7, &[("Zoe", 900)]))
+            .bytes(3, &army(1, 8, &[("Ana", 3)]))
+            .bytes(14, &team)
+            .bytes(18, &settings(5000));
+        let start = e()
+            .bytes(1, &head())
+            .integer(2, 9)
+            .bytes(3, &settings(300_000))
+            .integer(4, 4)
+            .bytes(10, &person(2, "Rival"))
+            .bytes(14, &e().integer(2, 1).integer(2, 2).0);
+        for (whole, read) in [(body.0, read_points as fn(&[u8], i64) -> _), (start.0, read_battle)] {
+            let (mut b, mut now) = (Battle::default(), 0);
+            crate::damage::damage(&whole, |data| {
+                now += 500;
+                if let Some(r) = read(data, 1) {
+                    b.hear(&r, now);
+                }
+                b.step(now);
+                assert!(b.sides().iter().all(|s| s.points >= 0));
+                see(&b, now);
+            });
+        }
     }
 }

@@ -25,7 +25,8 @@ you use, how to reproduce it and what can be achieved with it. Only the latest v
 | Someone reaches the browser through TikTok's window | That window has a temporary profile, empty and deleted afterwards. See below |
 | A voice or its engine is changed on the way | They are downloaded over HTTPS and checked against the SHA-256 written in the app |
 
-`tests/security.py` attacks the finished program on every push, and `cargo test` checks the rest.
+`tests/security.py` attacks the finished program on every push, and `cargo test` checks the rest, also with thousands of broken
+messages from each platform. The libraries it uses are compared every time with the public list of known vulnerabilities.
 
 ## TikTok's window
 

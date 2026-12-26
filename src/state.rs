@@ -3383,4 +3383,20 @@ mod tests {
         (0..30).for_each(|_| send(&e, 7, Kind::Chat("!wheel".into())));
         assert_eq!(balance(), 1001 - 21 * 10);
     }
+
+    #[test]
+    fn whatever_arrives_it_goes_on() {
+        let mut c = Config { diamond_goal: 10, like_goal: 10, follower_goal: 10, wheel: vec!["Sing".into()], ..Config::for_language("es") };
+        c.points.enabled = true;
+        c.gift_goals = vec![GiftGoal { gift: "rose".into(), goal: 3 }];
+        c.rules = vec![Rule { wheel: true, when: "gift".into(), filter: "rose".into(), ..Default::default() }];
+        let (e, _rx) = state(c);
+        e.set_timer(5.0, true);
+        e.open_raffle("hello").unwrap();
+        crate::tiktok::tests::damaged(|event| {
+            e.with(|i, x| i.event(event, x));
+            _ = e.queue.wait(Duration::ZERO);
+        });
+        assert!(e.together("feed,timer,battle,goals,points,effects,wheel,viewers", "")["all"].is_object());
+    }
 }
