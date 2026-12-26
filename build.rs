@@ -54,7 +54,7 @@ fn version_info(version: &str) -> Vec<u8> {
         ("FileDescription", "Cenzontle Live"),
         ("FileVersion", version),
         ("InternalName", "cenzontle-live"),
-        ("LegalCopyright", "AdairRempty. Apache License 2.0 with Commons Clause"),
+        ("LegalCopyright", "© 2026 AdairRempty. GNU GPL, version 3 or later"),
         ("OriginalFilename", "cenzontle-live.exe"),
         ("ProductName", "Cenzontle Live"),
         ("ProductVersion", version),

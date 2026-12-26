@@ -88,11 +88,11 @@ jobs:
 
           [What is new]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/v$VERSION/CHANGELOG.md)
 
-          Free and with its code in the open, under the Apache 2.0 + Commons Clause licence: you can use it, change it and share it, also in lives you earn money with. What you can't do is sell it.
+          Free and open source, under the GNU GPL version 3 or later: you can use it, change it and share it, also in lives you earn money with. Whoever gives it to someone else has to give them the code too, under the same licence.
 
           ---
 
-          **En español.** [Qué hay de nuevo]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/v$VERSION/docs/es/CAMBIOS.md). Windows avisará de que el editor es desconocido, porque el programa no está firmado: se abre con «Más información» y «Ejecutar de todas formas». Android pedirá permiso para instalar apps desde tu navegador. Es gratis y puedes usarlo en directos con los que ganas dinero; lo que no se puede es venderlo.
+          **En español.** [Qué hay de nuevo]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/v$VERSION/docs/es/CAMBIOS.md). Windows avisará de que el editor es desconocido, porque el programa no está firmado: se abre con «Más información» y «Ejecutar de todas formas». Android pedirá permiso para instalar apps desde tu navegador. Es gratis y de código abierto, con la GNU GPL versión 3 o posterior: puedes usarlo, cambiarlo y compartirlo, también en directos con los que ganas dinero. Quien se lo dé a otra persona tiene que darle también el código, con la misma licencia.
           END
           cat release/notes.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

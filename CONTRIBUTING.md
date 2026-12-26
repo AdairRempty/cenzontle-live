@@ -21,7 +21,8 @@ copy and the proposal by itself.
 | Try the trial versions | Download the pre-release in the [README](README.md) and tell us how it went in a real live |
 | Fix a bug or build a feature | Read on |
 
-Your name stays in the project's history with your change.
+Your name stays in the project's history with your change, which comes out under the project's licence, the
+[GNU GPL, version 3 or later](LICENSE).
 
 ## How a change gets in
 

@@ -5,8 +5,8 @@ info:
   version: '1'
   description: Explained, with examples, in API.md.
   license:
-    name: Apache-2.0 with Commons Clause
-    url: https://github.com/AdairRempty/cenzontle-live/blob/main/LICENSE
+    name: GNU General Public License, version 3 or later
+    identifier: GPL-3.0-or-later
 servers:
 - url: http://127.0.0.1:8765
 security:

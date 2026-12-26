@@ -17,6 +17,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- **New licence: the GNU GPL, version 3 or later.** The app is now open source. Whoever gives it to someone else, changed or not, has to
+  give them the code too, under the same licence. Versions up to 1.1.1 keep the one they came out with.
 - The username is now in **Settings** › **My accounts**. At the top you see which accounts are on and how each one is going.
 - API: events made by a person bring `platform`, and `/panel` brings `platforms`.
 - The Android app on its own no longer shows what needs an overlay: timer, poll, marble race, counters, wheel, duel, auction and the

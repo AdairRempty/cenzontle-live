@@ -17,6 +17,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y las 
 
 ### Cambiado
 
+- **Nueva licencia: la GNU GPL, versión 3 o posterior.** La app ahora es de código abierto. Quien se la dé a otra persona, con cambios o
+  sin ellos, tiene que darle también el código, con la misma licencia. Las versiones hasta la 1.1.1 conservan la que tenían.
 - El usuario está ahora en **Ajustes** › **Mis cuentas**. Arriba se ve qué cuentas están encendidas y cómo va cada una.
 - API: los eventos de una persona traen `platform`, y `/panel` trae `platforms`.
 - La app de Android por sí sola ya no muestra lo que necesita un overlay: temporizador, encuesta, carrera de canicas, contadores,

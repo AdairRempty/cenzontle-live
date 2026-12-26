@@ -22,9 +22,9 @@ RUN apt-get update \
 COPY --from=program /cenzontle-live /usr/local/bin/
 COPY LICENSE TERMS.md THIRD-PARTY-LICENSES.txt /usr/share/doc/cenzontle-live/
 LABEL org.opencontainers.image.title="cenzontle-live" \
-      org.opencontainers.image.description="Voice, alerts and overlays for TikTok lives. Free and with its code in the open." \
+      org.opencontainers.image.description="Voice, alerts and overlays for TikTok lives. Free and open source." \
       org.opencontainers.image.source="https://github.com/AdairRempty/cenzontle-live" \
-      org.opencontainers.image.licenses="LicenseRef-Apache-2.0-WITH-Commons-Clause"
+      org.opencontainers.image.licenses="GPL-3.0-or-later"
 # Settings, history and voices. A volume has to be mounted here so they are not lost. It is not declared
 # with VOLUME because some hosting services reject the image.
 ENV XDG_CONFIG_HOME=/data XDG_DATA_HOME=/data

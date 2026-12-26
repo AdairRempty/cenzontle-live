@@ -8,7 +8,7 @@ Lee en voz alta el chat de tu directo en TikTok, Twitch, YouTube y Kick, y tambi
 Pensado para laptops modestas: **un solo archivo de unos 3.4 MB. Mientras lee, usa cerca de 7 MB de RAM en Linux y de 17 a
 22 en Windows**. En Windows su ventana suma unos 130 MB, solo mientras la tienes abierta.
 
-Gratis, con el código a la vista, sin cuenta y sin anuncios. Solo pide tu nombre de usuario. Para Windows, Linux, Android
+Gratis y de código abierto, sin cuenta y sin anuncios. Solo pide tu nombre de usuario. Para Windows, Linux, Android
 y tu propio servidor.
 
 ![El panel en la computadora y la vista para celular](cover.webp)
@@ -180,8 +180,12 @@ Una app que le pone voz a todo tu chat no podía llamarse de otra forma. Eso sí
 
 - [Condiciones de uso](CONDICIONES.md). Tú respondes de lo que transmites. Las canciones son **solo un control remoto**:
   la app no reproduce ni transmite música, y conectar Spotify no te da permiso para transmitir la suya.
-- [Apache 2.0 con Commons Clause](../../LICENSE). **Sí:** usarla, modificarla y compartirla, también si ganas dinero con
-  tus directos. **No:** vender la app, ni cobrar por alojarla o por dar soporte de ella.
+- [GNU GPL, versión 3 o posterior](../../LICENSE), desde la 1.2.0. Puedes usarla, modificarla y compartirla, también si ganas dinero
+  con tus directos. Si se la das a otra persona, con cambios o sin ellos, dale también el código, con la misma licencia. Hasta la
+  1.1.1 era Apache 2.0 con Commons Clause.
+- El nombre «Cenzontle Live» y su cenzontle no entran en la licencia: si publicas tu propia versión, ponle otro nombre y otro logo.
+
+Copyright © 2026 AdairRempty y quienes han contribuido.
 
 Usa [piratetok-live-rs](https://github.com/PirateTok/live-rs) (0BSD) como referencia del protocolo,
 [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0, incluye espeak-ng, GPL-3.0) como motor de las voces

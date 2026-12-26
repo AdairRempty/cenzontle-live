@@ -1,12 +1,12 @@
 # Terms of use
 
-Version 2 · 26 December 2026 · [Español](docs/es/CONDICIONES.md)
+Version 3 · 26 December 2026 · [Español](docs/es/CONDICIONES.md)
 
 Cenzontle Live is free software that runs on your own device or server. These terms say what it is for, what you
-are responsible for when you use it, and what its authors do not promise. **By using the app you accept them. If
-you do not agree, do not use it.**
+are responsible for when you use it, and what its authors do not promise.
 
-The code has its own licence, in the LICENSE file. These terms do not change it: they are about using the app.
+The program has its own licence, the GNU GPL, in the LICENSE file. These terms take away none of what it lets you do: run the
+program, change it and share it. If they ever say something different, the licence decides.
 
 ## 1. What you are responsible for
 
@@ -20,7 +20,7 @@ You decide what is read, shown and played in your live. So you are responsible f
 - Keeping your password, your overlay links and your devices safe. Whoever has them can use the app as you.
 - Meeting the minimum age required to go live.
 
-## 2. What you may not use it for
+## 2. What it is not for
 
 - Broadcasting or publicly playing music or any other content without the right to do so.
 - Harassing, threatening, impersonating or discriminating against anyone, or collecting data to do so.
@@ -116,8 +116,8 @@ Nothing here removes rights that the law does not let you give up.
 
 ## 10. Changes
 
-New versions of the app may bring new terms, with their date and version number above. If you keep using the app
-after that, you accept them. If part of these terms turns out not to be valid, the rest still applies.
+New versions of the app may bring new terms, with their date and version number above. They apply
+from that version on. If part of these terms turns out not to be valid, the rest still applies.
 
 ## 11. Contact
 

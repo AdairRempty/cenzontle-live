@@ -1,13 +1,12 @@
 # Condiciones de uso
 
-Versión 2 · 26 de diciembre de 2026 · [English](../../TERMS.md)
+Versión 3 · 26 de diciembre de 2026 · [English](../../TERMS.md)
 
-Cenzontle Live es un programa gratuito que corre en tu propio dispositivo o servidor. Estas condiciones dicen para
-qué sirve, de qué respondes tú al usarlo y qué no prometen sus autores. **Al usar la app las aceptas. Si no estás
-de acuerdo, no la uses.**
+Cenzontle Live es un programa libre y gratuito que corre en tu propio dispositivo o servidor. Estas condiciones dicen para
+qué sirve, de qué respondes tú al usarlo y qué no prometen sus autores.
 
-El código tiene su propia licencia, en el archivo LICENSE. Estas condiciones no la cambian: tratan del uso de la
-app.
+El programa tiene su propia licencia, la GNU GPL, en el archivo LICENSE. Estas condiciones no quitan nada de lo que ella te permite:
+ejecutar el programa, cambiarlo y compartirlo. Si alguna vez dicen algo distinto, manda la licencia.
 
 ## 1. De qué respondes tú
 
@@ -21,7 +20,7 @@ Tú decides qué se lee, qué se muestra y qué suena en tu directo. Por eso te 
 - Cuidar tu contraseña, los enlaces de tus overlays y tus dispositivos. Quien los tenga puede usar la app como tú.
 - Tener la edad mínima que se pide para transmitir.
 
-## 2. Para qué no puedes usarla
+## 2. Para qué no es
 
 - Transmitir o reproducir en público música u otro contenido sin tener derecho a hacerlo.
 - Acosar, amenazar, suplantar o discriminar a alguien, ni reunir datos para hacerlo.
@@ -119,8 +118,8 @@ Nada de esto quita derechos a los que la ley no te deja renunciar.
 
 ## 10. Cambios
 
-Las versiones nuevas de la app pueden traer condiciones nuevas, con su fecha y número de versión arriba. Si sigues
-usando la app después, las aceptas. Si alguna parte no fuera válida, el resto sigue vigente.
+Las versiones nuevas de la app pueden traer condiciones nuevas, con su fecha y número de versión arriba. Valen
+desde esa versión. Si alguna parte no fuera válida, el resto sigue vigente.
 
 ## 11. Contacto
 

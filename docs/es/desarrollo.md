@@ -21,7 +21,8 @@ propuesta por ti.
 | Probar las versiones de prueba | Descarga la pre-release en el [README](README.md) y cuéntanos cómo te fue en un directo real |
 | Arreglar un error o hacer una función | Sigue leyendo |
 
-Tu nombre queda en la historia del proyecto con tu cambio.
+Tu nombre queda en la historia del proyecto con tu cambio, que sale con la licencia del proyecto, la
+[GNU GPL, versión 3 o posterior](../../LICENSE).
 
 ## Cómo entra un cambio
 
