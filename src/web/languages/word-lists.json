@@ -1,0 +1,379 @@
+{
+ "ar": {
+  "light": "اقتل نفسك, روح موت, روح انتحر, سأقتلك, راح اقتلك, لوطي, لوطيين, خنيث, مخنث, مخانيث, زنجي, زنوج, يهودي قذر, رافضي نجس, هايل هتلر",
+  "medium": "طيز, طيزك, شرموطة, شراميط, شرموط, قحبة, قحاب, قحبه, عاهرة, عاهره, عاهرات, متناك, متناكة, متناكه, انيك, انيكك, نيكة, ينيك, منيوك, منيوكة, كس, كسك, كس امك, كسمك, كسم, كس اختك, زب, زبي, زبك, بظر, عرص, معرص, خول, خولات, سكس, سكسي, سحاق, لواط, ابن الكلب, ابن الشرموطة, ابن المتناكة, ابن القحبة, ولد القحبة, ابن العاهرة, يا كلب, يا حمار, يا حيوان, ديوث, اغتصاب, مفلقسة, لعن الله امك, يلعن امك, يلعن ابوك",
+  "strict": "خرا, خراء, خرة, زفت, طز, تبا لك, اللعنة, يلعن, ملعون",
+  "harmless": "",
+  "common": {
+   "fa": "سكس, قحبه, كس, ملعون"
+  }
+ },
+ "cs": {
+  "light": "negr, negri, negry, negre, buzerant*, buzna, buzny, teplous*, cikan do plynu, cikani do plynu, cigos*, cikorka, zidak*, zabij se, obes se, zabiju te, chcipni, do plynu s, heil hitler, rakosnik*",
+  "medium": "curak*, curaci, debil*, devka*, devky, devko, do pice, flundra, hajzl*, hajzle, idiot, idioti, idiote, imbecil*, kokot*, konomrd, kreten*, kunda*, kundy, kundo, kurva, kurvy, kurvo, mamrd*, mrdat, mrdka, mrdky, mrdko, ojebat, pica, pici, pico, picus*, pichat, pizda, prcat, soustat, sulin*, vyjebanec, vyjebany, zkurvysyn*, zmrd*, drz hubu, drz picu, porno*, vypicenec, vykur, kundoliz*",
+  "strict": "bordel, do prdele, drzka, hovno, hovna, chcanky, jebat, jebe, jebu, nasrat, naser*, posrany, posrat, prdel, prdele, prdelka, seru, sere, sracka, sracky, srat, zasrany, zkurvit, zkurveny, kurvafix, chuj",
+  "harmless": "",
+  "common": {
+   "da": "bordel, idiot, naser*, porno*, sere",
+   "de": "bordel, idiot, porno*",
+   "en": "idiot, porno*",
+   "es": "debil*, imbecil*, pica, pico, porno*, sere",
+   "fi": "idioti, porno*",
+   "fr": "bordel, debil*, idiot, idiote, imbecil*, naser*, negre, porno*, sere",
+   "hu": "kurva, pici, porno*",
+   "it": "idioti, imbecil*, negri, pico, porno*, sere",
+   "nl": "bordel, idiot, idiote, porno*",
+   "no": "idiot, idioti, porno*, sere",
+   "pl": "chuj, debil*, idiote, porno*",
+   "pt": "imbecil*, naser*, pica, pico, porno*",
+   "sv": "idiot, idioti, kurva, porno*",
+   "tr": "porno*"
+  }
+ },
+ "da": {
+  "light": "neger, negere, negeren, nigger*, perker*, perkersvin, bøsserøv*, bøssekarl, jødesvin*, abekat fra afrika, slå dig selv ihjel, hæng dig, gå ud og dø, jeg slår dig ihjel, heil hitler",
+  "medium": "anus, bitch, fisse, fisser, fissen, fissehår, hestepik, idiot, idioter, kælling*, kussekryller, kusse, luder, ludere, lort i hovedet, pik, pikken, pikhår, pikslikker*, piksutter*, røvhul*, røvskæg, røvsprække, røvbanan, mongol, mongoler, spasser*, spastiker, svans, porno*, hold kæft, kneppe*, knep mig, bollemus, møgluder, møgso, skid og dø",
+  "strict": "fandeme, for fanden, fanden, for helvede, helvede, kraftedeme, lort, lorte, lortet, møg, pis, pisse, pisser, røv, røven, satan, satans, shit, skide, skid, skiderik",
+  "harmless": "",
+  "common": {
+   "cs": "idiot, pis, porno*",
+   "de": "bitch, fanden, idiot, kusse, luder, neger, porno*, satan, shit",
+   "en": "bitch, idiot, nigger*, pis, porno*, satan, shit",
+   "es": "pis, porno*",
+   "fi": "porno*, satan, shit",
+   "fr": "anus, idiot, pis, pisse, pisser, porno*, satan, shit",
+   "hu": "neger, nigger*, porno*, satan",
+   "it": "fisse, porno*",
+   "nl": "anus, bitch, idiot, neger, negeren, pik, pikken, pis, porno*, satan, shit",
+   "no": "bitch, fanden, idiot, idioter, neger, nigger*, pik, pikken, pis, pisse, pisser, porno*, satan, satans, shit",
+   "pl": "pis, porno*, shit",
+   "pt": "porno*",
+   "sv": "anus, bitch, idiot, idioter, neger, nigger*, pik, pis, porno*, satan, satans, shit, skid, svans",
+   "tr": "pis, porno*, satan",
+   "zh": "shit"
+  }
+ },
+ "de": {
+  "light": "kanake*, neger*, nigger*, schwuchtel*, kampflesbe*, judensau*, untermensch*, bring dich um, hang dich auf, tote dich, heil hitler, sieg heil, ab ins gas, ich bring dich um, stirb endlich",
+  "medium": "analritter, arschficker*, arschlecker*, arschloch, arschlocher*, bumsen, dodel, flittchen, fotze*, hackfresse*, hure, huren, hurensohn*, hurensohne*, kackbratze*, missgeburt*, milf, morgenlatte, muschi, nippel, nutte*, onanier*, orgasmus, penis, pimmel*, pisser, porno*, schlampe*, schwanzlutscher*, tittchen, titten, vollpfosten, wichse*, wixer, spast, spasti, vollidiot*, fick dich, verpiss dich, halt die fresse, ficker, fickt euch, mose, mosen",
+  "strict": "arsch, fick, ficken, gefickt, kacke, kacken, kackwurst, pinkeln, pissen, scheiße*, scheiß, scheiss*, beschissen*, verdammt*",
+  "harmless": "",
+  "common": {
+   "cs": "orgasmus, penis, porno*",
+   "da": "mose, mosen, neger*, nutte*, penis, porno*",
+   "en": "milf, mose, nigger*, penis, porno*",
+   "es": "porno*",
+   "fi": "penis, porno*",
+   "fr": "penis, pisser, porno*",
+   "hi": "milf",
+   "hu": "neger*, nigger*, porno*",
+   "it": "milf, mose, porno*",
+   "nl": "huren, milf, neger*, nutte*, penis, pissen, porno*",
+   "no": "mose, neger*, nigger*, penis, pisser, porno*",
+   "pl": "penis, porno*",
+   "pt": "penis, porno*",
+   "sv": "fick, mose, neger*, nigger*, penis, porno*",
+   "tr": "penis, porno*"
+  }
+ },
+ "fa": {
+  "light": "خودتو بکش, خودت رو بکش, خودکشی کن, برو بمیر, میکشمت, کونی, کونیا, اواخواهر, عرب سوسمار خور, افغانی کثافت, سیاه برزنگی, هایل هیتلر",
+  "medium": "آب کیر, ارگاسم, پورن, پورنو, جق, جقی, جلق, جنده, جندهها, چوچول, حشری, دودول, ساک زدن, سکس, سکس کردن, سکسی, شق کردن, شونبول, فیلم سوپر, کس کش, کسکش, کس دادن, کس کردن, کس ننت, کس مادرت, کس خل, کسخل, کوس, کون, کون دادن, کون کردن, کونکش, کیر, کیری, کیرم, کیرم تو, لاپایی, لاشی, هرزه, فاحشه, مادر جنده, مادرجنده, مادر قحبه, قحبه, حرومزاده, حرامزاده, دیوث, بیناموس, بی ناموس, پدر سگ, پدرسگ, گاییدم, میگامت, خفه شو, احمق",
+  "strict": "تخمی, تخمم, ریدم, ریدی, گه خوردی, گوه, گه نخور, لعنتی, گند زدی, شاش",
+  "harmless": "",
+  "common": {}
+ },
+ "fi": {
+  "light": "neekeri*, nekru*, mutiainen, mutiaiset, jutku*, ryssa, ryssat, ryssien, manne, mannet, matu, matut, hinttari*, hintti, hintit, tapa itsesi, tapa ittes, hirta itsesi, tapan sut, tapan sinut, heil hitler",
+  "medium": "alfred nussi, bylsia, hevonvitunperse, huora, huorat, huoran, huorata, huorintekija, hassia, idiootti*, idiootit, kulli, kullinluikaus, kusipaa*, kyrpa, kyrvan, kyrpanaama*, lutka*, mulkku, mulkut, mulkvisti, mulkero, munapaa, naida, narttu, nartut, nussia, nussija, nussinta, panettaa, perseennuolija, perseaukinen, persaukinen, persereika, perseaalio, perslapi, persvako, pillu, pillun, pilluu, pornoa, porno, runkata, runkkari*, runkkaus, runkku, ripsipiirakka, apara, vammainen, vammanen, vajakki, turpa kiinni, haista vittu, haista paska, veda kateen",
+  "strict": "helvetti, helvetin, helvetisti, hevonpaska, hitto, hiton, kusta, kusi, kusettaa, paska*, pentele, perkele*, perse, perseen, perseesta, piru, saatana*, vittu*, vitun, vitut, vituttaa, vitusti, vitutus",
+  "harmless": "kuusi, kustaa",
+  "common": {
+   "cs": "paska*, porno",
+   "da": "porno",
+   "de": "porno",
+   "en": "porno",
+   "es": "porno",
+   "fr": "perse, porno",
+   "hu": "porno",
+   "it": "perse, porno",
+   "nl": "perse, porno",
+   "no": "porno",
+   "pl": "porno",
+   "pt": "porno",
+   "tr": "paska*, porno"
+  }
+ },
+ "fr": {
+  "light": "negre*, negro*, bougnoul*, youpin*, sale arabe*, sale juif*, sale noir*, gouine*, pede*, tapette*, tarlouze*, suicide toi, va te pendre, va te suicider, va crever, je vais te tuer, heil hitler, gazer les juifs",
+  "medium": "branler, branlette*, branleur*, branleuse*, brouter le cresson, clito, clitoris, connard*, connasse*, cramouille, emmerdeur*, emmerdeuse*, encule*, enculer, enculeur*, enfoire*, fille de pute, fils de pute, fdp, grognasse*, menage a trois, nique ta mere, nique ta race, ntm, pouffiasse*, pousse crotte, pute, putes, sac a foutre, sac a merde, salaud*, salope*, suce, trou du cul, trous du cul, turlute, tringler, troncher, zigounette, la putain de ta mere, ta gueule, ferme ta gueule, bite, bites, chatte, con, conne, connes, porno*, bander",
+  "strict": "bordel, caca, chier, chiottes, chiant*, couille*, cul, deconner, emmerdant*, emmerder*, foutre, merde*, merdeu*, pipi, pisser, putain*",
+  "harmless": "",
+  "common": {
+   "cs": "bordel, con, porno*",
+   "da": "bander, bite, bordel, con, fdp, pede*, pipi, porno*, pute",
+   "de": "bander, bite, bordel, con, fdp, porno*",
+   "en": "bite, bites, con, negro*, pede*, porno*",
+   "es": "caca, con, negro*, porno*",
+   "fi": "con, porno*, pute",
+   "hu": "bites, con, porno*",
+   "it": "caca, chiant*, con, merde*, negro*, pipi, porno*",
+   "ko": "con",
+   "nl": "bordel, con, merde*, porno*",
+   "no": "bite, con, pede*, pipi, pisser, porno*, pute",
+   "pl": "con, porno*",
+   "pt": "con, negro*, pede*, porno*",
+   "sv": "con, negre*, pede*, pipi, porno*, suce",
+   "tr": "porno*",
+   "zh": "con"
+  }
+ },
+ "hi": {
+  "light": "khudkushi kar le, khudkushi karle, ja ke mar ja, ja mar ja, mar ja saale, tujhe maar dunga, bhangi, chinki, chinkis, katua, katue, katwa, mulle, hijda, hijde, hijra, chakka, chakke, chamaar, chamar, आत महत या कर ले, मर जा, भंगी, हिजड ा, हिजड े, छक का, कटुआ, कटुए",
+  "medium": "balatkar*, behen chod*, behenchod*, bhenchod*, bhen chod, behan chod, bc, beti chod*, betichod*, bhadva*, bhadve, bhadwa*, bhadwe, bhosad*, bhosdi*, bhosda, bhosari*, boobe, chinaal, chod, chodu*, chutiya*, chutia*, chutiye*, chootia*, chootiya*, choot, choochi, chudai*, chut, chutad*, gaand*, gand mara, gand mar, gandu*, gashti, harami, haramkhor*, haramzad*, jhant*, jhatu, kamina, kamine, kaminey, kutta kamina, kutte ki aulad, kutte ki jat, kuttiya, kutiya, loda, lode, lodu, lauda, laude, lavda, lavde, lund, lund choos*, maa ki chut, maa ki aankh, madar chod*, madarchod*, mc bc, mooh mein le, mutth, mutthal, raand*, randi*, randwa, saali kutti, suar ki aulad, suar ke lund, tatte, teri maa ka bhosda, teri maa ki, tharki, चूतिया, चूतिये, मादरचोद, बहनचोद, भेनचोद, भोसडी*, भोसड ी*, गांडू, गांड, रंडी, लंड, लौड ा, लौड े, हरामी, हरामजादा, हरामजादे, कुत ते की औलाद, कमीना, कमीने, झांट, भड वा, भड वे, चुदाई",
+  "strict": "saala, saale, kutta, kutte, tatti, goo khaa, suar, साला, साले, कुत ता, कुत ते, टट टी, सूअर",
+  "harmless": "bbc",
+  "common": {
+   "ar": "bc",
+   "cs": "bc, chod, chodu*, chut, lode",
+   "da": "bc, lund",
+   "de": "bc, saale",
+   "en": "bc",
+   "es": "bc",
+   "fa": "bc",
+   "fi": "bc, katua, kutta, mulle",
+   "fr": "bc, chut",
+   "hu": "bc, randi*",
+   "it": "bc, lode",
+   "ja": "bc",
+   "ko": "bc",
+   "nl": "bc, gaand*",
+   "no": "bc, kutte, lund, randi*",
+   "pl": "bc, loda, lodu",
+   "pt": "bc, chamar",
+   "ru": "bc",
+   "sv": "bc, lund",
+   "tr": "bc",
+   "zh": "bc"
+  }
+ },
+ "hu": {
+  "light": "neger*, nigger*, buzi, buzik, buzerans, kocsog*, budos cigany*, mocskos cigany*, budos zsido*, mocskos zsido*, old meg magad, olj meg magad, akaszd fel magad, megollek, megdoglesz, dogolj meg, heil hitler, sieg heil",
+  "medium": "balfasz*, barom, barmok, bazmeg, baszd meg, basszatok meg, csocs*, fasz, faszfej*, faszkalap*, faszszopo*, faszok, geci, gecik, gecibb, hulye, hulyek, idiota, idiotak, kurva, kurvak, kurvat, kurafi*, kur, picsa, picsaba, picsat, pina, pinak, pinat, punci*, ribanc*, segg, seggfej*, seggbe, szajha, szajhak, szopj le, szopd ki, kibaszott*, kocsogok, pofa be, kuss, anyad, anyadat, porno, porno*, nyomorek*, retardalt*, pocs, pocsok, pocsom",
+  "strict": "a fenebe, baszik, basz, baszas, fing, fingok, fingik, francba, szar, szarok, szart, szarik, szaros, szarabb, szarsag",
+  "harmless": "",
+  "common": {
+   "cs": "kurva, porno",
+   "da": "kur, neger*, porno, porno*",
+   "de": "fing, kur, kuss, neger*, porno, porno*",
+   "en": "nigger*, porno, porno*",
+   "es": "idiota, porno, porno*",
+   "fi": "porno, porno*",
+   "fr": "porno, porno*",
+   "it": "idiota, porno, porno*",
+   "nl": "neger*, porno, porno*",
+   "no": "kur, neger*, nigger*, porno, porno*",
+   "pl": "buzi, idiota, kur, porno",
+   "pt": "idiota, porno, porno*",
+   "sv": "kurva, neger*, nigger*, porno*",
+   "tr": "kur, porno, porno*"
+  }
+ },
+ "it": {
+  "light": "negro, negri, frocio, froci, froscio, ricchione*, terrone, terroni, ammazzati, impiccati, devi morire, ti ammazzo, ebreo di merda, negro di merda, zingaro di merda, heil hitler, viva il duce, culattone*",
+  "medium": "allupato, arrapato, arrapata, bagascia, baldracca*, battona*, bocchinara*, bocchino, bocchini, chiavare, chiavata, ciucciami il cazzo, coglione, coglioni, ditalino, figlio di buona donna, figlio di puttana, figli di puttana, fica, figa, leccaculo, mignotta*, minchione*, nerchia, pecorina, pippone, pirla, pompino, pompini, puttana, puttane, puttaniere*, rincoglionit*, rottinculo, sborra*, scopare, scopata, sfigato di merda, slinguare, sorca, spompinare, sticchio, stronza, stronze, stronzo, stronzi, succhiami, sverginare, testa di cazzo, teste di cazzo, tette, troia, troie, trombare, vaffanculo, zoccola, zoccole, porco dio, dio cane, porca madonna, imbecille, imbecilli, porno*",
+  "strict": "cacca, cagare, cagata, cagate, cazzata, cazzate, cazzo, cazzi, cazzone, culo, culi, fottere, fottersi, fottiti, fottuto, incazzarsi, incazzat*, merda*, merde, merdoso, minchia, minchiata*, palloso, pisciare, porca miseria, porca puttana, rompiballe, rompipalle, scorreggiare, stronzata, stronzate",
+  "harmless": "cavallo di troia, guerra di troia",
+  "common": {
+   "cs": "porno*",
+   "da": "porno*",
+   "de": "porno*",
+   "en": "negro, porno*",
+   "es": "culo, negro, porno*",
+   "fi": "porno*, tette",
+   "fr": "merde, porno*, troie",
+   "hu": "porno*, tette",
+   "nl": "porno*",
+   "no": "porno*, tette",
+   "pl": "porno*",
+   "pt": "fica, merda*, negro, porno*",
+   "sv": "porno*",
+   "tr": "porno*"
+  }
+ },
+ "ja": {
+  "light": "死ね, 氏ね, 死んでしまえ, 自殺しろ, 首吊れ, 殺すぞ, 殺してやる, ぶっ殺す, ぶっころす, シナ人, 支那人, チョン公, チョンコ, 朝鮮人死ね, 朝鮮人帰れ, ニガー, 黒んぼ, ガイジ, 池沼, ハイル ヒトラー, ハイルヒトラー, 在日帰れ",
+  "medium": "アナル, イラマチオ, エッチしよ, オナニー, オマンコ, おまんこ, まんこ, マンコ, ちんこ, チンコ, ちんぽ, チンポ, おっぱい, オッパイ, クリトリス, クンニ, グループセックス, スカトロ, セックス, ディルド, デブ, ビッチ, フェラ, フェラチオ, ぶっかけ, ペニス, ポルノ, マザーファッカー, やりまん, ヤリマン, レイプ, 淫乱, 巨根, 巨乳, 強姦, 近親相姦, 射精, 手コキ, 獣姦, 性交, 中出し, 乳首, 売春婦, 変態, 乱交, 輪姦, 肛門, 膣, 痴女, 勃起, 犯すぞ, ブサイク, キモい, キチガイ, きちがい, クズ, カス野郎, 馬鹿野郎, バカ野郎, ばか野郎, 売女, 児童ポルノ, 風俗嬢, ファック",
+  "strict": "クソ, 糞, うんこ, ウンコ, ちくしょう, 畜生, バカ, 馬鹿, アホ, うざい, ウザい, おしっこ",
+  "harmless": "パチンコ, ジャクソン, フェラーリ, フェラガモ, フェライト, ファックス, デブリ, ガイジン, グレイプ, バカンス, バカラ, 性交際, 性交流, 性交換, 性交渉, 家畜生産",
+  "common": {
+   "zh": "勃起, 射精, 巨乳, 性交, 淫乱, 畜生"
+  }
+ },
+ "ko": {
+  "light": "나가 죽어*, 죽어버려*, 뒤져라*, 뒤질래*, 뒈져*, 죽여버린다*, 죽일년*, 짱깨*, 쪽바리*, 쪽발이*, 깜둥이*, 똥남아*, 뙤놈*, 게이새끼*, 하일 히틀러*, 홍어새끼*, 자살해라*, 자살해버려*",
+  "medium": "강간*, 개새끼*, 개새키*, 개자식*, 개좆*, 개년*, 계집년*, 근친*, 니기미*, 니미*, 니애미*, 느금마*, 딸딸이*, 또라이*, 미친놈*, 미친년*, 미친새끼*, 병신*, ᄇᄉ, 불알*, 빠구리*, 사까시*, 섹스*, 쌍놈*, 쌍년*, 썅년*, 쓰레기새끼*, 씨발놈*, 씨발년*, 암캐*, 야동*, 엠창*, 엄창*, 잡년*, 잡놈*, 좆*, 창녀*, 걸레년*, 포르노*, 호로새끼*, 화냥년*, 후레자식*, 후장*, 닥쳐*, 찐따*, 장애새끼*, 씹새끼*, 씹년*, 씹창*, 씹할*, 씹팔*, 이 새끼*, 자위행위*, 왕자지*",
+  "strict": "씨발*, 시발*, 씨팔*, 시팔*, ᄉᄇ*, ᄊᄇ*, ᄌᄅ, 지랄*, 젠장*, 제기랄*, 염병*, 옘병*, 육갑*, 존나*, 졸라*, 빌어먹을*, 미친*",
+  "harmless": "시발점*",
+  "common": {}
+ },
+ "nl": {
+  "light": "neger, negers, nikker*, kankerneger*, flikker*, kankerjood*, kutmarokkaan*, kankermarokkaan*, maak jezelf dood, pleeg zelfmoord, hang jezelf op, ik maak je dood, heil hitler, joden aan het gas",
+  "medium": "achter het raam zitten, aftrekken, afzuigen, beffen, boerenlul*, bokkenlul, botergeil, dombo, droogkloot, eikel, eikels, gedoogzone, geilneef, gratenkut, greppeldel, hoer, hoeren, hoerenloper*, hoerenzoon*, hoerig, klaarkomen, klerebeer, klootzak*, kontneuken, krentenkakker, kutwijf*, lul, lullen, lul de behanger, lulhannes, mafketel, matennaaier, neuken, geneukt, neukstier, opkankeren, kanker op, krijg kanker, kankerhoer*, kankerlijer*, oprotten, opsodemieter*, ouwehoer*, paardenlul, pijpbek*, pijpen, pleurislijder, portiekslet, rotzak*, rukhond, slet, sletten, sletterig, slik mijn zaad, snol, standje 69, sufferd*, teef, teringlijer*, triootje, trottoirteef, tyfuslijer*, verneuken, viespeuk*, vingeren, wijf, zakkenwasser*, zuiplap, mongool, mongolen, porno*, hou je bek, flamoes",
+  "strict": "kanker, tering, tyfus, gadverdamme, godverdomme, gvd, kak, klote, kloten, klootjesvolk, kont, kut, kutten, poep, poepen, pleuris, schijt, schijten, shit, stront, verkloten, verkankerd, zeiken, zeiker*",
+  "harmless": "kaak, negeer",
+  "common": {
+   "cs": "porno*",
+   "da": "neger, porno*, shit, slet",
+   "de": "kont, neger, porno*, shit",
+   "en": "porno*, shit",
+   "es": "porno*",
+   "fi": "porno*, shit",
+   "fr": "porno*, shit",
+   "hu": "kut, neger, porno*",
+   "it": "porno*",
+   "no": "kut, neger, porno*, shit, slet",
+   "pl": "kont, porno*, shit",
+   "pt": "porno*",
+   "ru": "kak",
+   "sv": "kak, neger, porno*, shit, slet",
+   "tr": "kont, porno*",
+   "zh": "shit"
+  }
+ },
+ "no": {
+  "light": "neger, negere, negeren, nigger*, pakkis*, svarting*, svartskalle*, homojævel, homojævler, jødesvin*, jødejævel, ta livet ditt, ta livet av deg, heng deg, gå og dø, jeg skal drepe deg, heil hitler",
+  "medium": "drittsekk*, fitte*, fitta, hore, horer, horunge*, horebukk, idiot, idioter, kuk, kuken, kuker, kukene, knulle*, morraknuller*, morrapuler*, pule, puling, pikk, pikken, rasshøl*, rasshull*, rævhøl*, rævhull*, runke*, sotrør*, ståpikk*, tispe, tisper, mongo, mongis, porno*, hold kjeft, svin, kukhue*, kuksuger*, din jævel",
+  "strict": "dritt, faen*, faen i helvete, fanken, fy faen, forbanna*, forbannet, forjævlig, føkk*, helvete*, jævel, jævla, jævlig*, jævler, pokker, ræv, ræva, rævva, ræven, satan, skitt, svartheiteste, shit",
+  "harmless": "",
+  "common": {
+   "cs": "hore, idiot, porno*",
+   "da": "hore, idiot, idioter, kuk, neger, pikken, pokker, porno*, ræv, ræven, satan, shit, svin",
+   "de": "dritt, hore, horer, idiot, kuken, neger, porno*, satan, shit",
+   "en": "fitte*, idiot, nigger*, porno*, puling, satan, shit",
+   "es": "faen*, porno*",
+   "fi": "porno*, satan, shit",
+   "fr": "idiot, porno*, satan, shit",
+   "hu": "neger, nigger*, porno*, satan",
+   "it": "faen*, fitta, porno*",
+   "nl": "idiot, neger, negeren, pikken, porno*, satan, shit",
+   "pl": "porno*, shit",
+   "pt": "porno*",
+   "sv": "fitta, forbanna*, helvete*, idiot, idioter, kuk, kuken, neger, nigger*, porno*, satan, shit, svin",
+   "tr": "porno*, satan",
+   "zh": "shit"
+  }
+ },
+ "pl": {
+  "light": "czarnuch*, pedał, pedały, pedale, pedalstwo, ciota, cioty, zydek, zydki, zydzie, do gazu, zabij sie, powies sie, zabije cie, asfalt jebany, heil hitler, jebac zydow, jebac ukrai*, ciapaty, ciapaci, ciapak*",
+  "medium": "burdel, burdelmama, chujek, cipa, cipka*, cipy, debil*, dupek, dupki, dziwka*, dziwki, dziwko, fiut*, huj ci w dupe, chuj ci w dupe, idiota, idiotka, idioci, kutafon*, kutas*, lizac pałe, obciagac chuja, obciagac fiuta, obciagac loda, obciagnij, pojeb*, popierdolon*, robic loda, rucha*, wyrucha*, skurwysyn*, skurwiel*, suka, suko, szmata, szmato, frajer*, cwel*, spierdalaj*, wypierdalaj*, porno*, zdzira*, kretyn*, morda w kubeł, zamknij morde, cycki",
+  "strict": "chuj*, huj, chujnia, cholera, dupa, dupy, dupe, gowno*, gowna, jajco, jebac*, jebany*, jebana*, jebane*, jebie*, kurwa*, kurwy, kurwe, kurwie*, pieprzy*, pierdol*, pierdziel*, pierdole, ja pierdole, pierdziec, pizda, pizdy, pizde, srac, sraczka, syf, wkurw*, zajebist*, zajebis*, zajebac",
+  "harmless": "",
+  "common": {
+   "cs": "debil*, porno*",
+   "da": "porno*",
+   "de": "porno*",
+   "en": "cholera, porno*",
+   "es": "debil*, idiota, porno*",
+   "fi": "porno*",
+   "fr": "cholera, debil*, dupe, pedale, porno*",
+   "hu": "fiut*, idiota, porno*, srac",
+   "it": "idiota, porno*",
+   "nl": "cholera, porno*",
+   "no": "porno*",
+   "pt": "idiota, porno*",
+   "sv": "porno*",
+   "tr": "porno*"
+  }
+ },
+ "pt": {
+  "light": "viado, viados, viadinho*, paneleiro*, sapatão, crioulo*, preto imundo, preta imunda, macaco imundo, mata te, se mate, vai se matar, vou te matar, morre desgraç*, heil hitler, traveco*",
+  "medium": "biscate*, bosta seca, boceta*, buceta*, cabrão, cabrões, chochota, xoxota*, xota, chupa meu, colhões, cona, corno, cornos, corna, dar o rabo, esporra, porra na cara, filho da puta, filha da puta, filhos da puta, fdp, foder, fodido*, gozar na, grelho, homem gay, idiota*, imbecil, imbecis, otario*, otaria*, punheta*, puta, putas, puta que pariu, puta que te pariu, pqp, putaria, putinha*, quenga*, rapariga de merda, retardad*, safada, siririca*, suruba, transar, vadia*, vagabunda*, vai te foder, vai se foder, vsf, vtnc, vai tomar no cu, tomar no cu, xana, xereca*, clitoris, penis, pau no cu, pau duro, arrombad*, porno, pica",
+  "strict": "bosta, bunda, cacete, cagar, cagada, cagado, caralho*, crl, cu, cus, cuzão, cuzinho, desgraça, foda, foda se, merda*, mijar, peidar, porra",
+  "harmless": "pica pau",
+  "common": {
+   "cs": "bunda, penis, porno",
+   "da": "fdp, foder, penis, porno",
+   "de": "fdp, penis, porno",
+   "en": "cu, foder, penis, porno",
+   "es": "cagada, cagado, cagar, cu, idiota*, imbecil, pica, porno, puta, putas",
+   "fi": "penis, porno, puta",
+   "fr": "cu, fdp, penis, porno",
+   "hu": "idiota*, porno",
+   "it": "corna, corno, cu, idiota*, merda*, porno",
+   "ko": "cu",
+   "nl": "cu, penis, porno",
+   "no": "penis, porno, puta",
+   "pl": "idiota*, penis, porno",
+   "sv": "foda, foder, penis",
+   "tr": "bunda, penis, porno"
+  }
+ },
+ "ru": {
+  "light": "убеи себя, убеися, сдохни, повесься, выпились, я тебя убью, чурка*, чурки, хач, хачи, хачеи, жид, жиды, жидов, жидовка, пидор*, пидар*, пидорас*, педик*, черножопыи*, черножопые, ниггер*, негритос*, хохол, хохлы, кацап*, узкоглаз*, хаиль гитлер, зиг хаиль, гомосек*, chernozhop*, pidar*, pidor*, ubey sebya",
+  "medium": "блядь, бляди, блядина*, блядун*, шалава*, шалавы, шлюха*, шлюхи, проститутка, гандон*, гондон*, говнюк*, ебало, ебальник*, ебанутыи, ебанутая, ебанат*, долбоеб*, далбаеб*, ублюдок*, ублюдки, уебок*, уебище*, уебки, жополиз*, залупа*, малофья, манда, мандавошка, мудак*, мудаки, мудила*, мудило, мудозвон*, пизда, пизды, пизду, во пизду, дать пизды, сука, суки, сучка, сучки, сукин сын, сволочь, сволочи, стерва, сиськи, дрочить, дрочи*, дрочу, соси, отсоси*, минет*, трахать*, трахну, трахал*, хуесос*, хуеплет*, хуило*, порно*, заткнись, заткни ебало, твою мать, еб твою мать, идиот, идиоты, идиотка, дебил*, урод, уроды, тварь, mudak*, dolboeb*, suka, blyad*, pizda",
+  "strict": "блять, бля, блядскии*, выебываться, говно*, говна, дерьмо, дерьма, ебать*, ебаныи*, ебаная, ебаные, ебнуть, ебет, еби, ебу, ебут, ебаныи, жопа, жопу, жопы, жопои, заебал*, заебись, заебало, наебать, наебал*, невъебенныи*, обосрал*, охуел*, охуеть, охуенно, охуительно, пиздец*, пиздато, пиздит*, распиздяи*, спиздил*, срать, ссать, насрать, нахуи, на хуи, на хуя, ни хуя, нихуя, похуи, по хуи, похер, хер, хрен, хуи, хуя, хую, хуем, хуево, хуевыи*, хуиня, хуиню, хуинеи, cyka, blyat",
+  "harmless": "",
+  "common": {
+   "pl": "suka"
+  }
+ },
+ "sv": {
+  "light": "neger, negrer, negern, nigger*, blatte, blattar, blattejavel, svartskalle*, svartskallar, bogjavel*, bogjavlar, ta livet av dig, ta sjalvmord, hang dig, gå och do, jag ska doda dig, judesvin*, judejavel*, heil hitler, sieg heil, zigenarjavel*",
+  "medium": "fitta, fittor, fittig, discofitta, horor, horunge*, horungar, idiot, idioter, knulla*, kuk, kukar, kuken, kuksugare, kuksås, kottnacke, kotthuvud, luder, mutta, ollon, runka*, rovhål*, rovknulla*, rovslickare, skaggbiff, slampa*, slampor, snorre, satta på dig, cp skadad, efterbliven*, mongo, porr, håll kaften, dra åt helvete, din javel, javla hora, horan",
+  "strict": "arsle, arslet, fy fan, for fan, forbannad*, for helvete, helvete*, javel, javla*, javlar, javligt, piss, rov, roven, satan, skit, skita, skiten, skit ner dig, tusan, fan ta dig, vad fan",
+  "harmless": "",
+  "common": {
+   "cs": "horor, idiot",
+   "da": "horor, idiot, idioter, kuk, luder, neger, satan",
+   "de": "horor, idiot, kuken, luder, neger, satan",
+   "en": "horor, idiot, nigger*, piss, satan",
+   "es": "horor",
+   "fi": "mutta, satan",
+   "fr": "idiot, satan",
+   "hu": "horor, neger, nigger*, satan",
+   "it": "fitta, horor",
+   "nl": "horor, idiot, neger, satan",
+   "no": "fitta, helvete*, idiot, idioter, javel, kuk, kuken, neger, nigger*, piss, satan, skit, skiten, snorre",
+   "pl": "horor",
+   "pt": "horor",
+   "tr": "satan"
+  }
+ },
+ "tr": {
+  "light": "kendini oldur, kendini as, git ol, geber, gebertirim, seni oldururum, ibne*, zenci kopek, pis zenci*, yahudi kope*, pis kurt*, pis ermeni*, pis suriyeli*, heil hitler, nonoş*",
+  "medium": "amcik*, amcig*, amina koy*, aminakoy*, amk, amq, aq, anani sik*, dalyarak*, gavat*, gotveren*, got veren*, gerizekali*, geri zekali*, aptal, salak, kahpe*, kaltak*, kaltag*, kevaşe*, orospu*, oç, otuz birci*, otuzbirci*, pezevenk*, piç, piçler, piç kurusu, porno*, puşt*, saksocu*, sikerim, sikeyim, sikik*, sikimi*, sikmek, surtuk*, şerefsiz*, taşak*, taşag*, yarak, yaraklar, yaragi*, yarrak*, yarrag*, yavşak*, yarrami*, kapa çeneni, hassiktir*, sikişmek, sikişme, sikişen, siktir, siktirgit, siktirin, siktirsin, anani avradini, bacini sik*",
+  "strict": "bok, boktan, bok gibi, got, gotu, gotun, gotler, kahretsin, lan amina, osuruk, siçmak, siçti*, siçayim, siçarim, lanet olsun",
+  "harmless": "",
+  "common": {
+   "cs": "bok, got, porno*",
+   "da": "bok, got, porno*",
+   "de": "bok, got, porno*",
+   "en": "bok, got, porno*",
+   "es": "bok, got, porno*",
+   "fa": "bok",
+   "fi": "amk, bok, got, porno*",
+   "fr": "bok, got, porno*",
+   "hi": "bok, got",
+   "hu": "bok, got, porno*",
+   "it": "bok, got, porno*",
+   "ja": "bok, got",
+   "ko": "bok, got",
+   "nl": "bok, got, porno*",
+   "no": "bok, got, porno*",
+   "pl": "bok, got, porno*",
+   "pt": "bok, got, porno*",
+   "sv": "bok, got, porno*",
+   "zh": "bok"
+  }
+ },
+ "zh": {
+  "light": "去死, 去死吧, 自杀吧, 自殺吧, 死全家, 全家死, 我要杀了你, 支那, 支那人, 黑鬼, 尼哥, 死基佬, 死人妖, 死同性恋, 蝗虫滚, 冚家鏟, 咸家鏟, 冚家拎, 咸家伶, 杂种, 雜種, 躝癱, 希特勒万岁",
+  "medium": "下贱, 下賤, 乳交, 他奶奶的, 他妈的, 他媽的, 他娘的, 他马的, 她妈的, 它妈的, 傻比, 傻逼, 傻屄, 煞笔, 你妈的, 你媽的, 你娘的, 你妈逼, 你妈死了, 你媽死了, 尼玛死, 妈逼, 妈比, 妈个比, 妈了个逼, 婊子, 賤人, 贱人, 贱货, 贱逼, 做爱, 做愛, 口交, 肛交, 性交, 叫床, 吹箫, 巨乳, 屁眼, 屄*, 屌你, 干你妈, 干你娘, 幹你娘, 幹你媽, 干你老母, 干死你, 强奸, 強姦, 轮奸, 輪姦, 奸你, 操你*, 操妳*, 操逼, 肏*, 日你妈, 日你老母, 打炮, 嫖娼, 妓女, 淫荡, 淫蕩, 淫妇, 淫婦, 淫水, 骚货, 騷貨, 骚逼, 荡妇, 烂货, 爛貨, 烂逼, 王八蛋, 王八羔子, 狗日的, 狗娘养的, 狗杂种, 瘪三, 白痴, 白癡, 脑残, 腦殘, 智障, 贼你妈, 阳具, 阴茎, 陰莖, 阴道, 雞巴, 鸡巴, 鸡吧, 小鸡鸡, 龟头, 龜頭, 射精, 色情, 婊子养的, 滚你妈, 屌你老母, 𨳒你*, 你老母, 戇鳩, 撚樣, 死八婆, 臭婊子, 臭傻逼, 草泥马, 草泥馬, cnm, nmsl, tmd",
+  "strict": "卧槽, 我操, 我草, 臥槽, 妈的, 媽的, 靠北, 靠腰, 靠杯, 屎忽, 吃屎, 狗屁, 放屁, 该死的, 滚蛋, 滾蛋, 仆街, 硬膠, 笨蛋, 特么的, 麻痹的",
+  "harmless": "口交通, 口交易, 口交汇, 口交叉, 口交警, 口交接, 性交往, 性交友, 性交流, 做爱心, 做爱国, 做爱吃, 妈妈的, 我操作, 我操场, 我操心, 我操控, 我草莓, 我草原",
+  "common": {
+   "ja": "射精, 巨乳, 強姦, 性交, 支那"
+  }
+ }
+}

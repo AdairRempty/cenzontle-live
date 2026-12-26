@@ -3,7 +3,7 @@
 use crate::counters::{self, Counter};
 use crate::moderation::{self, Filter};
 use crate::sounds::Sounds;
-use crate::{languages, paths, voice};
+use crate::{hotkeys, languages, paths, voice};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -117,8 +117,10 @@ pub struct Config {
     /// Control OBS. Its password is not here: see `obs::PASSWORD_FILE`.
     pub obs: bool,
     pub obs_address: String,
-    /// Ctrl+Alt+P/S/C/M on Windows. Applied when the app opens.
+    /// The shortcuts of `shortcuts` work from any window, on Windows.
     pub hotkeys: bool,
+    /// The keys of each command: "pause" -> "ctrl+alt+p". Without keys, it has no shortcut.
+    pub shortcuts: BTreeMap<String, String>,
     /// On Windows, the panel opens in the user's browser instead of its own window.
     pub panel_in_browser: bool,
     /// What closing the window does, on Windows, or leaving the app with “Back” in the middle of a live, on Android:
@@ -128,6 +130,8 @@ pub struct Config {
     pub read_other_alphabets: bool,
     /// Asks GitHub, when the app opens, whether there is a newer version. It only tells.
     pub check_updates: bool,
+    /// Also those that come out to be tried, before each final one.
+    pub trial_versions: bool,
 }
 
 /// Whoever meets any of them is read. Without `everyone` or any other, nobody is.
@@ -501,10 +505,12 @@ impl Default for Config {
             obs: false,
             obs_address: "localhost:4455".into(),
             hotkeys: false,
+            shortcuts: hotkeys::usual(),
             panel_in_browser: false,
             on_close: "ask".into(),
             read_other_alphabets: true,
             check_updates: true,
+            trial_versions: false,
         }
     }
 }
@@ -663,6 +669,22 @@ impl Config {
         Ok(new)
     }
 
+    /// As they come, except who you are, your language and who and what you block: nobody should come back by surprise.
+    pub fn factory(&self) -> Self {
+        let factory = Self::default();
+        let previous = factory.language.clone();
+        let mut new = Config {
+            username: self.username.clone(),
+            language: self.language.clone(),
+            ignored_users: self.ignored_users.clone(),
+            blocked_words: self.blocked_words.clone(),
+            allowed_words: self.allowed_words.clone(),
+            ..factory
+        };
+        new.switch_from(&previous);
+        new.normalize()
+    }
+
     /// When the language changes, so does everything nobody customised: phrases, chat commands and a voice that
     /// no longer fits.
     pub fn switch_from(&mut self, previous: &str) {
@@ -712,8 +734,8 @@ impl Config {
             list.iter_mut().for_each(|s| *s = s.trim().to_lowercase());
             list.retain(|s| !s.is_empty());
         }
-        self.moderation = moderation::levels(&self.moderation);
-        self.filter = Filter::new(&self.moderation, &self.allowed_words);
+        self.moderation = moderation::levels(&self.moderation, &self.language);
+        self.filter = Filter::new(&self.moderation, &self.language, &self.allowed_words);
         for r in &mut self.gifts {
             for field in [&mut r.original, &mut r.one, &mut r.many] {
                 *field = field.trim().to_string();
@@ -747,6 +769,7 @@ impl Config {
         self.wheel.retain(|o| !o.is_empty());
         self.wheel.truncate(MAX_ON_WHEEL);
         self.quiz = self.quiz.normalize();
+        hotkeys::normalize(&mut self.shortcuts);
         for r in &mut self.reminders {
             r.text = r.text.trim().to_string();
             r.minutes = r.minutes.clamp(1, 24 * 60);
@@ -929,5 +952,19 @@ mod tests {
         assert!(write_with(&file, b"bad", |_| Err(io::ErrorKind::StorageFull.into())).is_err());
         assert_eq!((fs::read(&file).unwrap(), fs::read_dir(&folder).unwrap().count()), (b"good".to_vec(), 1));
         fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn the_factory_settings_keep_who_you_are_and_who_you_block() {
+        let mine = Config::default().with_changes(
+            r#"{"username":"ana","language":"es","volume":20,"voice":"piper:es_MX-ald-medium","ignored_users":["troll"],"blocked_words":["x"],
+                "shortcuts":{"wheel":"f9"},"hotkeys":true,"wheel":["Sing"],"counters":[{"name":"Deaths","value":3}]}"#
+                .as_bytes(),
+        );
+        let new = mine.unwrap().factory();
+        assert_eq!((new.username.as_str(), new.language.as_str(), new.volume, new.hotkeys), ("ana", "es", 100, false));
+        assert_eq!((new.ignored_users.len(), new.blocked_words.len(), new.wheel.len(), new.counters.len()), (1, 1, 0, 0));
+        assert_eq!((new.shortcuts, new.voice), (hotkeys::usual(), String::new()));
+        assert_eq!(new.phrases.follow, languages::factory("es").phrases.follow);
     }
 }

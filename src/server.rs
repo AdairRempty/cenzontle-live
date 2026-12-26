@@ -17,7 +17,7 @@ use crate::text::clean;
 use crate::tiktok::{Kind, Person};
 #[cfg(not(target_os = "android"))]
 use crate::visit;
-use crate::{backup, downloads, game, gifts, languages, obs, paths, people, profiles, songs, spotify, streamerbot, voice};
+use crate::{backup, downloads, game, gifts, languages, obs, paths, people, profiles, songs, spotify, streamerbot, updates, voice};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::fs;
@@ -592,10 +592,12 @@ fn respond(p: &Request, permission: Permission, wait: bool, state: &'static Stat
                     "automatic_voice": automatic.as_ref().map(|a| &a.0),
                     "automatic_fits": automatic.as_ref().is_none_or(|a| a.1),
                     "catalog": downloads::catalog().map(|v| (v, downloads::license(v))).collect::<Vec<_>>(),
+                    "word_lists": languages::moderated(),
                     "files": list_files(),
                     "downloadable": downloads::available(),
                     "windows": cfg!(windows),
                     "android": cfg!(target_os = "android"),
+                    "from_store": updates::from_store(),
                     "can_visit": can_visit(state),
                     "can_quit": p.local && !state.no_speakers && !cfg!(target_os = "android"),
                     "no_speakers": state.no_speakers,
@@ -634,14 +636,8 @@ fn run_command(p: &Request, state: &'static State) -> Result<(), (u16, String)> 
     let data = || serde_json::from_str::<Value>(&to_text(&p.body)).map_err(|e| (400, format!("Invalid data: {e}")));
     let text = |v: &Value, k: &str| v[k].as_str().unwrap_or_default().to_string();
     match p.path.as_str() {
-        "/config" => {
-            state.change_config(|c| c.with_changes(&p.body)).map_err(|e| (400, format!("Invalid settings: {e}")))?;
-            let saved = save(state);
-            obs::adjust(state, false);
-            #[cfg(windows)]
-            crate::window::adjust();
-            saved
-        }
+        "/config" => replace_config(state, |c| c.with_changes(&p.body).map_err(|e| (400, format!("Invalid settings: {e}")))),
+        "/factory-settings" => replace_config(state, |c| Ok(c.factory())),
         #[cfg(not(target_os = "android"))]
         "/quit" => {
             // Only whoever sits at the computer: from outside nobody could open it again.
@@ -654,6 +650,14 @@ fn run_command(p: &Request, state: &'static State) -> Result<(), (u16, String)> 
                 state.quit()
             });
             Ok(())
+        }
+        // The program changes for another: it takes the same as closing it.
+        #[cfg(any(windows, target_os = "linux"))]
+        "/update" => {
+            if state.no_speakers || !p.local {
+                return Err((403, "The app can only be updated from its own computer.".into()));
+            }
+            state.update().map_err(bad)
         }
         // The Android app shows TikTok's page itself, and brings what it got.
         #[cfg(target_os = "android")]
@@ -820,10 +824,9 @@ fn run_command(p: &Request, state: &'static State) -> Result<(), (u16, String)> 
             save(state)
         }
         "/restore" => {
+            let before = state.config();
             backup::restore(data()?, state)?;
-            let saved = save(state);
-            obs::adjust(state, false);
-            saved
+            settled(state, &before)
         }
         "/minecraft-connect" => game::connect(&data()?, state),
         "/streamerbot-connect" => streamerbot::connect(&data()?, state),
@@ -882,6 +885,24 @@ fn run_command(p: &Request, state: &'static State) -> Result<(), (u16, String)> 
 fn who(d: &Value) -> Person {
     let text = |k: &str| d[k].as_str().unwrap_or_default().trim().to_string();
     Person { id: text("id").parse().unwrap_or(0), username: text("username").trim_start_matches('@').to_lowercase(), nick: text("nick"), ..Default::default() }
+}
+
+fn replace_config(state: &'static State, f: impl FnOnce(&Config) -> Result<Config, (u16, String)>) -> Result<(), (u16, String)> {
+    let before = state.config();
+    state.change_config(f)?;
+    settled(state, &before)
+}
+
+/// Saves the settings, and what does not look at them all the time finds out.
+fn settled(state: &'static State, before: &Config) -> Result<(), (u16, String)> {
+    let (saved, now) = (save(state), state.config());
+    if (before.check_updates, before.trial_versions) != (now.check_updates, now.trial_versions) {
+        updates::check(state);
+    }
+    obs::adjust(state, false);
+    #[cfg(windows)]
+    crate::window::adjust();
+    saved
 }
 
 fn save(state: &State) -> Result<(), (u16, String)> {
@@ -1117,6 +1138,13 @@ mod tests {
         assert_eq!(request("GET", "/panel", l, false, false), 403);
         assert_eq!((request("POST", "/obs-stream", l, true, true), request("POST", "/obs-stream", l, false, true)), (409, 403));
         assert_eq!((request("GET", "/obs", l, false, false), request("POST", "/obs-connect", l, true, false)), (403, 403));
+        // Putting another program in place, only whoever sits at the computer. 400: there is none newer.
+        #[cfg(any(windows, target_os = "linux"))]
+        assert_eq!(
+            [(l, true, true), (l, false, true), (l, true, false), ("192.168.1.5:8765", true, false), ("bad.com", true, true)]
+                .map(|(host, panel, local)| request("POST", "/update", host, panel, local)),
+            [400, 403, 403, 403, 401]
+        );
         // Overlays can be opened from another computer.
         assert_eq!(request("GET", "/overlay", "192.168.1.5:8765", false, false), 200);
         assert_eq!(request("GET", "/state", "192.168.1.5:8765", false, false), 200);

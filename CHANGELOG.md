@@ -5,6 +5,22 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions
 [Semantic Versioning](https://semver.org).
 
+## [1.1.0-rc.3] - 2026-12-26
+
+### Added
+
+- On Windows and Linux, the notice of a newer version updates the app with one click: it downloads it, checks that it was signed
+  by its author, puts it in place and opens again as it was. Never during a live, and the previous version stays next to it. The
+  Microsoft Store and Android keep updating their own.
+- **Settings** › **Updates** can also tell you about trial versions. It is off until you turn it on.
+- Moderation in 20 more languages, each with its own level: German, Arabic, Chinese, Korean, Czech, Danish, Finnish, French,
+  Hindi, Hungarian, Italian, Japanese, Dutch, Norwegian, Persian, Polish, Portuguese, Russian, Swedish and Turkish. They are added in
+  **What is read aloud** and do nothing until then. They do not block everyday words of the language of your live.
+- On Windows, you choose the keys of each shortcut in **Settings** › **Keyboard shortcuts**. There are three new ones: the timer, picking
+  a winner and spinning the wheel. They work right away, without opening the app again.
+- **Restore the default settings**, in **Settings** › **Profiles**. It asks first, it can be undone, and who and what you block stays.
+- The [manual](docs/MANUAL.md) explains how to set up every part with numbered pictures, for whoever has never used a program like this.
+
 ## [1.1.0-rc.2] - 2026-12-26
 
 ### Added

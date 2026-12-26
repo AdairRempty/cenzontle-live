@@ -291,6 +291,27 @@ paths:
           $ref: '#/components/responses/Text'
         '403':
           $ref: '#/components/responses/Text'
+  /update:
+    post:
+      summary: Puts the newer version in place and opens it; only from its own computer, and never in a live
+      tags:
+      - Commands
+      operationId: update
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
   /reset:
     post:
       summary: Saves the figures and starts from zero
@@ -1417,6 +1438,27 @@ paths:
               properties:
                 name:
                   type: string
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /factory-settings:
+    post:
+      summary: Puts the settings back to how they came, except the username, the language and who and what is blocked
+      tags:
+      - Commands
+      operationId: factory-settings
+      parameters:
+      - $ref: '#/components/parameters/Panel'
       responses:
         '200':
           description: How the voice is now

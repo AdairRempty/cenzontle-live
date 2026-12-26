@@ -34,6 +34,7 @@
     <li>You can connect before going live: the app waits for the stream to start.</li>
     <li>A message with a blocked word is skipped entirely, on screen too. The name of whoever writes also counts.</li>
     <li>Moderation: each language has its own list, with three levels. It sees through disguises like “sh1t” or “s h i t”. No list catches everything.</li>
+    <li>Add those of other languages with “+ Language”. They do not block everyday words of the language of your live.</li>
     <li>If it blocks something that is normal in your live, add it to “Allowed words”.</li>
     <li>Tap or click a chat message to block that person or a word, skip it, or give them their own voice. Whatever you block also disappears from the overlays and from what is waiting to be read.</li>
     <li>To ignore someone you can also type their @username or their name; accents and fancy letters don't matter. By @ or from the chat, changing their name won't get them around it.</li>
@@ -104,7 +105,7 @@
     <li>With “Required gift”, each of those gifts is worth one song, with no waiting.</li>
     <li>Your own Spotify app, just once and with a Premium account:<ol>
       <li>Go to <a href="https://developer.spotify.com/dashboard" rel="noreferrer">developer.spotify.com/dashboard</a> and press “Create app”.</li>
-      <li>Under “Redirect URIs” paste the address shown in the Songs section, exactly as it is, and press “Add”. Choose “Web API” and save. If Spotify says “redirect_uri: Not matching configuration”, that address is missing there or is not identical.</li>
+      <li>Under “Redirect URIs” paste the address shown in the Songs section, exactly as it is, press “Add” and then “Save”. If Spotify says “redirect_uri: Not matching configuration”, that address is missing there or is not identical.</li>
       <li>Copy the “Client ID”, paste it in the app and press “Connect Spotify”. The “Client secret” isn't needed.</li>
       <li>Playing from another account? Add it under “User Management” in your Spotify app.</li>
     </ol></li>
@@ -146,12 +147,13 @@
     <li>On Windows, when you close the window the app asks whether to keep reading in the background or quit. In “When I close the window” you pick one of them for good, or to be asked again.</li>
     <li>On Android it is the same when you leave with “Back” during a live. The home button and turning the screen off never close it. If you swipe it away from the recent apps, it only closes if you picked “Quit the app”.</li>
     <li>The backup takes your settings and the points, for another computer or just in case. The addresses of your webhooks stay here: whoever has one can use it.</li>
-    <li>When the app opens, it asks GitHub whether there is a newer version, and only tells you. In “Updates” you can turn it off.</li>
+    <li>When the app opens, it asks GitHub whether there is a newer version, and only tells you. In “Updates” you can turn it off, or ask for trial versions too.</li>
+    <li>On Windows and Linux, “Update” puts it in place and opens the app again, with your settings. It checks that it is the author's first, and never does it during a live.</li>
   </ul></details>
   <details data-theme="programs"><summary>Stream Deck, shortcuts and other programs</summary><ul>
     <li><code>cenzontle-live --command skip</code> sends a command to the open app. Also: <code>pause</code>, <code>mute</code>, <code>clear</code>, <code>winner</code>.</li>
     <li>With OBS: <code>--command "obs-scene Game"</code> switches scenes. Also: <code>obs-show</code>, <code>obs-hide</code> and <code>obs-mute</code> with a name; <code>obs-clip</code>, <code>obs-stream</code>, <code>obs-stream-stop</code>, <code>obs-record</code> and <code>obs-record-stop</code>.</li>
-    <li>On Windows, “Keyboard shortcuts” in Settings lets you pause, skip, clear and mute from any window: Ctrl+Alt+P, S, C and M. They start working when you reopen the app.</li>
+    <li>On Windows, “Keyboard shortcuts” in Settings lets you pause, skip, clear, mute, start the timer, pick a winner and spin the wheel from any window, with the keys you choose.</li>
     <li>Your own program can receive the events at <code>/events</code>. See <code>API.md</code>.</li>
   </ul></details>
   <details data-theme="problems"><summary>Something does not work</summary><dl>
@@ -164,7 +166,7 @@
     <dt>It reads with another accent</dt><dd>Your computer has no voice in that language. Download one in “Voice”.</dd>
     <dt>“Could not download…”</dt><dd>Check your connection and try again in a few minutes. An antivirus or the network of a school or a job may be blocking it.</dd>
     <dt>LIVE Studio says that the link is not valid</dt><dd>In Overlays, choose “The links are for: TikTok LIVE Studio” and copy it again.</dd>
-    <dt>“redirect_uri: Not matching configuration”</dt><dd>The address in “Songs” is missing in your Spotify app or is not identical. Copy it with its button, paste it there and press “Add” and “Save”.</dd>
+    <dt>“redirect_uri: Not matching configuration”</dt><dd>The address in “Songs” is missing in your Spotify app or is not identical. Copy it with its button. In your Spotify app, go down to “App details”, press “Edit”, paste it in “Redirect URIs”, press “Add” and save.</dd>
     <dt>Opening the app again does not open another one</dt><dd>There is only one at a time: it shows you the one that was open. To close it use “Quit the app”; closing its window is not enough.</dd>
     <dt>“Another program is using port 8765”</dt><dd>Close it, or open the app with <code>--port 8770</code> and copy your overlay links again.</dd>
     <dt>The phone asks for a password</dt><dd>It is the one the app was opened with on the computer, not TikTok's.</dd>
@@ -182,6 +184,7 @@
     <li>Puedes conectar antes de empezar: la app espera a que abras el directo.</li>
     <li>Un mensaje con una palabra bloqueada no se lee entero, ni sale en pantalla. También cuenta el nick.</li>
     <li>Moderación: cada idioma trae su lista, con tres niveles. Reconoce disfraces como «m13rda» o «m i e r d a». Ninguna lista lo atrapa todo.</li>
+    <li>Agrega las de otros idiomas con «+ Idioma». No bloquean palabras normales del idioma de tu directo.</li>
     <li>Si bloquea algo que en tu directo es normal, agrégalo a «Palabras permitidas».</li>
     <li>Toca o haz clic en un mensaje del chat para bloquear a esa persona o una palabra, saltarlo o darle voz propia. Lo bloqueado desaparece también de los overlays y de lo que falta por leer.</li>
     <li>Para ignorar a alguien también puedes escribir su @usuario o su nombre, sin importar acentos ni letras de adorno. Con el @ o desde el chat no se escapa aunque cambie de nombre.</li>
@@ -250,7 +253,7 @@
     <li>Con «Regalo que hace falta», cada regalo de esos da derecho a una canción, sin esperar turno.</li>
     <li>Tu propia app de Spotify, una sola vez y con cuenta Premium:<ol>
       <li>Entra en <a href="https://developer.spotify.com/dashboard" rel="noreferrer">developer.spotify.com/dashboard</a> y pulsa «Create app».</li>
-      <li>En «Redirect URIs» pega la dirección que sale en la sección Canciones, tal cual, y pulsa «Add». Elige «Web API» y guarda. Si Spotify dice «redirect_uri: Not matching configuration», esa dirección falta ahí o no es idéntica.</li>
+      <li>En «Redirect URIs» pega la dirección que sale en la sección Canciones, tal cual, y pulsa «Add» y luego «Save». Si Spotify dice «redirect_uri: Not matching configuration», esa dirección falta ahí o no es idéntica.</li>
       <li>Copia el «Client ID», pégalo en la app y pulsa «Conectar Spotify». El «Client secret» no hace falta.</li>
       <li>¿La cuenta que suena es otra? Agrégala en «User Management», en tu app de Spotify.</li>
     </ol></li>
@@ -260,7 +263,7 @@
     <li><strong>La app es solo un control remoto: no reproduce ni transmite música.</strong> Spotify es para uso personal y no da derecho a transmitir la suya. Escúchala con audífonos y deja su sonido fuera del directo: TikTok puede silenciarlo o cortarlo. Lo demás está en las <a href="/terms">condiciones de uso</a>.</li>
   </ul></details>
   <details data-theme="overlays"><summary>Poner los overlays en tu transmisión</summary><ul>
-    <li>TikTok LIVE Studio: agrega una fuente «Link» y pega el enlace. No acepta enlaces con una IP: cópialos con «Los enlaces son para: TikTok LIVE Studio». Usan nip.io, un nombre público que lleva de vuelta a tu propia computadora; lo que transmites no pasa por ahí.</li>
+    <li>TikTok LIVE Studio: agrega una fuente «Enlace» y pega el enlace. No acepta enlaces con una IP: cópialos con «Los enlaces son para: TikTok LIVE Studio». Usan nip.io, un nombre público que lleva de vuelta a tu propia computadora; lo que transmites no pasa por ahí.</li>
     <li>Los controles junto a cada overlay abren sus ajustes: tamaño, lugar, colores y, en el chat, qué se muestra y si los mensajes se quedan o desaparecen. Cambia al momento: no hace falta pegar el enlace otra vez.</li>
     <li>OBS: agrega una fuente «Navegador».</li>
     <li>«Varios en un solo enlace» es una sola página para todos los overlays que marques en sus ajustes: gasta menos memoria que un enlace para cada uno. Arrástralos a su lugar o usa sus controles. En OBS, dale a la fuente el ancho y alto elegido ahí.</li>
@@ -292,12 +295,13 @@
     <li>En Windows, al cerrar la ventana la app pregunta si sigue leyendo en segundo plano o se cierra. En «Al cerrar la ventana» eliges una de las dos para siempre, o que vuelva a preguntar.</li>
     <li>En Android pasa lo mismo al salir con «Atrás» durante un directo. El botón de inicio y apagar la pantalla nunca la cierran. Si la quitas de las apps recientes, solo se cierra si elegiste «Cerrar la app».</li>
     <li>La copia lleva tus ajustes y los puntos, para otra computadora o por si acaso. Las direcciones de tus webhooks se quedan aquí: quien tenga una puede usarla.</li>
-    <li>Al abrirse, la app le pregunta a GitHub si hay una versión nueva, y solo te avisa. En «Actualizaciones» puedes apagarlo.</li>
+    <li>Al abrirse, la app le pregunta a GitHub si hay una versión nueva, y solo te avisa. En «Actualizaciones» puedes apagarlo, o pedir también las de prueba.</li>
+    <li>En Windows y Linux, «Actualizar» la pone en su lugar y vuelve a abrir la app, con tus ajustes. Antes comprueba que es la de su autor, y nunca lo hace durante un directo.</li>
   </ul></details>
   <details data-theme="programs"><summary>Stream Deck, atajos y otros programas</summary><ul>
     <li><code>cenzontle-live --command skip</code> manda una orden a la app abierta. También: <code>pause</code> (pausar), <code>mute</code> (silenciar), <code>clear</code> (vaciar), <code>winner</code> (ganador).</li>
     <li>Con OBS: <code>--command "obs-scene Juego"</code> cambia de escena. También: <code>obs-show</code> (mostrar), <code>obs-hide</code> (ocultar) y <code>obs-mute</code> (silenciar) con un nombre; <code>obs-clip</code>, <code>obs-stream</code> (transmitir), <code>obs-stream-stop</code>, <code>obs-record</code> (grabar) y <code>obs-record-stop</code>.</li>
-    <li>En Windows, «Atajos de teclado», en Ajustes, deja pausar, saltar, vaciar y silenciar desde cualquier ventana: Ctrl+Alt+P, S, C y M. Funcionan al volver a abrir la app.</li>
+    <li>En Windows, «Atajos de teclado», en Ajustes, deja pausar, saltar, vaciar, silenciar, iniciar el temporizador, elegir ganador y girar la ruleta desde cualquier ventana, con las teclas que elijas.</li>
     <li>Tu propio programa puede recibir los eventos en <code>/events</code>. Está en <code>API.md</code>.</li>
   </ul></details>
   <details data-theme="problems"><summary>Algo no funciona</summary><dl>
@@ -310,7 +314,7 @@
     <dt>Lee con otro acento</dt><dd>Tu computadora no tiene voz en ese idioma. Descarga una en «Voz».</dd>
     <dt>«No se pudo descargar…»</dt><dd>Revisa tu conexión y prueba otra vez en unos minutos. Puede estar bloqueándolo un antivirus o la red de una escuela o un trabajo.</dd>
     <dt>LIVE Studio dice que el enlace no es válido</dt><dd>En Overlays, elige «Los enlaces son para: TikTok LIVE Studio» y cópialo otra vez.</dd>
-    <dt>«redirect_uri: Not matching configuration»</dt><dd>La dirección que sale en «Canciones» falta en tu app de Spotify o no es idéntica. Cópiala con su botón, pégala ahí y pulsa «Add» y «Save».</dd>
+    <dt>«redirect_uri: Not matching configuration»</dt><dd>La dirección que sale en «Canciones» falta en tu app de Spotify o no es idéntica. Cópiala con su botón. En tu app de Spotify, baja hasta «App details», pulsa «Edit», pégala en «Redirect URIs», pulsa «Add» y guarda.</dd>
     <dt>Al abrir la app otra vez no sale otra</dt><dd>Solo hay una a la vez: te muestra la que ya estaba. Para cerrarla usa «Cerrar la app»; no basta con cerrar su ventana.</dd>
     <dt>«Otro programa está usando el puerto 8765»</dt><dd>Ciérralo, o abre la app con <code>--port 8770</code> y copia otra vez los enlaces de tus overlays.</dd>
     <dt>El celular pide una contraseña</dt><dd>Es la que se puso al abrir la app en la computadora, no la de TikTok.</dd>

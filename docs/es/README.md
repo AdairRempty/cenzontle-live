@@ -15,11 +15,14 @@ y tu propio servidor.
 
 > No es una app de TikTok, ni tiene relación con TikTok, TikTok LIVE ni Spotify.
 
-## De dónde sale
+## Hecha con IA
 
 **Esta es una recreación hecha por Claude, la IA de Anthropic, de una app personal y privada en .NET** que leía el chat
 con las voces de accesibilidad de Windows. Claude la volvió a escribir desde cero en Rust, a petición y bajo la
 supervisión de quien hizo aquella app, para gastar el mínimo de recursos.
+
+**El arte también está hecho con IA:** el cenzontle del logotipo, los iconos, los dibujos y animaciones de los overlays y los sonidos
+incluidos. Las imágenes de los regalos son de TikTok, y las voces, de [sus autores](#voces).
 
 Se publica como herramienta para la libertad creativa, no como producto. Por eso depende de lo menos posible: todo corre
 en tu equipo, no recopila datos y solo se conecta a TikTok, a la descarga de las voces que elijas, a los programas que tú
@@ -27,12 +30,12 @@ configures y, una vez al abrirse, a GitHub para saber si hay una versión nueva.
 
 ## Pruébala
 
-| Sistema | Versión estable | Versión de prueba 1.1.0-rc.2 |
+| Sistema | Versión estable | Versión de prueba 1.1.0-rc.3 |
 |---|---|---|
-| Windows 10 y 11 | [cenzontle-live.exe](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-windows-x64.exe) | [cenzontle-live.exe](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.2/cenzontle-live-windows-x64.exe) |
-| Android 6 o posterior | [cenzontle-live.apk](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-android.apk) | [cenzontle-live.apk](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.2/cenzontle-live-android.apk) |
-| Linux | [x64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-arm64.tar.gz) | [x64](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.2/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.2/cenzontle-live-linux-arm64.tar.gz) |
-| Tu servidor | [Servicio web](ALOJAR.md) | Lo mismo, con la imagen `:1.1.0-rc.2` |
+| Windows 10 y 11 | [cenzontle-live.exe](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-windows-x64.exe) | [cenzontle-live.exe](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.3/cenzontle-live-windows-x64.exe) |
+| Android 6 o posterior | [cenzontle-live.apk](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-android.apk) | [cenzontle-live.apk](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.3/cenzontle-live-android.apk) |
+| Linux | [x64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-arm64.tar.gz) | [x64](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.3/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.3/cenzontle-live-linux-arm64.tar.gz) |
+| Tu servidor | [Servicio web](ALOJAR.md) | Lo mismo, con la imagen `:1.1.0-rc.3` |
 
 La **estable** es la indicada para transmitir. La **de prueba** trae antes [lo nuevo](CAMBIOS.md), para probarlo, y puede
 fallar; esta página ya la describe. Antes de cambiar, guarda una copia de tus ajustes.
@@ -56,7 +59,7 @@ Lo demás, paso a paso, está en el [manual](MANUAL.md). **¿Algo no funciona?**
 
 ![Metas, alertas, chat, top de donadores, encuesta, temporizador y avatar sobre un directo](overlays.webp)
 
-Copia el enlace de cada uno en el panel y pégalo en tu programa: una fuente «Link» en **TikTok LIVE Studio**, o una fuente
+Copia el enlace de cada uno en el panel y pégalo en tu programa: una fuente «Enlace» en **TikTok LIVE Studio**, o una fuente
 «Navegador» en **OBS**.
 
 Son veintiséis: chat, alertas, audio, subtítulos, avatar, top de donadores, top de likes, último y mayor regalo, metas,

@@ -15,11 +15,14 @@ and your own server.
 
 > Not a TikTok app, nor related to TikTok, TikTok LIVE or Spotify.
 
-## Where it comes from
+## Made with AI
 
 **This is a recreation made by Claude, Anthropic's AI, of a personal and private .NET app** that read the chat with
 Windows' accessibility voices. Claude wrote it again from scratch in Rust, at the request and under the supervision of
 that app's author, to use the least resources possible.
+
+**The art is made with AI too:** the mockingbird of the logo, the icons, the drawings and animations of the overlays and the
+built-in sounds. The gift pictures are TikTok's, and the voices belong to [their authors](#voices).
 
 It is published as a tool for creative freedom, not as a product. That is why it depends on as little as possible:
 everything runs on your own device, it collects no data, and it only connects to TikTok, to the download of the voices
@@ -28,12 +31,12 @@ turn that off.
 
 ## Try it
 
-| System | Release | Pre-release 1.1.0-rc.2 |
+| System | Release | Pre-release 1.1.0-rc.3 |
 |---|---|---|
-| Windows 10 and 11 | [cenzontle-live.exe](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-windows-x64.exe) | [cenzontle-live.exe](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.2/cenzontle-live-windows-x64.exe) |
-| Android 6 or later | [cenzontle-live.apk](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-android.apk) | [cenzontle-live.apk](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.2/cenzontle-live-android.apk) |
-| Linux | [x64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-arm64.tar.gz) | [x64](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.2/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.2/cenzontle-live-linux-arm64.tar.gz) |
-| Your server | [Web service](docs/HOSTING.md) | The same, with the image `:1.1.0-rc.2` |
+| Windows 10 and 11 | [cenzontle-live.exe](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-windows-x64.exe) | [cenzontle-live.exe](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.3/cenzontle-live-windows-x64.exe) |
+| Android 6 or later | [cenzontle-live.apk](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-android.apk) | [cenzontle-live.apk](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.3/cenzontle-live-android.apk) |
+| Linux | [x64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-arm64.tar.gz) | [x64](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.3/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.3/cenzontle-live-linux-arm64.tar.gz) |
+| Your server | [Web service](docs/HOSTING.md) | The same, with the image `:1.1.0-rc.3` |
 
 The **release** is the one to stream with. The **pre-release** brings [what is new](CHANGELOG.md) sooner, to try it, and may
 fail; this page already describes it. Before changing, save a copy of your settings.

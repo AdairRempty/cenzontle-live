@@ -1,6 +1,6 @@
 [package]
 name = "cenzontle-live"
-version = "1.1.0-rc.2"
+version = "1.1.0-rc.3"
 license-file = "LICENSE"
 description = "Voice, alerts and overlays for TikTok lives with the least resources"
 edition = "2024"
@@ -32,6 +32,10 @@ ureq = { version = "3.6", default-features = false, features = ["native-tls-no-d
 # Android and the Linux systems without OpenSSL carry it inside.
 [target.'cfg(any(target_os = "android", target_env = "musl"))'.dependencies]
 native-tls = { version = "0.2", features = ["vendored"] }
+
+# The signature of a new version, before putting it in place. Android installs its own.
+[target.'cfg(any(windows, target_os = "linux"))'.dependencies]
+ed25519-compact = { version = "2", default-features = false, features = ["opt_size"] }
 
 # Microsoft's own component to show a page inside a program. It still uses the previous `windows`.
 [target.'cfg(windows)'.dependencies]
@@ -70,3 +74,8 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+# So that the tests do not take minutes to unpack a voice or check a file.
+[profile.dev.package."*"]
+opt-level = 2
+debug = false

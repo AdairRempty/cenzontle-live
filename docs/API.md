@@ -131,6 +131,7 @@ the connection was cut.
 | `/points` | `{"id":"100","give":50}` | Gives points to that person; with a negative number, takes them away |
 | `/counter` | `{"name":"Deaths","add":1}` | Adds to that counter; with a negative number, takes away; and with `{"value":0}` leaves it there. `/counter-new` and `/counter-delete`, with `name` |
 | `/profile-use` | `{"name":"Singing"}` | Changes to that profile. `/profile-save` keeps the current settings with that name, and `/profile-delete` erases it |
+| `/factory-settings` | | Puts the settings back to how they came, except the username, the language and who and what is blocked |
 | `/obs-scene`, `/obs-show`, `/obs-hide`, `/obs-mute` | `{"value":"Game"}` | With OBS connected: goes to that scene, shows or hides that source, or mutes that audio and unmutes it |
 | `/obs-clip`, `/obs-stream`, `/obs-record` | | Saves a clip, starts streaming or starts recording. `/obs-stream-stop` and `/obs-record-stop` stop |
 | `/visit-tiktok` | | Opens TikTok's page on the app's computer. See [below](#when-tiktok-wants-to-check-that-a-person-is-there) |

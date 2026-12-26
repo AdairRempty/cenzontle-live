@@ -18,8 +18,8 @@ const DEADLINE: Duration = Duration::from_secs(4);
 const PASSWORD_FILE: &str = "minecraft.password";
 const PORT: u16 = 25575;
 
-/// Windows codes of the keys with a name; letters and digits are their own code.
-const KEYS: [(&str, u16); 38] = [
+/// Windows codes of the keys with a name; letters and digits are their own code, and F1 to F24 go in a row.
+const KEYS: [(&str, u16); 26] = [
     ("space", 0x20),
     ("enter", 0x0D),
     ("esc", 0x1B),
@@ -38,18 +38,6 @@ const KEYS: [(&str, u16); 38] = [
     ("shift", 0xA0),
     ("ctrl", 0xA2),
     ("alt", 0xA4),
-    ("f1", 0x70),
-    ("f2", 0x71),
-    ("f3", 0x72),
-    ("f4", 0x73),
-    ("f5", 0x74),
-    ("f6", 0x75),
-    ("f7", 0x76),
-    ("f8", 0x77),
-    ("f9", 0x78),
-    ("f10", 0x79),
-    ("f11", 0x7A),
-    ("f12", 0x7B),
     ("-", 0xBD),
     ("=", 0xBB),
     (",", 0xBC),
@@ -60,12 +48,17 @@ const KEYS: [(&str, u16); 38] = [
     ("]", 0xDD),
 ];
 
+/// The one of a key, by its name in lower case.
+pub fn code(key: &str) -> Option<u16> {
+    match key.as_bytes() {
+        [c] if c.is_ascii_alphanumeric() => Some(u16::from(c.to_ascii_uppercase())),
+        [b'f', b'1'..=b'9', ..] => key[1..].parse().ok().filter(|n| *n <= 24).map(|n: u16| 0x6F + n),
+        _ => KEYS.iter().find(|(name, _)| *name == key).map(|(_, c)| *c),
+    }
+}
+
 /// "ctrl+f5" -> their codes, in order.
 fn codes(keys: &str) -> Result<Vec<u16>, String> {
-    let code = |k: &str| match k.as_bytes() {
-        [c] if c.is_ascii_alphanumeric() => Some(u16::from(c.to_ascii_uppercase())),
-        _ => KEYS.iter().find(|(name, _)| *name == k).map(|(_, c)| *c),
-    };
     keys.to_lowercase().split('+').map(str::trim).map(|k| code(k).ok_or(format!("The key “{k}” does not exist."))).collect()
 }
 
@@ -205,7 +198,8 @@ mod tests {
     fn keys() {
         assert_eq!(codes("Ctrl + F5"), Ok(vec![0xA2, 0x74]));
         assert_eq!(codes("w"), Ok(vec![0x57]));
-        assert!(codes("").is_err() && codes("win+r").is_err() && codes("ñ").is_err() && codes("a+").is_err());
+        assert_eq!(codes("f1+f12+f24"), Ok(vec![0x70, 0x7B, 0x87]));
+        assert!(codes("").is_err() && codes("win+r").is_err() && codes("ñ").is_err() && codes("a+").is_err() && codes("f25").is_err() && codes("fé").is_err());
     }
 
     #[test]

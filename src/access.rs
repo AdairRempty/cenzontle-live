@@ -34,6 +34,12 @@ impl Access {
         Ok(Self::with_secret(key, secret))
     }
 
+    /// To open the app again with the same one.
+    #[cfg(any(windows, target_os = "linux"))]
+    pub fn password(&self) -> &str {
+        &self.key
+    }
+
     /// Closes every session and changes the overlay links, in case one was seen on stream.
     pub fn renew(&self) -> Result<(), String> {
         *self.secret.lock().unwrap() = create_secret()?;

@@ -130,6 +130,7 @@ es que la conexión se cortó.
 | `/points` | `{"id":"100","give":50}` | Da puntos a esa persona; con un número negativo, se los quita |
 | `/counter` | `{"name":"Muertes","add":1}` | Suma a ese contador; con un número negativo, le resta, y con `{"value":0}` lo deja ahí. `/counter-new` y `/counter-delete`, con `name` |
 | `/profile-use` | `{"name":"Cantar"}` | Cambia a ese perfil. `/profile-save` guarda los ajustes actuales con ese nombre, y `/profile-delete` lo borra |
+| `/factory-settings` | | Deja los ajustes como venían, menos el usuario, el idioma y a quién y qué se bloquea |
 | `/obs-scene`, `/obs-show`, `/obs-hide`, `/obs-mute` | `{"value":"Juego"}` | Con OBS conectado: va a esa escena, muestra u oculta esa fuente, o silencia ese audio y lo activa |
 | `/obs-clip`, `/obs-stream`, `/obs-record` | | Guarda un clip, empieza a transmitir o empieza a grabar. `/obs-stream-stop` y `/obs-record-stop` paran |
 | `/visit-tiktok` | | Abre la página de TikTok en la computadora de la app. Mira [abajo](#cuando-tiktok-quiere-comprobar-que-hay-una-persona) |

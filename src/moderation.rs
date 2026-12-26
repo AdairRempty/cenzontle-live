@@ -16,12 +16,19 @@ use unicode_normalization::UnicodeNormalization;
 const LEVELS: [&str; 3] = ["light", "medium", "strict"];
 const OFF: &str = "off";
 
-/// The level of every language that has lists. The ones the user has not touched, also those added in a
-/// later version, only block the most serious.
-pub fn levels(chosen: &BTreeMap<String, String>) -> BTreeMap<String, String> {
-    let valid = |l: &&String| *l == OFF || LEVELS.contains(&l.as_str());
-    let level = |language: &String| chosen.get(language).filter(valid).map_or(LEVELS[0], String::as_str).to_string();
-    languages::moderated().into_iter().map(|language| (language.clone(), level(&language))).collect()
+/// Those with an interface of their own, which are the ones of most of those who watch.
+const ALWAYS: [&str; 2] = ["en", "es"];
+
+/// The level of each language in use. Those and the one of the live, if the user has not touched them, only block the most
+/// serious. The others are not there until the user adds them, and leave when they are turned off.
+pub fn levels(chosen: &BTreeMap<String, String>, live: &str) -> BTreeMap<String, String> {
+    let level = |language: String| {
+        let own = chosen.get(&language).filter(|l| *l == OFF || LEVELS.contains(&l.as_str()));
+        let always = ALWAYS.contains(&language.as_str()) || language == live;
+        let level = own.filter(|l| always || *l != OFF).cloned().or_else(|| always.then(|| LEVELS[0].into()))?;
+        Some((language, level))
+    };
+    languages::moderated().into_iter().filter_map(level).collect()
 }
 
 /// The words blocked right now, already chosen from the lists. Every message goes through here, so they are
@@ -50,15 +57,30 @@ fn start(text: &str) -> Option<Start> {
     Some((first, text.chars().find(|c| *c != first).unwrap_or(NOTHING)))
 }
 
+fn entries(list: &str) -> impl Iterator<Item = &str> {
+    list.split(',').map(str::trim).filter(|w| !w.is_empty())
+}
+
+/// Chinese and Japanese are written without spaces: there, a word can start and end anywhere.
+fn unspaced(c: char) -> bool {
+    matches!(c, '\u{3041}'..='\u{30ff}' | '\u{3400}'..='\u{9fff}' | '\u{20000}'..='\u{3134f}')
+}
+
 impl Filter {
-    /// `chosen`: what `levels` returns.
-    pub fn new(chosen: &BTreeMap<String, String>, allowed: &[String]) -> Self {
+    /// `chosen`: what `levels` returns. `live`: the language of the live.
+    pub fn new(chosen: &BTreeMap<String, String>, live: &str, allowed: &[String]) -> Self {
         let allowed: Vec<_> = allowed.iter().map(|w| normalize(w)).collect();
         let lists: Vec<_> =
-            chosen.iter().filter_map(|(language, level)| Some((languages::moderation(language), LEVELS.iter().position(|l| l == level)?))).collect();
-        let texts = lists.iter().flat_map(|(list, last)| LEVELS[..=*last].iter().filter_map(|l| list[*l].as_str()));
-        let words = texts.flat_map(|t| t.split(',')).map(str::trim).filter(|w| !allowed.iter().any(|a| contains(a, w)));
-        let mut words: Vec<_> = words.filter_map(|w| Some((start(w)?, w))).collect();
+            chosen.iter().filter_map(|(language, level)| Some((language, languages::moderation(language), LEVELS.iter().position(|l| l == level)?))).collect();
+        let mut words = Vec::new();
+        for (language, list, last) in &lists {
+            // "Con" is a swear word in French, and in Spanish it is in every other sentence. The list of the live's language always
+            // counts whole.
+            let others = lists.iter().map(|(l, ..)| l.as_str()).chain([live]).filter(|l| *l != language.as_str() && language.as_str() != live);
+            let common: Vec<_> = others.filter_map(|l| list["common"][l].as_str()).flat_map(entries).collect();
+            let theirs = LEVELS[..=*last].iter().filter_map(|l| list[*l].as_str()).flat_map(entries);
+            words.extend(theirs.filter(|w| !common.contains(w) && !allowed.iter().any(|a| contains(a, w))).filter_map(|w| Some((start(w)?, w))));
+        }
         words.sort_unstable();
         words.dedup();
         let (mut text, mut groups) = (String::new(), Vec::<(Start, u32)>::new());
@@ -69,7 +91,7 @@ impl Filter {
             text.push_str(word);
             text.push(',');
         }
-        let harmless: Vec<_> = lists.iter().filter_map(|(list, _)| list["harmless"].as_str()).filter(|h| !h.is_empty()).collect();
+        let harmless: Vec<_> = lists.iter().filter_map(|(_, list, _)| list["harmless"].as_str()).filter(|h| !h.is_empty()).collect();
         // With everything off nothing is kept.
         let harmless = if groups.is_empty() { String::new() } else { harmless.join(",") };
         Filter(Arc::new(Lists { words: text.into(), groups: groups.into(), harmless: harmless.into() }))
@@ -97,13 +119,21 @@ impl Lists {
     /// None if there was nothing harmless in it.
     fn without_harmless(&self, text: &str) -> Option<String> {
         let (mut out, mut rest, mut some) = (String::new(), text, false);
-        while !rest.is_empty() {
-            let known = self.harmless.split(',').map(str::trim).filter(|h| starts_with(rest, h, false)).map(|h| h.split(' ').count()).max();
+        while let Some(first) = rest.chars().next() {
+            let known = self.harmless.split(',').map(str::trim).filter(|h| starts_with(rest, h, false)).max_by_key(|h| h.len());
             some |= known.is_some();
-            let end = rest.match_indices(' ').nth(known.unwrap_or(1) - 1).map_or(rest.len(), |(i, _)| i);
+            let end = match known {
+                // Where there are no spaces, what comes after it is another word.
+                Some(known) if known.ends_with(unspaced) => known.len().min(rest.len()),
+                None if unspaced(first) => first.len_utf8(),
+                known => rest.match_indices(' ').nth(known.map_or(0, |h| h.matches(' ').count())).map_or(rest.len(), |(i, _)| i),
+            };
             // Something has to stay in its place, or the words around it would make another phrase.
             out.push_str(if known.is_some() { "." } else { &rest[..end] });
-            out.push(' ');
+            // But a word without spaces is still one: "他妈的".
+            if known.is_some() || !unspaced(first) || rest[end..].starts_with(' ') {
+                out.push(' ');
+            }
             rest = rest[end..].trim_start();
         }
         some.then_some(out)
@@ -234,7 +264,8 @@ fn in_our_letters(text: String) -> String {
 
 /// The text from each of its words on.
 fn word_starts(text: &str) -> impl Iterator<Item = &str> {
-    std::iter::once(0).chain(text.match_indices(' ').map(|(i, _)| i + 1)).map(|i| &text[i..])
+    let mut previous = ' ';
+    text.char_indices().filter(move |(_, c)| std::mem::replace(&mut previous, *c) == ' ' || unspaced(*c)).map(|(i, _)| &text[i..])
 }
 
 /// Whether `text` (already normalized) contains `entry` as whole words.
@@ -250,16 +281,19 @@ fn starts_with(text: &str, entry: &str, doubled: bool) -> bool {
     if entry.is_empty() {
         return false;
     }
+    let anywhere = entry.ends_with(unspaced);
     let (mut text, mut entry) = (text.chars().peekable(), entry.chars().peekable());
     while let Some(c) = entry.next() {
         let wanted = 1 + std::iter::from_fn(|| entry.next_if_eq(&c)).count();
-        let found = std::iter::from_fn(|| text.next_if_eq(&c)).count();
+        // Twice is another word there: "他妈妈的" speaks of his mother.
+        let most = if unspaced(c) { wanted } else { usize::MAX };
+        let found = std::iter::from_fn(|| text.next_if_eq(&c)).take(most).count();
         let last = entry.peek().is_none();
         if found < wanted || found == 2 && wanted == 1 && !doubled && !(last && any_ending) {
             return false;
         }
     }
-    any_ending || text.peek().is_none_or(|c| *c == ' ')
+    any_ending || anywhere || text.peek().is_none_or(|c| *c == ' ')
 }
 
 #[cfg(test)]
@@ -299,8 +333,12 @@ mod tests {
     }
 
     fn filter(chosen: &[(&str, &str)], allowed: &[&str]) -> Filter {
-        let chosen = levels(&chosen.iter().map(|(l, n)| (l.to_string(), n.to_string())).collect());
-        Filter::new(&chosen, &allowed.iter().map(|a| a.to_string()).collect::<Vec<_>>())
+        filter_in("es", chosen, allowed)
+    }
+
+    fn filter_in(live: &str, chosen: &[(&str, &str)], allowed: &[&str]) -> Filter {
+        let chosen = levels(&chosen.iter().map(|(l, n)| (l.to_string(), n.to_string())).collect(), live);
+        Filter::new(&chosen, live, &allowed.iter().map(|a| a.to_string()).collect::<Vec<_>>())
     }
 
     #[test]
@@ -354,22 +392,64 @@ mod tests {
         }
     }
 
+    #[test]
+    fn other_languages_only_when_added() {
+        let blocks = |f: &Filter, text: &str| f.blocks(text);
+        let none = filter(&[], &[]);
+        for text in ["tu es un connard", "du hurensohn", "你是个傻逼", "ты мудак", "이 개새끼야"] {
+            assert!(!blocks(&none, text), "{text}");
+        }
+        let all = filter(&[("fr", "strict"), ("de", "strict"), ("zh", "strict"), ("ru", "strict"), ("ko", "strict"), ("ja", "strict"), ("ar", "strict")], &[]);
+        for text in ["tu es un connard", "du hurensohn", "你是个傻逼吧", "ты мудак", "МУДАК", "이 개새끼야", "お前マジで死ね", "يا شرموطة", "c0nnard", "傻逼"]
+        {
+            assert!(blocks(&all, text), "{text}");
+        }
+        // Everyday words: of Spanish, and with one of those inside where there are no spaces.
+        let everyday = [
+            "voy con mi amigo",
+            "quiero caca de peluche",
+            "me gusta el color negro",
+            "i got it",
+            "take a bite",
+            "路口交通很好",
+            "他妈妈来了",
+            "我操作一下",
+            "今日はパチンコに行く",
+            "フェラーリかっこいい",
+            "ジャクソンが好き",
+            "你好，祝你生日快乐",
+            "привет всем",
+            "안녕하세요",
+            "おはようございます",
+        ];
+        for text in everyday {
+            assert!(!blocks(&all, text), "{text}");
+        }
+        // The one of the live counts whole, and one turned off leaves.
+        assert!(blocks(&filter_in("fr", &[("fr", "strict")], &[]), "espèce de con"));
+        let left = levels(&[("fr", "off"), ("es", "off")].map(|(l, n)| (l.to_string(), n.to_string())).into(), "es");
+        assert_eq!(left.into_iter().collect::<Vec<_>>(), [("en", "light"), ("es", "off")].map(|(l, n)| (l.to_string(), n.to_string())));
+        assert_eq!(levels(&BTreeMap::new(), "de").len(), 3);
+    }
+
     /// The lists are compared with normalized text: an entry written differently would never match.
     #[test]
     fn lists_are_well_formed() {
+        assert!(languages::moderated().len() > 20);
         for language in languages::moderated() {
+            let lists = languages::moderation(&language);
             let mut seen = std::collections::HashSet::new();
             for level in LEVELS {
-                let list = languages::text(&language, "moderation", level);
+                let list = lists[level].as_str().unwrap();
                 assert!(!list.is_empty(), "{language}: {level}");
                 for entry in list.split(',').map(str::trim) {
                     assert_eq!(normalize(entry), entry.trim_end_matches('*'), "{language}");
                     assert!(seen.insert(entry.to_string()), "{language}: repeated {entry}");
                 }
             }
-            let harmless = languages::text(&language, "moderation", "harmless");
-            let everything = filter(&[(&language, "strict")], &[]);
-            for entry in harmless.split(',').map(str::trim) {
+            let everything = filter_in(&language, &[(&language, "strict")], &[]);
+            for entry in entries(lists["harmless"].as_str().unwrap()) {
+                let entry = entry.trim_end_matches('*');
                 assert_eq!(normalize(entry), entry, "{language}");
                 assert!(everything.0.block(entry) && !everything.blocks(entry), "{language}: {entry} was not blocked anyway");
             }
@@ -462,5 +542,40 @@ mod tests {
             assert_eq!(medium.blocks(harmless), harmless.contains("puto"), "{harmless}");
         }
         assert!(!filter(&[("en", "strict")], &[]).blocks("he'll be back at 4.55"));
+    }
+
+    /// For `tools/word_lists.py`, which tells what to try in the file of WORD_LISTS_WORK: the lists as they were written, and the
+    /// most used words of each language. It leaves there the lists ready, and what each entry would block.
+    #[test]
+    #[ignore = "it is a tool"]
+    fn prepare_the_word_lists() {
+        use serde_json::{Value, json};
+        let file = std::env::var("WORD_LISTS_WORK").unwrap();
+        let work: Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+        let text = |v: &Value| v.as_str().unwrap().to_string();
+        let each = |v: &Value| v.as_object().unwrap().clone().into_iter();
+        // Each word, and normalized.
+        let words: Vec<(String, Vec<(String, String)>)> =
+            each(&work["words"]).map(|(l, w)| (l, w.as_array().unwrap().iter().map(|w| (text(w), normalize(&text(w)))).collect())).collect();
+        let mut done = serde_json::Map::new();
+        for (language, levels) in each(&work["lists"]) {
+            let ready = |entry: &Value| normalize(&text(entry)) + if text(entry).ends_with('*') { "*" } else { "" };
+            let levels: Vec<(String, Vec<String>)> = each(&levels).map(|(l, w)| (l, w.as_array().unwrap().iter().map(ready).collect())).collect();
+            let mut entries: Vec<_> = levels.iter().flat_map(|(_, w)| w).filter_map(|w| Some((start(w)?, w.as_str()))).collect();
+            entries.sort_unstable();
+            let blocked = |word: &str| {
+                let found = |t: &str| {
+                    let (first, _) = start(t)?;
+                    let from = entries.partition_point(|e| e.0.0 < first);
+                    entries[from..].iter().take_while(|e| e.0.0 == first).find(|e| starts_with(t, e.1, true)).map(|e| e.1)
+                };
+                word_starts(word).find_map(found)
+            };
+            let blocks: serde_json::Map<_, _> =
+                words.iter().map(|(l, words)| (l.clone(), words.iter().filter_map(|(word, plain)| Some(json!([blocked(plain)?, word]))).collect())).collect();
+            let levels: serde_json::Map<_, _> = levels.into_iter().map(|(l, w)| (l, w.into())).collect();
+            done.insert(language, json!({"levels": levels, "blocks": blocks}));
+        }
+        std::fs::write(&file, Value::from(done).to_string()).unwrap();
     }
 }

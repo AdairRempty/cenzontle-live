@@ -50,7 +50,7 @@ flowchart LR
   app -->|comandos| mc[Minecraft RCON]
   app -->|acciones| bot[Streamer.bot]
   app -->|cola, qué suena| spotify[API web de Spotify]
-  app -->|voces, si se piden; versión nueva, al abrir| hub[GitHub / Hugging Face]
+  app -->|voces, si se piden; versión nueva, al abrir o si la pides| hub[GitHub / Hugging Face]
   app <-->|eventos, órdenes, webhooks| other[Otros programas]
 ```
 
@@ -97,6 +97,7 @@ flowchart TB
 | `shutdown.rs` | Linux: guarda cuando le piden terminar (`SIGTERM`, `SIGINT`) |
 | `server.rs`, `access.rs`, `web/` | Panel, vista del celular, overlays, API y contraseña |
 | `window.rs`, `hotkeys.rs` | Solo en Windows: el icono junto al reloj, la ventana del panel y los atajos de teclado |
+| `backup.rs`, `updates.rs` | La copia de los ajustes, sin direcciones de webhooks, y las versiones nuevas: el aviso, y ponerla en su lugar si su firma es buena |
 | `config.rs`, `profiles.rs`, `lib.rs`, `main.rs`, `android.rs`, `paths.rs`, `memory.rs` | Ajustes, arranque, una sola copia a la vez y lo que cambia en cada sistema |
 | `gifts_es.tsv`, `voices.tsv`, `licenses.tsv` | Datos: nombres de los regalos en español, las voces que se pueden descargar y qué permite cada una |
 | `android/` | La pantalla de la app, el servicio que la mantiene viva y la voz del celular, en Java y sin Gradle |

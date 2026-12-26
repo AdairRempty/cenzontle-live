@@ -50,6 +50,8 @@ const CLASS: PCWSTR = w!("CenzontleLive");
 const TRAY: u32 = WM_APP;
 /// Another copy was opened: `wParam` is the port it wanted.
 const SHOW: u32 = WM_APP + 1;
+/// The shortcuts may be others: Windows only takes them from the thread that hears them.
+const SHORTCUTS: u32 = WM_APP + 2;
 const OPEN: usize = 1;
 const IN_BROWSER: usize = 2;
 const ALWAYS_BROWSER: usize = 3;
@@ -60,9 +62,7 @@ const QUIT: usize = 5;
 pub fn run(state: &'static State, url: String, show: bool, first_time: bool) {
     // SAFETY: plain calls to Windows; the texts outlive each one, and the window belongs to this thread.
     unsafe {
-        if state.config().hotkeys {
-            hotkeys::register(state);
-        }
+        hotkeys::register(state);
         let taskbar_created = RegisterWindowMessageW(w!("TaskbarCreated"));
         _ = APP.set(App { state, url, panel: Mutex::new(None), taskbar_created });
         let module = GetModuleHandleW(None).unwrap_or_default();
@@ -116,9 +116,15 @@ pub fn message(text: &str) {
     unsafe { MessageBoxW(None, &HSTRING::from(text), w!("Cenzontle Live"), MB_ICONERROR) };
 }
 
-/// In browser mode, its own window goes away and gives its memory back. The panel moves to the browser.
+/// After changing the settings: the shortcuts are those of now, and in browser mode its own window goes away and gives its
+/// memory back. The panel moves to the browser.
 pub fn adjust() {
     let Some(app) = APP.get() else { return };
+    let window = HWND(WINDOW.load(Ordering::Relaxed) as _);
+    if !window.is_invalid() {
+        // SAFETY: leaves a message for its own window.
+        _ = unsafe { PostMessageW(Some(window), SHORTCUTS, WPARAM(0), LPARAM(0)) };
+    }
     if app.state.config().panel_in_browser && close_panel(app) {
         open_browser(&app.url);
     }
@@ -167,6 +173,7 @@ unsafe extern "system" fn procedure(window: HWND, m: u32, w: WPARAM, l: LPARAM) 
             _ = unsafe { PostMessageW(Some(window), TRAY, WPARAM(0), LPARAM(WM_LBUTTONUP as isize)) };
             return LRESULT(1);
         }
+        SHORTCUTS => hotkeys::register(app.state),
         WM_ENDSESSION if w.0 != 0 => app.state.save_everything(),
         _ if m == app.taskbar_created => add_icon(window),
         _ => return unsafe { DefWindowProcW(window, m, w, l) },

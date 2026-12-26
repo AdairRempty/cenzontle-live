@@ -61,6 +61,9 @@ def wait(what, condition, seconds):
     raise SystemExit(f"FAILED: {what}\n{json.dumps(request('/panel'), ensure_ascii=False, indent=1)}")
 
 
+# Whom the updates trust can only be changed in the program made for testing them: see tests/update.py.
+assert not [w for w in (b"TTS_TEST_KEY", b"TTS_TEST_VERSION") if w in Path(exe).read_bytes()], "the test key would work in the published program"
+
 # First of all, so that it already answers when the app connects.
 launch(sys.executable, str(here / "fake_tiktok.py"), TIKTOK_PORT, "5", stdout=subprocess.DEVNULL)
 voices = run_loop("--voices").splitlines()
@@ -110,9 +113,9 @@ assert f"127.0.0.1:{PORT}" in run_loop("--port", "8815"), "a second copy used th
 print("ok: opening it twice leads to the open one, also with another port", flush=True)
 
 
-def window_processes():
+def window_processes(what="[math]::Round($_.PrivatePageCount / 1MB)"):
     """MB of each process of the panel's window, which has a profile of its own."""
-    query = r"Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*cenzontle-live\window*' -and $_.Name -in 'msedge.exe','chrome.exe' } | ForEach-Object { [math]::Round($_.PrivatePageCount / 1MB) }"
+    query = r"Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*cenzontle-live\window*' -and $_.Name -in 'msedge.exe','chrome.exe' } | ForEach-Object { " + what + " }"
     r = subprocess.run(["powershell", "-NoProfile", "-Command", query], capture_output=True, text=True, errors="replace")
     if r.stderr.strip():
         print("window_processes:", r.stderr[:600], flush=True)
@@ -138,6 +141,20 @@ def find_windows(kind):
     return found
 
 
+def find_panel():
+    """The user's browser may have the panel in a tab, with the same name."""
+    import ctypes
+
+    windows, theirs = find_windows("Chrome_WidgetWin_1"), window_processes("$_.ProcessId")
+
+    def owner(window):
+        process = ctypes.c_ulong()
+        ctypes.WinDLL("user32").GetWindowThreadProcessId(ctypes.c_void_p(window), ctypes.byref(process))
+        return process.value
+
+    return [w for w in windows if owner(w) in theirs]
+
+
 def tell(window, what, w=0, l=0):
     import ctypes
 
@@ -157,7 +174,7 @@ def until(what, condition, seconds=40):
 def open_and_close(*args):
     """As a person: opens the app, waits for its window and closes it."""
     launch(exe, *args, "--port", PORT, env=environment)
-    window = until("the panel opens", lambda: find_windows("Chrome_WidgetWin_1"))[0]
+    window = until("the panel opens", find_panel)[0]
     time.sleep(3)
     tell(window, WM_CLOSE)
     until("its window goes away", lambda: not window_processes())
@@ -192,6 +209,28 @@ if os.name == "nt":
         time.sleep(1)
     assert not window_processes(), "in browser mode its own window is still open"
     print(f"RAM: in browser mode, only the app: {request('/panel')['ram']} MB", flush=True)
+
+    # The keyboard shortcuts change without opening the app again.
+    import ctypes
+
+    user, CONTROL_SHIFT, F9 = ctypes.WinDLL("user32"), 2 | 4, 0x78
+
+    def taken():
+        free = user.RegisterHotKey(None, 1, CONTROL_SHIFT, F9)
+        if free:
+            user.UnregisterHotKey(None, 1)
+        return not free
+
+    assert not taken(), "another program has Ctrl+Shift+F9"
+    request("/config", json.dumps({"shortcuts": {"pause": "ctrl+shift+f9"}}).encode())
+    until("the new shortcut works right away", taken)
+    user.FindWindowW.restype = ctypes.c_void_p
+    thread = user.GetWindowThreadProcessId(ctypes.c_void_p(user.FindWindowW("CenzontleLive", None)), None)
+    for paused in (True, False):
+        user.PostThreadMessageW(thread, 0x312, 0, 0)  # what Windows sends when it is pressed
+        until("and it does its command", lambda: request("/panel")["paused"] == paused)
+    request("/config", json.dumps({"hotkeys": False}).encode())
+    until("and turned off, it gives the keys back", lambda: not taken())
 
     # Closing the window: the app asks, does it, and remembers it if told to.
     request("/config", json.dumps({"panel_in_browser": False}).encode())

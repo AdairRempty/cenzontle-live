@@ -45,8 +45,19 @@ Quien decide si da la cookie es TikTok, y puede que sus reglas no permitan usarl
 ## Versiones nuevas
 
 Al abrirse, la app le pregunta una vez a GitHub la dirección de la última versión. No manda nada de ti ni de tu directo; como
-cualquier página web, GitHub ve tu dirección IP. La app nunca se descarga ni se reemplaza sola: solo muestra un aviso con un botón a
-esa página, o a la Microsoft Store. Se apaga en **Ajustes** › **Actualizaciones**.
+cualquier página web, GitHub ve tu dirección IP. Se apaga en **Ajustes** › **Actualizaciones**.
+
+Solo se cambia a sí misma si pulsas **Actualizar**, en Windows y Linux. Un actualizador es una puerta a todas las computadoras que
+tienen la app, así que este no confía en nada que venga de internet, ni siquiera de GitHub:
+
+- Cada versión lleva una lista con la huella de cada archivo, firmada (Ed25519) con una clave que no está en GitHub: está en la
+  computadora de su autor, detrás de una contraseña. La app lleva la mitad pública. Sin una firma válida, el botón ni se ofrece.
+- La lista firmada dice de qué versión es: una vieja no puede pasar por nueva, y la app nunca vuelve atrás.
+- El archivo se compara con la lista en memoria, antes de descomprimirlo o ejecutarlo, y otra vez ya en su lugar.
+- Tiene que abrir y decir que es esa versión. Si algo falla, la que tenías se queda o regresa.
+- No se hace durante un directo, desde otro dispositivo, en una carpeta donde escriban otros usuarios ni en un servidor.
+
+Si alguien robara esa clave, una versión falsa podría pasar por buena. Si notas algo raro, repórtalo como se explica arriba.
 
 ## De qué no protege
 

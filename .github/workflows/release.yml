@@ -18,7 +18,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: version
         env:
           KEY: ${{ secrets.ANDROID_KEY_BASE64 }}
@@ -57,7 +57,7 @@ jobs:
     env:
       VERSION: ${{ needs.check.outputs.version }}
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: all
       - name: Files with fixed names, so the README's links always work
@@ -66,7 +66,9 @@ jobs:
           for system in windows-x64 linux-x64 linux-arm64; do mv "all/$system"/cenzontle-live-* release/files; done
           mv all/cenzontle-live-android/cenzontle-live.apk release/files/cenzontle-live-android.apk
           cd release/files
-          sha256sum -- * > SHA256SUMS.txt
+          # The version goes in what is signed: see src/updates.rs.
+          sums=$(sha256sum -- *)
+          printf '# cenzontle-live %s\n%s\n' "$VERSION" "$sums" > SHA256SUMS.txt
           cat SHA256SUMS.txt
       - name: Release notes
         run: |
@@ -91,7 +93,7 @@ jobs:
           **En español.** Windows avisará de que el editor es desconocido, porque el programa no está firmado: se abre con «Más información» y «Ejecutar de todas formas». Android pedirá permiso para instalar apps desde tu navegador. Es gratis y puedes usarlo en directos con los que ganas dinero; lo que no se puede es venderlo.
           END
           cat release/notes.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release
           path: release
@@ -112,7 +114,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       VERSION: ${{ needs.check.outputs.version }}
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: all
       - name: Upload the container image
@@ -134,11 +136,11 @@ jobs:
       # Proves they came out of this repository: gh attestation verify <file> -R <repository>.
       # Private repositories need a paid plan for it.
       - if: ${{ !github.event.repository.private }}
-        uses: actions/attest@v4
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: all/release/files/*
       - if: ${{ !github.event.repository.private }}
-        uses: actions/attest@v4
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-name: ${{ steps.image.outputs.name }}
           subject-digest: ${{ steps.image.outputs.digest }}

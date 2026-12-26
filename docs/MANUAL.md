@@ -2,7 +2,8 @@
 
 [Español](es/MANUAL.md)
 
-How to get things done, step by step. What each option means is in the app's own **Help**, at the bottom of the menu.
+How to get things done, step by step and without knowing about computers. The numbers in each picture are those of the
+steps. What each option means is in the app's own **Help**, at the bottom of the menu.
 
 - [Your first live](#your-first-live)
 - [How to…](#how-to)
@@ -17,15 +18,13 @@ How to get things done, step by step. What each option means is in the app's own
 
 ## Your first live
 
-The numbers in the picture are those of the steps.
-
 ![The panel, with the username, the test of the voice, the overlays and the pretend gift marked](first-live.webp)
 
 1. Open the program. The panel opens. If Windows shows a warning, [read this first](#windows-says-it-protected-your-pc).
 2. Type your username and press **Connect**. You can do it before going live: it waits for you.
 3. In **Voice**, press **Test voice**. If you want a more natural one, download it right there.
 4. In **Overlays**, copy the link of the one you want and add it to your program:
-   - TikTok LIVE Studio: a “Link” source. It does not accept links with an IP; the panel copies them ready for it.
+   - TikTok LIVE Studio: a “Link” source ([with pictures](#put-overlays-in-your-live)). It does not accept links with an IP; the panel copies them ready for it.
    - OBS: a “Browser” source.
 5. Open **Test without going live** and send yourself a gift: you should hear it and see it.
 
@@ -48,6 +47,41 @@ of your browser, and closing it does not stop the app. **Quit the app**, in the 
   type the password. Only on a network you trust: the password is not encrypted.
 - **From anywhere:** put it on a server, as explained in [this guide](HOSTING.md).
 
+### Choose the voice
+
+![The Voice section: the voice, the volume, the speed, the test button and the box for the Audio overlay](voice.webp)
+
+1. In **Voice**, choose one. **Automatic** uses the one of your computer; **Robotic** takes the least memory.
+2. Set the volume.
+3. Set the speed.
+4. Press **Test voice** to hear it.
+5. Tick this only if you added the “Audio” overlay to your streaming program: the voice plays there and no longer on your speakers.
+
+For a more natural one, go down to **Download more voices**:
+
+![Download more voices: the language, only light ones and the Download button](voice-download.webp)
+
+1. Choose the language or accent.
+2. If your computer has little memory, tick the light ones.
+3. Press **Download**. When it ends, choose it above. From then on it works without internet.
+
+Below each one it says whether you can use it in lives that make money. If it asks for credit, **Copy credit** gives you the text for
+your profile. In **Personal voices** you give another voice to a person or to big gifts.
+
+### Change what it says
+
+**Phrases** has what the app says for each thing. Write yours (1); the buttons **+ nick** or **+ gift** put in what changes each
+time, and the speaker says it aloud. If you leave it empty, it says nothing.
+
+![The phrases for the chat, gifts, followers and subscriptions](phrases.webp)
+
+If it says a name or an acronym badly, correct it further down, in **Pronunciation**: what is written (1), how to say it (2) and
+**Add**.
+
+![Pronunciation: what it says and what to read instead](pronunciation.webp)
+
+**Reminders**, at the end, says a phrase every so many minutes while you are live, such as “Follow me so you don't miss anything!”.
+
 ### Read less when there are too many people
 
 In **What is read aloud**, choose who is read, turn off joins and likes, and limit the length of messages.
@@ -62,16 +96,33 @@ than a minute is skipped. The same message sent again within a minute is read on
 
 ### Keep the chat clean
 
-Choose a moderation level in **What is read aloud**. Click a message to block that person or a word. You can also let
-your moderators use `!skip`, `!mute` and `!block`.
+In **What is read aloud** › **Moderation**:
+
+![Moderation: the level of each language, adding another language and seeing what it blocks](moderation.webp)
+
+1. Choose the level of each language: hate and threats, also insults and sexual content, or also swear words.
+2. With **+ Language** you add 20 more, such as French, German or Japanese. It leaves by itself if you turn it off.
+3. Here you see the words of your level.
+
+Further down, write your own blocked words (1), who to ignore (2) and those the list blocks but are normal in your live (3):
+
+![Blocked words, ignored users and allowed words](words.webp)
+
+During the live it is quicker to click a message. You can also let your moderators use `!skip`, `!mute` and `!block`.
 
 <img src="block.webp" width="400" alt="What shows on clicking a message: block, skip, block a word and the voice of that person">
 
 ### Make a gift do something
 
-**Alerts** › new rule › choose the gift › **Add action**: a sound, an image, a phrase, a scene in OBS, a VTube Studio
-hotkey, keys in your game, a Minecraft command, a Streamer.bot action, a counter or the wheel. With **Only for** in that
-same list, the rule applies only to your followers, subscribers, fan club, gifters or moderators.
+1. In **Alerts**, press **Add rule**.
+2. In **When**, leave “Gift” and write which one. Empty is for all of them.
+3. Press **Add action** and choose what happens. You can put several.
+4. Send yourself that gift from [Test without going live](#try-everything-without-being-live).
+
+![A rule for the Galaxy gift, with an alert, a phrase and a Minecraft command](rule.webp)
+
+It can be a sound, an image, a phrase, a scene in OBS, a VTube Studio hotkey, keys in your game, a Minecraft command, a
+Streamer.bot action, a counter or the wheel. With **Only for** in that same list, the rule applies only to your followers, subscribers, fan club, gifters or moderators.
 
 To greet people, choose **First message** or **Join**. With someone's username, it is only for that person. **Wait before
 repeating** can be for everyone or for each person, so that nobody repeats a command all the time.
@@ -79,9 +130,14 @@ repeating** can be for everyone or for each person, so that nobody repeats a com
 The overlay **What each gift does** shows your rules to the audience. It fills itself in with those of the wheel and the
 counters; for the others, write it in **What the audience reads**.
 
-![A rule for the Galaxy gift, with an alert, a phrase and a Minecraft command](rule.webp)
-
 **Sound of each moment**, in the same section, is for everything else: goals, new followers, the giveaway, the wheel and more.
+
+![Sound of each moment, with that of a diamond goal](moments.webp)
+
+1. Choose the moment. It already brings a sound.
+2. Change it or add another.
+3. Listen to it.
+
 It can sound along with the voice or instead of it, with **Without the voice**. If you choose several, they take turns, at
 random or in order, and the tone can vary a little so that the same one does not get tiring. The app brings eight sounds of
 its own, which you can use in your live without crediting anyone.
@@ -97,57 +153,224 @@ are `space`, `enter`, `esc`, `tab`, `backspace`, `delete`, `insert`, `home`, `en
 With it, a gift can do anything [Streamer.bot](https://streamer.bot) knows how to do.
 
 1. In Streamer.bot: **Servers/Clients** › **WebSocket Server** › **Start Server**. Tick **Auto Start** so that it is always on.
-2. In **Alerts** › **Streamer.bot**, press **Connect and read actions**. The password is only needed if you turned on its
-   authentication.
+2. In **Alerts** › **Streamer.bot**, leave the address as it is (1). The password (2) is only needed if you turned on its
+   authentication. Press **Connect and read actions** (3).
 3. In a rule: **Add action** › **Streamer.bot**, and choose one of your actions.
+
+![Streamer.bot: the address, the password and the button to connect](streamerbot.webp)
 
 The action receives what happened as arguments, such as `%nick%`, `%message%`, `%gift%`, `%count%` and `%diamonds%`.
 [All of them](API.md#streamerbot).
 
 ### Play with your viewers
 
-In **Games**: timer, goals, giveaway, poll, chat games, counters, wheel, duel, auction and points. Add the overlay of the one you use so that
-they can see it.
+Everything is in **Games**. For your audience to see it, [add its overlay](#put-overlays-in-your-live). If the app closes in the
+middle of a live, open it again: everything goes on where it was.
 
 ![Wheel, duel between two teams, auction and points](games.webp)
 
-A goal can be of diamonds, likes, new followers or up to six gifts, such as 50 roses and 3 galaxies.
+#### Timer
 
-**Chat games** are a hidden word, jumbled letters, a number from 1 to 100, quick sums or questions of your own. Whoever types
-the answer first wins, and earns points if they are on. Another round starts by itself, and it stops after five that nobody
-answers. With your own words, only yours come out.
+<img src="timer.webp" width="400" alt="The timer, its buttons and how much each thing adds">
 
-In the **marble race**, whoever types the word gets a marble, up to 30. Press **Start the race** when you like.
+1. Set how many minutes it starts with and how much each gift, like or follower adds.
+2. Press **Start**. The buttons add or take away minutes, and you can also type the exact time.
 
-For a **prediction** (“Will I beat this boss?”), open a poll. When you know the result, open **Was it a prediction?** and choose
-the right answer: whoever chose it earns points. Taking part is always free, so nobody can lose any.
+It does not run while the app is closed.
 
-In **Points** you see everyone, find someone by nick or @username, and give or take away with a click. If an action paid with
-points cannot be done, such as an OBS scene with OBS closed, they are given back.
+#### Goals
 
-If the app closes in the middle of a live, open it again: figures, goals, timer, giveaway, poll, duel and auction go on
-where they were. The timer does not run while the app is closed.
+<img src="goals.webp" width="400" alt="Goals of diamonds, likes and followers, goal of a gift and message when reached">
 
-A counter can be for deaths, wins or push-ups. It is changed in the panel, on the phone or by a rule. If you allow
-moderators' commands, they type `!deaths` to add one, `!deaths -` to take one away and `!deaths 5` to leave it at 5.
+1. Tick the one you want and write the amount.
+2. It can also be of up to six gifts, such as 50 roses and 3 galaxies.
+3. Write what it says when reached. `{nick}` names those who helped the most.
 
-The timer grows with gifts, likes and followers. You can also add or take away minutes, or type the exact time that is left.
+#### Giveaway
+
+<img src="giveaway.webp" width="400" alt="Giveaway: the word to enter and the Open button">
+
+1. Write the word to enter.
+2. Press **Open**. Whoever types it in the chat is in. When you like, press **Pick a winner**.
+
+#### Poll or prediction
+
+<img src="poll.webp" width="400" alt="Poll: the question, the options and the Open button">
+
+1. Write the question.
+2. Write the options.
+3. Press **Open**. The chat votes with the number.
+
+For a prediction (“Will I beat this boss?”), close it and, when you know the result, open **Was it a prediction?** and choose the
+right answer: whoever chose it earns points. Taking part is free, so nobody can lose any.
+
+#### Chat games
+
+<img src="chat-games.webp" width="400" alt="Chat games: the game, the Open button and your words and questions">
+
+1. Choose hidden word, jumbled letters, a number from 1 to 100, quick sums or questions of your own.
+2. Press **Open**. Whoever types the answer first wins. Another round starts by itself, and it stops after five that nobody answers.
+3. Here you put your words and questions. With your own words, only yours come out.
+
+#### Marble race
+
+<img src="race.webp" width="400" alt="Marble race: the word and the Open button">
+
+1. Write the word to enter.
+2. Press **Open**. Whoever types it gets a marble, up to 30 people. Then press **Start the race**.
+
+#### Counters
+
+<img src="counters.webp" width="400" alt="Counters: the name and the Add button">
+
+1. Write what you count, such as “Deaths”.
+2. Press **Add**. It is changed here, on the phone or by a rule. If you allow moderators' commands, they type `!deaths` to add one,
+   `!deaths -` to take one away and `!deaths 5` to leave it at 5.
+
+#### Wheel
+
+<img src="wheel.webp" width="400" alt="Wheel: what can come out and the Spin button">
+
+1. Write where it can land and press **Add**, one by one.
+2. Press **Spin**. A gift can spin it too, with a rule.
+
+#### Duel
+
+<img src="duel.webp" width="400" alt="Duel: the two teams, their gifts, the minutes and the Open button">
+
+1. Write the name of each team.
+2. If you like, give each one its gift.
+3. Set the minutes and press **Open**. The chat joins by typing the name of a team, and from then on their gifts count for it.
+
+#### Auction
+
+<img src="auction.webp" width="400" alt="Auction: what is auctioned, the minutes and the Open button">
+
+1. Write what is auctioned and for how many minutes.
+2. Press **Open**. Whoever sends the most diamonds wins. A gift in the last 10 seconds makes it longer.
+
+#### Points
+
+<img src="points.webp" width="400" alt="Points: turning them on, what they are called, the command and who has them">
+
+1. Turn them on. Your audience earns them by taking part.
+2. Give them a name, such as “coins”.
+3. With this command, each person sees theirs.
+4. Here you see everyone, find someone by nick or @username, and give or take away with a click.
+
+In a rule for a command, **Price in points** makes it cost. If it cannot be done, such as an OBS scene with OBS closed, they are
+given back.
+
+### Use commands in Minecraft
+
+Only with a Minecraft Java server.
+
+1. In the folder of the server, open `server.properties` with Notepad. Write `enable-rcon=true` and a password in `rcon.password=`.
+   Save it and restart the server.
+2. In **Games** › **Minecraft**, leave the address (1) if the server is on this computer, type that password (2) and press
+   **Connect** (3).
+3. In a rule: **Add action** › **Minecraft**, and write the command without the slash, such as `effect give Steve speed 10`.
+
+<img src="minecraft.webp" width="400" alt="Minecraft: the address, the password and the Connect button">
 
 ### Let them request songs
 
-**Songs** works as a list from the start. To send them to your Spotify you need Premium and to follow
-[these steps](SPOTIFY.md), once. Keep its sound out of your live: neither Spotify nor TikTok allow streaming it.
+In **Songs**, tick **Take requests**. It is a list that you manage; Spotify is not needed.
+
+<img src="requests.webp" width="400" alt="Requests: the command, the required gift, approving each one and who can request">
+
+1. The chat asks with this command: `!song Hey Jude`.
+2. If you write a gift, each one gives the right to a song.
+3. Tick this to approve each one before it goes in.
+4. Choose who can request.
 
 ![The song that plays, the list and how to request](songs.webp)
 
+To send them to your Spotify you need Premium and to follow [these steps](SPOTIFY.md), once. Keep its sound out of your live: neither
+Spotify nor TikTok allow streaming it.
+
+### Put overlays in your live
+
+![Overlays: which program the links are for, copying one and its settings](links.webp)
+
+1. In **Overlays**, choose your program.
+2. Copy the link of the one you want. With the mouse over each button, it says what it does.
+3. Here you change [how it looks](#change-how-an-overlay-looks).
+
+#### In TikTok LIVE Studio
+
+The pictures are of LIVE Studio in Spanish; the buttons are in the same place.
+
+<img src="studio-add.webp" width="280" alt="The list of sources of LIVE Studio, with the button to add one marked">
+
+1. Press the button to add a source.
+
+<img src="studio-link.webp" width="560" alt="The sources that can be added, with Link and the button to add it marked">
+
+2. Choose **Link**, the one with the globe.
+3. Press the button to add it.
+
+<img src="studio-address.webp" width="320" alt="The window of the link: the address, the resolution and the button to add the source">
+
+4. Paste the link you copied.
+5. If you put [several overlays in one link](#put-several-overlays-in-one-link), turn on the custom resolution and write the size you
+   chose there, such as 1080 and 1920. A single one doesn't need it.
+6. Press the button to add the source.
+
+The switch for the sound is only needed with the “Audio” overlay and with video alerts.
+
+#### In OBS
+
+In **Sources**, press **+** › **Browser** › **OK**, paste the link in **URL** and set the width and height.
+
+#### Place it
+
+Move it and change its size right there. It is empty until something happens: [send yourself a test
+gift](#try-everything-without-being-live). If you use more than two, put them [in one link](#put-several-overlays-in-one-link): it takes
+less memory.
+
+### Let the app control OBS
+
+So that a gift switches scenes, shows something or saves a clip:
+
+1. In OBS: **Tools** › **WebSocket Server Settings** › **Enable**. In **Show Connect Info** is the password: copy it.
+2. In **Overlays** › **OBS**, leave the address as it is (1), paste the password (2) and press **Connect** (3).
+3. In a rule: **Add action** › **OBS**. **For** is how long it takes to undo it.
+
+![OBS: the address, the password and the Connect button](obs.webp)
+
+This app never asks for your stream key: that goes only in OBS.
+
+### Have an avatar that talks
+
+**With your images**, without installing anything:
+
+![Simple avatar: uploading images, mouth closed and mouth open](avatar.webp)
+
+1. Upload two images of your character, one with the mouth closed and one open.
+2. Choose the one with the mouth closed.
+3. Choose the one with the mouth open. Then add the “Avatar” overlay: it moves its mouth with the voice.
+
+**With VTube Studio:** there, turn on **Settings** › **Start API**. In **VTuber**, press **Connect and read hotkeys** (1) and accept in
+its window. From then on, a rule can use the hotkeys of your model.
+
+![VTube Studio: the button to connect and read hotkeys](vtube-studio.webp)
+
 ### Have everything ready for each kind of live
 
-In **Settings** › **Profiles**, save what you have now with a name, such as “Singing”. Later you go back to it with **Use**.
+![Profiles: the name, the button to save what you have now and the one to restore the default settings](profiles.webp)
+
+In **Settings** › **Profiles**, write a name, such as “Singing” (1), and save what you have now (2). Later you go back to it with **Use**.
 Who and what you block, your connections with other programs and your counters are the same in all of them.
+
+To start over, press **Restore the default settings** (3). Your username, your language, who and what you block, your profiles, points,
+sounds and images stay. If you regret it, press **Undo**.
 
 ### Try everything without being live
 
-Open **Test without going live**. The buttons send a pretend gift, follower or message, and nothing counts for rankings
+<img src="try.webp" width="400" alt="Test without going live, with the Gift button marked">
+
+Open **Test without going live**, next to the chat, and press **Gift** (1). The buttons send a pretend gift, follower or message, and nothing counts for rankings
 or goals. To try a command, such as `!song Hey Jude` or `!points`, type it in **Voice**, in the box next to **Test
 voice**, and press **Chat**: the app answers as it would in a live. The gift jar, the fireworks and the hearts have their own
 **Try** in **Overlays**.
@@ -156,7 +379,10 @@ voice**, and press **Chat**: the app answers as it would in a live. The gift jar
 
 In **Overlays**, the settings next to each one change its size, its place and its colors. In the chat you also choose
 what shows, how many lines, and whether messages disappear after some seconds. It changes at once: there is no need to
-paste the link again. **Look** changes all of them together.
+paste the link again. **Look**, further down, changes all of them together: the size of the letters (1), how dark the background is (2)
+and the colors (3).
+
+![Look: letters, background and colors](look.webp)
 
 If the box you give it in your streaming program is small, the letters shrink until everything fits. The chat keeps its size and
 shows fewer lines.
@@ -191,22 +417,42 @@ On Android it asks when you leave with “Back” during a live. The home button
 
 ### Use keyboard shortcuts
 
-On Windows, tick **Settings** › **Keyboard shortcuts** and open the app again. They work from any window: Ctrl+Alt+P pauses,
-S skips, C clears and M mutes. For a Stream Deck, use [commands](#for-those-who-like-commands).
+On Windows, in **Settings** › **Keyboard shortcuts**:
+
+![Keyboard shortcuts: turning them on, the keys of one and removing it](shortcuts.webp)
+
+1. Turn them on. They work from any window, also with the game in front.
+2. To change one, click on it and press its new keys: two of Ctrl, Alt and Shift with another, or one from F1 to F12.
+3. This removes it.
+
+If it says that another program already uses them, choose others. For a Stream Deck, use [commands](#for-those-who-like-commands).
 
 ### Move to another computer
 
-**Settings** › **Save a copy**. On the other computer, **Restore a copy** in the same place. It takes your settings and
+![Backup: saving a copy and restoring it](backup.webp)
+
+In **Settings** › **Backup**, save a copy (1). On the other computer, restore it in the same place (2). It takes your settings and
 everyone's points. It does not take passwords, Spotify's permission, sounds, images, voices or the history.
 Nor the addresses of your webhooks, because whoever has one can use it: on another computer, type them again in your rules.
 
 ### Update or remove it
 
-When there is a newer version, the panel says so when the app opens, with a button to its page. It never installs anything by
-itself. If you do not want it to look, untick it in **Settings** › **Updates**. The one from the Microsoft Store is updated by
-the Store.
+When there is a newer version, the panel says so when the app opens, and nothing changes until you press the button:
 
-To update the others, close it and replace the file with the new one: your settings stay. To remove it, close it and delete the
+- **Windows and Linux:** **Update** downloads it, checks that it is the author's and opens the app again. Your settings stay. It
+  waits until your live ends. The one you had is left next to it, with `-previous` in its name: if the new one does not suit you,
+  close the app and open that one.
+- **Microsoft Store:** the Store updates it by itself. The button hurries it.
+- **Android:** the button opens its page. Download the APK and install it on top.
+
+If it says **See and download**, that version can't be put in by itself: download it, close the app and replace the file.
+
+![Updates: telling about new versions and also about trial ones](updates.webp)
+
+In **Settings** › **Updates** you can stop it from looking (1), or ask for **trial versions** too (2). Those come out earlier and may fail:
+do not try them for the first time in an important live.
+
+To remove it, close it and delete the
 program and these folders:
 
 | | Windows | Linux |
@@ -434,8 +680,8 @@ app on another port.
 
 **Why:** Spotify only goes back to addresses written in your Spotify app, and this one is missing or is not identical.
 
-**What to do:** in **Songs**, press the copy button next to the address. Paste it in your Spotify app › Settings › Redirect
-URIs, press **Add** and then **Save**.
+**What to do:** in **Songs**, press the copy button next to the address, and [paste it in your Spotify
+app](SPOTIFY.md#correct-the-address).
 
 #### Other messages
 

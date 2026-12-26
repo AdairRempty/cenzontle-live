@@ -44,8 +44,19 @@ It is TikTok who decides whether to give the cookie, and its rules might not all
 ## New versions
 
 When it opens, the app asks GitHub once for the address of the latest release. It sends nothing about you or your live; like any
-web page, GitHub sees your IP address. The app never downloads or replaces itself: it only shows a notice with a button to
-that page, or to the Microsoft Store. It can be turned off in **Settings** › **Updates**.
+web page, GitHub sees your IP address. It can be turned off in **Settings** › **Updates**.
+
+It only changes itself if you press **Update**, on Windows and Linux. An updater is a door into every computer that has the app,
+so this one trusts nothing that comes from the internet, GitHub included:
+
+- Each release has a list with the hash of every file, signed (Ed25519) with a key that is not on GitHub: it is on the author's
+  computer, behind a password. The app carries the public half. Without a valid signature, the button is not even offered.
+- The signed list says which version it is for, so an old one can't pass for a new one, and the app never goes back.
+- The file is compared with the list in memory, before unpacking or running it, and again once in place.
+- It has to open and say that it is that version. If anything fails, the one you had stays or comes back.
+- It is not done during a live, from another device, in a folder that other users can write in, or on a server.
+
+If that key were stolen, a false version could pass for a good one. If you notice something strange, report it as above.
 
 ## What it does not protect
 

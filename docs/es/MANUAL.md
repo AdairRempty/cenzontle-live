@@ -2,7 +2,8 @@
 
 [English](../MANUAL.md)
 
-Cómo hacer cada cosa, paso a paso. Qué significa cada opción está en la **Ayuda** de la app, al final del menú.
+Cómo hacer cada cosa, paso a paso y sin saber de computadoras. Los números de cada imagen son los de los pasos. Qué
+significa cada opción está en la **Ayuda** de la app, al final del menú.
 
 - [Tu primer directo](#tu-primer-directo)
 - [Cómo…](#cómo)
@@ -17,15 +18,13 @@ Cómo hacer cada cosa, paso a paso. Qué significa cada opción está en la **Ay
 
 ## Tu primer directo
 
-Los números de la imagen son los de los pasos.
-
 ![El panel, con el usuario, la prueba de la voz, los overlays y el regalo de mentira marcados](first-live.webp)
 
 1. Abre el programa. Se abre el panel. Si Windows muestra un aviso, [lee esto antes](#windows-dice-que-protegió-tu-pc).
 2. Escribe tu usuario y pulsa **Conectar**. Puedes hacerlo antes de empezar: te espera.
 3. En **Voz**, pulsa **Probar voz**. Si quieres una más natural, descárgala ahí mismo.
 4. En **Overlays**, copia el enlace del que quieras y agrégalo a tu programa:
-   - TikTok LIVE Studio: fuente «Link». No acepta enlaces con una IP; el panel los copia ya listos.
+   - TikTok LIVE Studio: fuente «Enlace» ([con imágenes](#poner-overlays-en-tu-directo)). No acepta enlaces con una IP; el panel los copia ya listos.
    - OBS: fuente «Navegador».
 5. Abre **Probar sin estar en vivo** y mándate un regalo: debes oírlo y verlo.
 
@@ -48,6 +47,41 @@ pestaña de tu navegador, y cerrarla no detiene la app. **Cerrar la app**, en el
   contraseña. Solo en una red de confianza: la contraseña viaja sin cifrar.
 - **Desde cualquier lugar:** ponla en un servidor, como explica [esta guía](ALOJAR.md).
 
+### Elegir la voz
+
+![La sección Voz: la voz, el volumen, la velocidad, el botón de probar y la casilla del overlay Audio](voice.webp)
+
+1. En **Voz**, elige una. **Automática** usa la de tu computadora; **Robótica** es la que menos memoria gasta.
+2. Ajusta el volumen.
+3. Ajusta la velocidad.
+4. Pulsa **Probar voz** para oírla.
+5. Marca esto solo si agregaste el overlay «Audio» a tu programa de transmisión: la voz suena ahí y ya no en tus altavoces.
+
+Para una más natural, baja a **Descargar más voces**:
+
+![Descargar más voces: el idioma, solo ligeras y el botón Descargar](voice-download.webp)
+
+1. Elige el idioma o el acento.
+2. Si tu computadora tiene poca memoria, marca las ligeras.
+3. Pulsa **Descargar**. Al terminar, elígela arriba. Desde ahí funciona sin internet.
+
+Debajo de cada una dice si puedes usarla en directos que ganan dinero. Si pide crédito, **Copiar crédito** te da el texto para tu
+perfil. En **Voces propias** le das otra voz a una persona o a los regalos grandes.
+
+### Cambiar lo que dice
+
+En **Frases** está lo que la app dice con cada cosa. Escribe la tuya (1); los botones **+ nick** o **+ regalo** meten el dato que
+cambia cada vez, y la bocina la dice en voz alta. Si la dejas vacía, no dice nada.
+
+![Las frases del chat, los regalos, los seguidores y las suscripciones](phrases.webp)
+
+Si dice mal un nombre o una sigla, corrígelo más abajo, en **Pronunciación**: lo que está escrito (1), cómo debe decirlo (2) y
+**Agregar**.
+
+![Pronunciación: cuando diga gg, se lee yi yi](pronunciation.webp)
+
+**Recordatorios**, al final, dice una frase cada tantos minutos mientras estás en vivo, como «¡Sígueme para no perderte nada!».
+
 ### Leer menos cuando hay mucha gente
 
 En **Qué se lee**, elige a quién se lee, apaga las entradas y los likes, y limita el largo de los mensajes.
@@ -62,16 +96,35 @@ minuto esperando se salta. El mismo mensaje repetido en menos de un minuto se le
 
 ### Mantener limpio el chat
 
-Elige un nivel de moderación en **Qué se lee**. Haz clic en un mensaje para bloquear a esa persona o una palabra. También
-puedes dejar que tus moderadores usen `!saltar`, `!silenciar` y `!bloquear`.
+En **Qué se lee** › **Moderación**:
+
+![Moderación: el nivel de cada idioma, agregar otro idioma y ver lo que bloquea](moderation.webp)
+
+1. Elige el nivel de cada idioma: odio y amenazas, también insultos y sexo, o también groserías.
+2. Con **+ Idioma** agregas 20 más, como francés, alemán o japonés. Se va solo si lo apagas.
+3. Aquí ves las palabras de tu nivel.
+
+Más abajo, escribe tus propias palabras bloqueadas (1), a quién ignorar (2) y las que la lista bloquea pero en tu directo son
+normales (3):
+
+![Palabras bloqueadas, usuarios ignorados y palabras permitidas](words.webp)
+
+Durante el directo es más rápido hacer clic en un mensaje. También puedes dejar que tus moderadores usen `!saltar`, `!silenciar` y
+`!bloquear`.
 
 <img src="block.webp" width="400" alt="Lo que sale al hacer clic en un mensaje: bloquear, saltar, bloquear una palabra y la voz de esa persona">
 
 ### Que un regalo haga algo
 
-**Alertas** › regla nueva › elige el regalo › **Agregar acción**: un sonido, una imagen, una frase, una escena de OBS, un
-atajo de VTube Studio, teclas en tu juego, un comando de Minecraft, una acción de Streamer.bot, un contador o la ruleta.
-Con **Solo para**, en esa misma lista, la regla vale únicamente para tus seguidores, suscriptores, club de fans, quienes han
+1. En **Alertas**, pulsa **Agregar regla**.
+2. En **Cuándo**, deja «Regalo» y escribe cuál. Vacío vale para todos.
+3. Pulsa **Agregar acción** y elige qué pasa. Puedes poner varias.
+4. Mándate ese regalo desde [Probar sin estar en vivo](#probar-todo-sin-estar-en-vivo).
+
+![Una regla para el regalo Galaxia, con alerta, frase y comando de Minecraft](rule.webp)
+
+Puede ser un sonido, una imagen, una frase, una escena de OBS, un atajo de VTube Studio, teclas en tu juego, un comando de
+Minecraft, una acción de Streamer.bot, un contador o la ruleta. Con **Solo para**, en esa misma lista, la regla vale únicamente para tus seguidores, suscriptores, club de fans, quienes han
 regalado o moderadores.
 
 Para saludar a la gente, elige **Primer mensaje** o **Entrada**. Con el usuario de alguien, es solo para esa persona. La
@@ -80,9 +133,14 @@ espera para repetir puede ser para todos o para cada persona, y así nadie repit
 El overlay **Qué hace cada regalo** le enseña tus reglas al público. Se llena solo con las de la ruleta y los contadores; en
 las demás, escríbelo en **Lo que lee el público**.
 
-![Una regla para el regalo Galaxia, con alerta, frase y comando de Minecraft](rule.webp)
-
 **Sonido de cada momento**, en la misma sección, es para todo lo demás: metas, seguidores nuevos, el sorteo, la ruleta y más.
+
+![Sonido de cada momento, con el de una meta de diamantes](moments.webp)
+
+1. Elige el momento. Ya trae un sonido.
+2. Cámbialo o agrega otro.
+3. Escúchalo.
+
 Puede sonar junto con la voz o en su lugar, con **Sin la voz**. Si eliges varios, se turnan, al azar o en orden, y el tono
 puede variar un poco para que el mismo no canse. La app trae ocho sonidos propios, que puedes usar en tu directo sin dar
 crédito a nadie.
@@ -100,58 +158,223 @@ Con él, un regalo puede hacer cualquier cosa que sepa hacer [Streamer.bot](http
 
 1. En Streamer.bot: **Servers/Clients** › **WebSocket Server** › **Start Server**. Marca **Auto Start** para que esté siempre
    encendido.
-2. En **Alertas** › **Streamer.bot**, pulsa **Conectar y leer acciones**. La contraseña solo hace falta si activaste su
-   autenticación.
+2. En **Alertas** › **Streamer.bot**, deja la dirección como está (1). La contraseña (2) solo hace falta si activaste su
+   autenticación. Pulsa **Conectar y leer acciones** (3).
 3. En una regla: **Agregar acción** › **Streamer.bot**, y elige una de tus acciones.
+
+![Streamer.bot: la dirección, la contraseña y el botón para conectar](streamerbot.webp)
 
 La acción recibe lo que pasó como argumentos, como `%nick%`, `%message%`, `%gift%`, `%count%` y `%diamonds%`.
 [Todos](API.md#streamerbot).
 
 ### Jugar con tu público
 
-En **Dinámicas**: temporizador, metas, sorteo, encuesta, juegos de chat, contadores, ruleta, duelo, subasta y puntos. Agrega el overlay de la que uses
-para que la vean.
+Todo está en **Dinámicas**. Para que tu público lo vea, [agrega su overlay](#poner-overlays-en-tu-directo). Si la app se cierra a
+mitad de un directo, ábrela otra vez: todo sigue donde iba.
 
 ![Ruleta, duelo entre dos equipos, subasta y puntos](games.webp)
 
-Una meta puede ser de diamantes, likes, seguidores nuevos o hasta seis regalos, como 50 rosas y 3 galaxias.
+#### Temporizador
 
-Los **juegos de chat** son palabra oculta, letras revueltas, un número del 1 al 100, cuentas rápidas o tus propias preguntas.
-Gana quien escribe primero la respuesta, y recibe puntos si están activados. Sola empieza otra ronda, y para después de cinco
-sin respuesta. Si pones tus palabras, solo salen las tuyas.
+<img src="timer.webp" width="400" alt="El temporizador, sus botones y cuánto suma cada cosa">
 
-En la **carrera de canicas**, quien escribe la palabra tiene una canica, hasta 30. Pulsa **Empezar la carrera** cuando quieras.
+1. Pon con cuántos minutos empieza y cuánto suma cada regalo, like o seguidor.
+2. Pulsa **Iniciar**. Los botones suman o quitan minutos, y también puedes escribir el tiempo exacto.
 
-Para una **predicción** («¿Le gano a este jefe?»), abre una encuesta. Cuando sepas el resultado, abre **¿Era una predicción?** y
-elige la respuesta correcta: quien la eligió gana puntos. Participar siempre es gratis, así que nadie puede perderlos.
+No corre mientras la app está cerrada.
 
-En **Puntos** ves a todos, buscas a alguien por su nick o su @usuario, y das o quitas con un clic. Si una acción pagada con
-puntos no se puede hacer, como una escena con OBS cerrado, se devuelven.
+#### Metas
 
-Si la app se cierra a mitad de un directo, ábrela otra vez: cuentas, metas, temporizador, sorteo, encuesta, duelo y subasta
-siguen donde iban. El temporizador no corre mientras la app está cerrada.
+<img src="goals.webp" width="400" alt="Metas de diamantes, likes y seguidores, meta de un regalo y mensaje al alcanzarla">
 
-Un contador puede ser de muertes, victorias o lagartijas. Se cambia en el panel, en el celular o con una regla. Si permites
-los comandos de moderadores, escriben `!muertes` para sumar una, `!muertes -` para quitarla y `!muertes 5` para dejarlo en 5.
+1. Marca la que quieras y escribe la cantidad.
+2. También puede ser de hasta seis regalos, como 50 rosas y 3 galaxias.
+3. Escribe lo que dice al llegar. `{nick}` nombra a quienes más ayudaron.
 
-El temporizador crece con regalos, likes y seguidores. También puedes sumarle o quitarle minutos, o escribir el tiempo
-exacto que queda.
+#### Sorteo
+
+<img src="giveaway.webp" width="400" alt="Sorteo: la palabra para participar y el botón Abrir">
+
+1. Escribe la palabra para participar.
+2. Pulsa **Abrir**. Entra quien la escriba en el chat. Cuando quieras, pulsa **Elegir ganador**.
+
+#### Encuesta o predicción
+
+<img src="poll.webp" width="400" alt="Encuesta: la pregunta, las opciones y el botón Abrir">
+
+1. Escribe la pregunta.
+2. Escribe las opciones.
+3. Pulsa **Abrir**. El chat vota con el número.
+
+Para una predicción («¿Le gano a este jefe?»), ciérrala y, cuando sepas el resultado, abre **¿Era una predicción?** y elige la
+respuesta correcta: quien la eligió gana puntos. Participar es gratis, así que nadie puede perderlos.
+
+#### Juegos de chat
+
+<img src="chat-games.webp" width="400" alt="Juegos de chat: el juego, el botón Abrir y tus palabras y preguntas">
+
+1. Elige palabra oculta, letras revueltas, un número del 1 al 100, cuentas rápidas o tus propias preguntas.
+2. Pulsa **Abrir**. Gana quien escribe primero la respuesta. Sola empieza otra ronda, y para después de cinco sin respuesta.
+3. Aquí pones tus palabras y preguntas. Si pones palabras, solo salen las tuyas.
+
+#### Carrera de canicas
+
+<img src="race.webp" width="400" alt="Carrera de canicas: la palabra y el botón Abrir">
+
+1. Escribe la palabra para participar.
+2. Pulsa **Abrir**. Quien la escribe tiene una canica, hasta 30 personas. Luego pulsa **Empezar la carrera**.
+
+#### Contadores
+
+<img src="counters.webp" width="400" alt="Contadores: el nombre y el botón Agregar">
+
+1. Escribe qué cuentas, como «Muertes».
+2. Pulsa **Agregar**. Se cambia aquí, en el celular o con una regla. Si permites los comandos de moderadores, escriben `!muertes`
+   para sumar una, `!muertes -` para quitarla y `!muertes 5` para dejarlo en 5.
+
+#### Ruleta
+
+<img src="wheel.webp" width="400" alt="Ruleta: lo que puede salir y el botón Girar">
+
+1. Escribe en qué puede caer y pulsa **Agregar**, una por una.
+2. Pulsa **Girar**. También puede girarla un regalo, con una regla.
+
+#### Duelo
+
+<img src="duel.webp" width="400" alt="Duelo: los dos equipos, sus regalos, los minutos y el botón Abrir">
+
+1. Escribe el nombre de cada equipo.
+2. Si quieres, dale a cada uno su regalo.
+3. Pon los minutos y pulsa **Abrir**. El chat se une escribiendo el nombre del equipo, y desde ahí sus regalos cuentan para él.
+
+#### Subasta
+
+<img src="auction.webp" width="400" alt="Subasta: qué se subasta, los minutos y el botón Abrir">
+
+1. Escribe qué se subasta y por cuántos minutos.
+2. Pulsa **Abrir**. Gana quien envíe más diamantes. Un regalo en los últimos 10 segundos la alarga.
+
+#### Puntos
+
+<img src="points.webp" width="400" alt="Puntos: activarlos, cómo se llaman, el comando y quién tiene">
+
+1. Actívalos. El público los gana participando.
+2. Ponles nombre, como «monedas».
+3. Con este comando, cada quien ve los suyos.
+4. Aquí ves a todos, buscas a alguien por su nick o su @usuario, y das o quitas con un clic.
+
+En una regla para un comando, **Precio en puntos** hace que cueste. Si no se puede hacer, como una escena con OBS cerrado, se
+devuelven.
+
+### Usar comandos en Minecraft
+
+Solo con un servidor de Minecraft Java.
+
+1. En la carpeta del servidor, abre `server.properties` con el Bloc de notas. Escribe `enable-rcon=true` y una contraseña en
+   `rcon.password=`. Guarda y reinicia el servidor.
+2. En **Dinámicas** › **Minecraft**, deja la dirección (1) si el servidor está en esta computadora, escribe esa contraseña (2) y
+   pulsa **Conectar** (3).
+3. En una regla: **Agregar acción** › **Minecraft**, y escribe el comando sin la barra, como `effect give Steve speed 10`.
+
+<img src="minecraft.webp" width="400" alt="Minecraft: la dirección, la contraseña y el botón Conectar">
 
 ### Que pidan canciones
 
-**Canciones** funciona como lista desde el principio. Para mandarlas a tu Spotify necesitas Premium y seguir
-[estos pasos](SPOTIFY.md), una sola vez. Deja su sonido fuera de tu directo: ni Spotify ni TikTok permiten transmitirlo.
+En **Canciones**, marca **Recibir peticiones**. Es una lista que tú manejas; no hace falta Spotify.
+
+<img src="requests.webp" width="400" alt="Peticiones: el comando, el regalo que hace falta, aceptar cada una y quién puede pedir">
+
+1. El chat pide con este comando: `!cancion Hey Jude`.
+2. Si escribes un regalo, cada uno da derecho a una canción.
+3. Marca esto para aprobar cada una antes de que entre.
+4. Elige quién puede pedir.
 
 ![La canción que suena, la lista y cómo se pide](songs.webp)
 
+Para mandarlas a tu Spotify necesitas Premium y seguir [estos pasos](SPOTIFY.md), una sola vez. Deja su sonido fuera de tu directo:
+ni Spotify ni TikTok permiten transmitirlo.
+
+### Poner overlays en tu directo
+
+![Overlays: para qué programa son los enlaces, copiar uno y sus ajustes](links.webp)
+
+1. En **Overlays**, elige tu programa.
+2. Copia el enlace del que quieras. Al pasar el ratón por cada botón dice qué hace.
+3. Aquí cambias [cómo se ve](#cambiar-cómo-se-ve-un-overlay).
+
+#### En TikTok LIVE Studio
+
+<img src="../studio-add.webp" width="280" alt="La lista de fuentes de LIVE Studio, con el botón Añadir fuente marcado">
+
+1. Pulsa **Añadir fuente**.
+
+<img src="../studio-link.webp" width="560" alt="Las fuentes que se pueden añadir, con Enlace y Añadir marcados">
+
+2. Elige **Enlace**.
+3. Pulsa **Añadir**.
+
+<img src="../studio-address.webp" width="320" alt="La ventana Añadir enlace: el enlace, la resolución y Añadir fuente">
+
+4. Pega el enlace que copiaste.
+5. Si pusiste [varios overlays en un solo enlace](#poner-varios-overlays-en-un-solo-enlace), activa **Resolución personalizada** y
+   escribe el tamaño que elegiste ahí, como 1080 y 1920. Con uno solo no hace falta.
+6. Pulsa **Añadir fuente**.
+
+**Activar sonido** solo hace falta con el overlay «Audio» y con las alertas de video.
+
+#### En OBS
+
+En **Fuentes**, pulsa **+** › **Navegador** › **Aceptar**, pega el enlace en **URL** y pon el ancho y el alto.
+
+#### Colócalo
+
+Muévelo y cámbiale el tamaño ahí mismo. Está vacío hasta que pasa algo: [mándate un regalo de
+prueba](#probar-todo-sin-estar-en-vivo). Si usas más de dos, ponlos [en un solo enlace](#poner-varios-overlays-en-un-solo-enlace):
+gasta menos memoria.
+
+### Que la app maneje OBS
+
+Para que un regalo cambie de escena, muestre algo o guarde un clip:
+
+1. En OBS: **Herramientas** › **Ajustes del servidor WebSocket** › **Habilitar**. En **Mostrar información de conexión** está la
+   contraseña: cópiala.
+2. En **Overlays** › **OBS**, deja la dirección como está (1), pega la contraseña (2) y pulsa **Conectar** (3).
+3. En una regla: **Agregar acción** › **OBS**. **Durante** es cuánto tarda en deshacerse.
+
+![OBS: la dirección, la contraseña y el botón Conectar](obs.webp)
+
+Esta app nunca pide tu clave de transmisión: esa va solo en OBS.
+
+### Tener un avatar que hable
+
+**Con tus imágenes**, sin instalar nada:
+
+![Avatar sencillo: subir imágenes, boca cerrada y boca abierta](avatar.webp)
+
+1. Sube dos imágenes de tu personaje, una con la boca cerrada y otra abierta.
+2. Elige la de la boca cerrada.
+3. Elige la de la boca abierta. Después agrega el overlay «Avatar»: mueve la boca con la voz.
+
+**Con VTube Studio:** en él, activa **Ajustes** › **Start API**. En **VTuber**, pulsa **Conectar y leer atajos** (1) y acepta en su
+ventana. Desde ahí, una regla puede usar los atajos de tu modelo.
+
+![VTube Studio: el botón para conectar y leer atajos](vtube-studio.webp)
+
 ### Tener todo listo para cada tipo de directo
 
-En **Ajustes** › **Perfiles**, guarda lo que tienes ahora con un nombre, como «Cantar». Después vuelves con **Usar**. Lo que
-bloqueas, las conexiones con otros programas y los contadores son los mismos en todos.
+![Perfiles: el nombre el botón para guardar lo que tienes ahora y el de restablecer](profiles.webp)
+
+En **Ajustes** › **Perfiles**, escribe un nombre, como «Cantar» (1), y guarda lo que tienes ahora (2). Después vuelves con **Usar**.
+Lo que bloqueas, las conexiones con otros programas y los contadores son los mismos en todos.
+
+Para empezar de cero, pulsa **Restablecer los ajustes predeterminados** (3). Se quedan tu usuario, tu idioma, a quién y qué bloqueas, tus
+perfiles, puntos, sonidos e imágenes. Si te arrepientes, pulsa **Deshacer**.
 
 ### Probar todo sin estar en vivo
 
-Abre **Probar sin estar en vivo**. Los botones mandan un regalo, un seguidor o un mensaje de mentira, y nada cuenta para
+<img src="try.webp" width="400" alt="Probar sin estar en vivo, con el botón Regalo marcado">
+
+Abre **Probar sin estar en vivo**, junto al chat, y pulsa **Regalo** (1). Los botones mandan un regalo, un seguidor o un mensaje de mentira, y nada cuenta para
 rankings ni metas. Para probar un comando, como `!cancion Hey Jude` o `!puntos`, escríbelo en **Voz**, en el cuadro junto a
 **Probar voz**, y pulsa **Chat**: la app responde como lo haría en un directo. El frasco de regalos, los fuegos artificiales y
 los corazones tienen su propio **Probar** en **Overlays**.
@@ -160,7 +383,10 @@ los corazones tienen su propio **Probar** en **Overlays**.
 
 En **Overlays**, los ajustes junto a cada uno cambian su tamaño, su lugar y sus colores. En el chat eliges además qué se
 muestra, cuántas líneas, y si los mensajes desaparecen después de unos segundos. Cambia al momento: no hace falta pegar el
-enlace otra vez. **Aspecto** los cambia todos a la vez.
+enlace otra vez. **Aspecto**, más abajo, cambia todos a la vez: el tamaño de la letra (1), qué tan oscuro es el fondo (2) y los
+colores (3).
+
+![Aspecto: letra, fondo y colores](look.webp)
 
 Si el cuadro que le das en tu programa de transmisión es pequeño, la letra se achica hasta que todo cabe. El chat conserva su
 tamaño y muestra menos líneas.
@@ -195,22 +421,43 @@ En Android pregunta al salir con «Atrás» durante un directo. El botón de ini
 
 ### Usar atajos de teclado
 
-En Windows, marca **Ajustes** › **Atajos de teclado** y vuelve a abrir la app. Sirven desde cualquier ventana: Ctrl+Alt+P
-pausa, S salta, C vacía y M silencia. Para un Stream Deck, usa [comandos](#para-quien-usa-comandos).
+En Windows, en **Ajustes** › **Atajos de teclado**:
+
+![Atajos de teclado: encenderlos, las teclas de uno y quitarlo](shortcuts.webp)
+
+1. Enciéndelos. Sirven desde cualquier ventana, también con el juego delante.
+2. Para cambiar uno, haz clic en él y pulsa sus teclas nuevas: dos de Ctrl, Alt y Shift con otra, o una de F1 a F12.
+3. Con esto lo quitas.
+
+Si dice que otro programa ya las usa, elige otras. Para un Stream Deck, usa [comandos](#para-quien-usa-comandos).
 
 ### Cambiar de computadora
 
-**Ajustes** › **Guardar una copia**. En la otra, **Recuperar una copia** en el mismo sitio. Lleva tus ajustes y los
+![Copia de seguridad: guardar una copia y recuperarla](backup.webp)
+
+En **Ajustes** › **Copia de seguridad**, guarda una copia (1). En la otra computadora, recupérala en el mismo sitio (2). Lleva tus ajustes y los
 puntos de todos. No lleva contraseñas, el permiso de Spotify, sonidos, imágenes, voces ni el historial.
 Tampoco las direcciones de tus webhooks, porque quien tenga una puede usarla: en otra computadora, escríbelas de nuevo en tus
 reglas.
 
 ### Actualizarla o quitarla
 
-Cuando hay una versión nueva, el panel lo dice al abrir la app, con un botón a su página. Nunca instala nada por su cuenta. Si
-no quieres que busque, desmárcalo en **Ajustes** › **Actualizaciones**. La de la Microsoft Store la actualiza la Tienda.
+Cuando hay una versión nueva, el panel lo dice al abrir la app, y nada cambia hasta que pulsas el botón:
 
-Para actualizar las demás, ciérrala y cambia el archivo por el nuevo: tus ajustes se quedan. Para quitarla, ciérrala y borra el
+- **Windows y Linux:** **Actualizar** la descarga, comprueba que es la de su autor y vuelve a abrir la app. Tus ajustes se quedan.
+  Espera a que termine tu directo. La que tenías queda al lado, con `-previous` en el nombre: si la nueva no te convence, cierra la
+  app y abre esa.
+- **Microsoft Store:** la Tienda la actualiza sola. El botón la apura.
+- **Android:** el botón abre su página. Descarga el APK e instálalo encima.
+
+Si dice **Ver y descargar**, esa versión no se puede poner sola: descárgala, cierra la app y cambia el archivo.
+
+![Actualizaciones: avisar de versiones nuevas y también de las de prueba](updates.webp)
+
+En **Ajustes** › **Actualizaciones** puedes hacer que no busque (1), o pedir también las **versiones de prueba** (2). Esas salen antes y
+pueden fallar: no las estrenes en un directo importante.
+
+Para quitarla, ciérrala y borra el
 programa y estas carpetas:
 
 | | Windows | Linux |
@@ -439,8 +686,8 @@ o abres la app en otro puerto.
 
 **Por qué:** Spotify solo vuelve a las direcciones escritas en tu app de Spotify, y esta falta o no es idéntica.
 
-**Qué hacer:** en **Canciones**, pulsa el botón de copiar junto a la dirección. Pégala en tu app de Spotify › Settings ›
-Redirect URIs, pulsa **Add** y luego **Save**.
+**Qué hacer:** en **Canciones**, pulsa el botón de copiar junto a la dirección, y [pégala en tu app de
+Spotify](SPOTIFY.md#corregir-la-dirección).
 
 #### Otros mensajes
 

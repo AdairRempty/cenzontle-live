@@ -1,6 +1,7 @@
 // The images in the README and the guides, taken from the real app with the simulated live:
 //   cargo build --release && node tests/screenshots.js
 // In English they go to docs/ and in Spanish to docs/es/. Each language is a run of its own: `screenshots.js es`.
+// `screenshots.js es <program> steps` only takes those of the steps of the manual, which are the quickest.
 const { spawn } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 const { chromium } = require('playwright');
 if (!['en', 'es'].includes(process.argv[2])) {
@@ -37,13 +38,6 @@ const BACKGROUND = 'margin:0;height:100vh;font:16px sans-serif;color:#fff;backgr
   await send('/config', config);
   await send('/connect');
   await sleepFor(500);
-  await send('/timer');
-  await send('/poll', { question: say('What do we play today?', '¿Qué jugamos hoy?'), options: ['Minecraft', 'Mario Kart'] });
-  await send('/duel', { teams: [{ name: say('Red', 'Rojo'), gift: 'Rose' }, { name: say('Blue', 'Azul'), gift: 'Finger Heart' }], minutes: 5 });
-  await send('/auction', { item: say('A drawing', 'Un dibujo'), minutes: 5 });
-  await send('/race', { word: say('me', 'yo') });
-  await sleepFor(9000);
-
   /** Saves as WebP, which weighs a tenth. */
   async function save(name, png) {
     const data = await convert.evaluate(async url => {
@@ -69,6 +63,72 @@ const BACKGROUND = 'margin:0;height:100vh;font:16px sans-serif;color:#fff;backgr
     await c.close();
     return png;
   }
+  /** Frames each thing and gives it its number in the steps of the manual. */
+  const mark = async (p, things) => {
+    for (const [number, selector] of things) {
+      // With its label, when it has one around.
+      const { x, y, width, height } = await p.locator(selector).first().evaluate(e => (e.parentNode.matches('label:not(.row, header label)') ? e.parentNode : e).getBoundingClientRect().toJSON());
+      await p.evaluate(([n, x, y, w, h]) => {
+        document.body.insertAdjacentHTML('beforeend', `<div style="position:absolute;z-index:99;left:${x + scrollX - 4}px;top:${y + scrollY - 4}px;width:${w + 8}px;height:${h + 8}px;box-sizing:border-box;border:3px solid #ffd54a;border-radius:9px"></div>
+          <div style="position:absolute;z-index:99;left:${x + scrollX + w - 10}px;top:${Math.max(y + scrollY - 17, 1)}px;width:24px;height:24px;border-radius:50%;background:#ffd54a;color:#16171b;font:700 15px/24px sans-serif;text-align:center">${n}</div>`);
+      }, [number, x, y, width, height]);
+    }
+  };
+  /** One part of the panel, with the numbers of its steps. */
+  const step = (name, page, selector, things, { before, most } = {}) => async () => save(name + '.webp', await capture('/#' + page, 1280, 1700, async p => {
+    await before?.(p);
+    await sleepFor(300);
+    await p.locator(selector).first().scrollIntoViewIfNeeded();
+    await mark(p, things.map((t, n) => [n + 1, t]));
+  }, selector, most));
+  const box = inside => `.box:has(${inside})`, open = selector => p => p.locator(selector).first().evaluate(e => { e.open = true; });
+  const inOrder = [
+    step('try', 'read', 'aside details', ['#simulate button:nth-child(2)'], { before: open('aside details') }),
+    step('voice', 'voice', box('[name=voice]'), ['[name=voice]', '[name=volume]', '[name=speed]', '#try-it', '#in-overlay']),
+    step('voice-download', 'voice', '#download-voices', ['#cat-language', 'label:has(#cat-light)', '#catalog li > button'], { most: 420 }),
+    step('moderation', 'read', '[data-page=read] ' + box('#moderation'), ['[name^="moderation."]', '#moderation-add', '#moderation-words summary'], { before: p => p.selectOption('#moderation-add', 'fr').then(() => sleepFor(400)).then(() => p.locator('[name="moderation.fr"]').blur()) }),
+    step('words', 'read', '[data-page=read] .boxes:has([data-list=blocked_words])', ['[data-list=blocked_words] input', '[data-list=ignored_users] input', '[data-list=allowed_words] input']),
+    step('phrases', 'phrases', '[data-page=phrases]', ['[name="phrases.gift"]'], { most: 430 }),
+    step('pronunciation', 'phrases', box('#pronunciation'), ['#pronunciation tbody input:nth-of-type(1)', '#pronunciation tbody td:nth-child(2) input']),
+    step('moments', 'alerts', box('#sounds'), ['#new-sound', '#sounds select', `#sounds .fields button:has-text("${say('Listen', 'Escuchar')}")`], { before: p => p.selectOption('#new-sound', 'goal_diamonds').then(() => p.locator('#sounds select').first().blur()) }),
+    step('streamerbot', 'alerts', box('#streamerbot-connect'), ['[name=streamerbot_address]', '#streamerbot-password', '#streamerbot-connect']),
+    step('timer', 'activities', box('#clock'), ['details', '#clock-button'].map(x => box('#clock') + ' ' + x), { before: open(box('#clock') + ' details') }),
+    step('goals', 'activities', box('#gift-goals'), ['.limit:has([name=diamond_goal])', '#new-gift-goal', '[name=goal_message]']),
+    step('giveaway', 'activities', box('#raffle-word'), ['#raffle-word', '#raffle-open']),
+    step('poll', 'activities', box('#poll-question'), ['#poll-question', '#poll-options', '#poll-open']),
+    step('chat-games', 'activities', box('#quiz'), ['#quiz select', '#quiz button', box('#quiz') + ' summary']),
+    step('race', 'activities', box('#race'), ['#race input', '#race button']),
+    step('counters', 'activities', '#counters', ['#counters input', '#counters button']),
+    step('wheel', 'activities', '#wheel', ['#wheel input', '#wheel button']),
+    step('duel', 'activities', '#duel', ['#duel label:nth-of-type(1) input', '#duel label:nth-of-type(2) input', '#duel button']),
+    step('auction', 'activities', '#auction', ['#auction input', '#auction button']),
+    step('points', 'activities', box('[name="points.enabled"]'), ['label:has([name="points.enabled"])', '[name="points.name"]', '[name="points.command"]', '#points-people summary']),
+    step('minecraft', 'activities', box('#minecraft-connect'), ['[name=minecraft_address]', '#minecraft-password', '#minecraft-connect']),
+    step('requests', 'songs', box('[name="songs.command"]'), ['[name="songs.command"]', '[name="songs.gift"]', 'label:has([name="songs.approve"])', '.audience:has([name="songs.who.everyone"])']),
+    step('links', 'overlays', box('#urls'), ['#program', '#overlay-feed button[data-copy], #overlay-feed button:last-of-type', '#overlay-feed [aria-expanded]'], { most: 420 }),
+    step('obs', 'overlays', box('#obs-connect'), ['[name=obs_address]', '#obs-password', '#obs-connect']),
+    step('look', 'overlays', box('[name="style.size"]'), ['[name="style.size"]', '[name="style.background"]', '[name="style.text_color"]']),
+    step('avatar', 'vtuber', box('[name=avatar_closed]'), ['[data-page=vtuber] .link', '[name=avatar_closed]', '[name=avatar_open]']),
+    step('vtube-studio', 'vtuber', box('[name=vts_address]'), ['[data-command=vts]']),
+    step('updates', 'settings', box('[name=check_updates]'), ['label:has([name=check_updates])', '#trial-versions']),
+    step('shortcuts', 'settings', box('#windows-hotkeys'), ['label:has([name=hotkeys])', '#shortcut-skip', 'li:has(#shortcut-clear) button'], { before: p => p.evaluate(() => {
+      document.querySelector('[name=hotkeys]').checked = true;
+      for (const c of document.querySelectorAll('#windows-hotkeys, #shortcuts')) c.hidden = false;
+    }) }),
+    step('profiles', 'settings', box('#profile-name'), ['#profile-name', '#profile-save', '#factory']),
+    step('backup', 'settings', box('#backup'), ['#backup', '#restore']),
+  ];
+  // Four at a time, as each one only looks.
+  await Promise.all([0, 1, 2, 3].map(async n => { for (let i = n; i < inOrder.length; i += 4) await inOrder[i](); }));
+  if (process.argv[4] === 'steps') return b.close();
+
+  await send('/timer');
+  await send('/poll', { question: say('What do we play today?', '¿Qué jugamos hoy?'), options: ['Minecraft', 'Mario Kart'] });
+  await send('/duel', { teams: [{ name: say('Red', 'Rojo'), gift: 'Rose' }, { name: say('Blue', 'Azul'), gift: 'Finger Heart' }], minutes: 5 });
+  await send('/auction', { item: say('A drawing', 'Un dibujo'), minutes: 5 });
+  await send('/race', { word: say('me', 'yo') });
+  await sleepFor(9000);
+
   async function compose(name, wide, high, html) {
     const c = await b.newContext({ viewport: { width: wide, height: high }, deviceScaleFactor: 2 }), p = await c.newPage();
     await c.route(url => /^http/.test(url.protocol) && url.origin !== U, r => r.abort()); // the simulated photos do not exist
@@ -132,13 +192,7 @@ const BACKGROUND = 'margin:0;height:100vh;font:16px sans-serif;color:#fff;backgr
   await save('first-live.webp', await capture('/#voice', 1280, 860, async p => {
     await p.locator('aside details').evaluate(e => { e.open = true; });
     await sleepFor(300);
-    for (const [number, selector] of [[2, 'header [name=username]'], [3, '#try-it'], [4, 'nav a[href="#overlays"]'], [5, '#simulate button:nth-child(2)']]) {
-      const { x, y, width, height } = await p.locator(selector).boundingBox();
-      await p.evaluate(([n, x, y, w, h]) => {
-        document.body.insertAdjacentHTML('beforeend', `<div style="position:fixed;z-index:99;left:${x - 4}px;top:${y - 4}px;width:${w + 8}px;height:${h + 8}px;box-sizing:border-box;border:3px solid #ffd54a;border-radius:9px"></div>
-          <div style="position:fixed;z-index:99;left:${x + w - 11}px;top:${Math.max(y - 17, 1)}px;width:28px;height:28px;border-radius:50%;background:#ffd54a;color:#16171b;font:700 17px/28px sans-serif;text-align:center">${n}</div>`);
-      }, [number, x, y, width, height]);
-    }
+    await mark(p, [[2, 'header [name=username]'], [3, '#try-it'], [4, 'nav a[href="#overlays"]'], [5, '#simulate button:nth-child(2)']]);
   }));
   const part = (name, page, selector, before, most) => capture('/#' + page, 1280, 1700, before, selector, most).then(png => save(name, png));
   await part('voices.webp', 'voice', '#download-voices', null, 500);

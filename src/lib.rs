@@ -14,7 +14,6 @@ mod effects;
 mod game;
 mod games;
 mod gifts;
-#[cfg(windows)]
 mod hotkeys;
 mod languages;
 mod memory;
@@ -86,6 +85,7 @@ Voice, alerts and overlays for TikTok lives, in TikTok LIVE Studio, OBS or where
   --voices           lists the voices ready to use
   --catalog          lists the voices that can be downloaded
   --download <voice> downloads a voice from the catalog
+  --version          shows which version this is
   --licenses         shows the licence of the app and those of the libraries it has inside";
 
 /// Goes inside the program so that every copy carries it, even if someone passes on just the executable.
@@ -110,6 +110,10 @@ struct Options {
     no_voice: bool,
     voices: bool,
     catalog: bool,
+    /// It has just taken the place of an older version, which opened it.
+    updated: bool,
+    /// Only a text about the app: nothing gets started.
+    show: Option<String>,
 }
 
 impl Default for Options {
@@ -135,6 +139,8 @@ impl Default for Options {
             no_voice: false,
             voices: false,
             catalog: false,
+            updated: false,
+            show: None,
         }
     }
 }
@@ -166,19 +172,24 @@ fn read_options(mut args: impl Iterator<Item = String>) -> Result<Options, Strin
             "--no-voice" => o.no_voice = true,
             "--voices" => o.voices = true,
             "--catalog" => o.catalog = true,
-            "--licenses" => {
-                println!("{LICENSES}");
-                std::process::exit(0);
-            }
-            "--help" | "-h" => {
-                println!("{HELP}");
-                std::process::exit(0);
-            }
+            "--updated" => o.updated = true,
+            "--version" => o.show = Some(version()),
+            "--licenses" => o.show = Some(LICENSES.into()),
+            "--help" | "-h" => o.show = Some(HELP.into()),
             _ if a.starts_with('-') || o.username.is_some() => return Err(format!("I don't understand “{a}”.\n\n{HELP}")),
             _ => o.username = Some(a.trim_start_matches('@').into()),
         }
     }
     Ok(o)
+}
+
+fn version() -> String {
+    // So that the test of the updates can have a newer one.
+    #[cfg(debug_assertions)]
+    if let Ok(version) = std::env::var("TTS_TEST_VERSION") {
+        return version;
+    }
+    env!("CARGO_PKG_VERSION").into()
 }
 
 pub fn main_app() -> ExitCode {
@@ -218,6 +229,10 @@ fn ram() -> String {
 
 fn run() -> Result<(), String> {
     let o = read_options(std::env::args().skip(1))?;
+    if let Some(text) = o.show {
+        println!("{text}");
+        return Ok(());
+    }
     // SAFETY: there is still a single thread. The programs the app opens do not need the password.
     unsafe { std::env::remove_var("TTS_PASSWORD") };
     #[cfg(windows)]
@@ -288,6 +303,10 @@ fn run() -> Result<(), String> {
     #[cfg(windows)]
     let first_time = !config::exists();
     paths::protect_config();
+    #[cfg(any(windows, target_os = "linux"))]
+    if o.updated {
+        updates::wait_for_the_previous(o.port);
+    }
     let _only_one = match only_copy(o.port) {
         Ok(lock) => lock,
         Err(port) if by_hand => {
@@ -318,7 +337,8 @@ fn run() -> Result<(), String> {
         _ = unsafe { windows::Win32::System::Console::FreeConsole() };
     }
     #[cfg(not(windows))]
-    if by_hand {
+    // Just updated, the panel is already open.
+    if by_hand && !o.updated {
         open_browser(&panel);
     }
     follow_lives(state)
@@ -602,7 +622,7 @@ mod tests {
         let flags = HELP.split(|c: char| !c.is_ascii_lowercase() && c != '-').filter(|p| p.starts_with("--") && p.len() > 2);
         assert!(flags.clone().count() > 14);
         // This one prints and leaves.
-        for flag in flags.filter(|f| *f != "--licenses") {
+        for flag in flags {
             assert!(read_options([flag, "80"].map(String::from).into_iter()).is_ok(), "{flag}");
         }
     }

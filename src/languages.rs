@@ -11,6 +11,9 @@ use serde_json::{Map, Value, json};
 use std::fs;
 use std::sync::OnceLock;
 
+/// Only the word lists, which take little and nobody looks at: see `tools/word_lists.py`.
+const WORD_LISTS: &str = include_str!("web/languages/word-lists.json");
+
 /// The language of the code: its texts are the keys of the others, and whatever they lack comes out in it.
 pub const BASE: &str = "en";
 const BUILT_IN: [(&str, &str); 3] =
@@ -29,6 +32,10 @@ fn read(code: &str) -> Option<Map<String, Value>> {
     }
     let own = fs::read(paths::config().join("languages").join(code).with_extension("json")).ok().and_then(|d| serde_json::from_slice(&d).ok());
     own.or_else(|| serde_json::from_str(BUILT_IN.iter().find(|(c, _)| *c == code)?.1).ok())
+}
+
+fn word_lists() -> Map<String, Value> {
+    serde_json::from_str(WORD_LISTS).unwrap_or_default()
 }
 
 /// One part of a language ("texts", "overlay" or "phrases"), complete.
@@ -81,12 +88,16 @@ pub fn overlay(code: &str) -> Value {
 
 /// Languages with their own word lists for moderation.
 pub fn moderated() -> Vec<String> {
-    with_group("moderation")
+    let mut all = with_group("moderation");
+    all.extend(word_lists().into_iter().map(|(code, _)| code));
+    all.sort();
+    all.dedup();
+    all
 }
 
-/// Those lists, by level.
+/// Those lists, by level. What a language lacks does not come out in English here: they are other words.
 pub fn moderation(language: &str) -> Value {
-    group(language, "moderation").into()
+    read(language).and_then(|mut m| m.remove("moderation")).or_else(|| word_lists().remove(language)).unwrap_or_default()
 }
 
 /// A single text from one part.

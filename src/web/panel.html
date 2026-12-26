@@ -137,6 +137,8 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   ul.double > li > :first-child { flex-basis: 0; }
   ul.list > li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
   ul.list > li > :first-child { flex: 1 1 14em; min-width: 0; overflow-wrap: anywhere; }
+  #shortcuts li { flex-wrap: nowrap; }
+  #shortcuts li > input { flex: none; width: 11em; max-width: 45%; }
   ul.list.double > li { flex-wrap: nowrap; }
   #urls > li:has(.effect) { flex-wrap: wrap; }
   #urls .effect { flex: 1 0 100%; order: 1; font-size: .9em; }
@@ -264,7 +266,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   </div>
   <div id="update" class="box" role="status" style="margin-bottom: 16px" hidden>
     <div class="row" style="flex-wrap: nowrap"><b class="grows"></b><button type="button" id="update-open" class="primary"></button><button type="button" id="update-close" class="icon" data-icon="remove" title="Close" aria-label="Close"></button></div>
-    <p class="note" hidden>The Store updates it by itself, a few days after it comes out.</p>
+    <p class="note" hidden></p>
   </div>
   <form id="config">
     <div data-page="read">
@@ -318,6 +320,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
       <div class="box">
         <h3>Moderation</h3>
         <div id="moderation" class="fields two-columns"></div>
+        <label>+ Language <select id="moderation-add"></select></label>
         <details id="moderation-words"><summary>See what it blocks</summary><div></div></details>
       </div>
       <div class="boxes">
@@ -669,11 +672,19 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
       <div class="box">
         <h3>Updates</h3>
         <label><input type="checkbox" name="check_updates">Tell me when there is a new version</label>
+        <label id="trial-versions"><input type="checkbox" name="trial_versions">Also trial versions: they come out earlier and may fail</label>
         <p class="note">It asks GitHub when the app opens. It never installs anything by itself.</p>
       </div>
       <div class="box" data-desktop-only>
         <h3>Keyboard shortcuts</h3>
-        <label id="windows-hotkeys"><input type="checkbox" name="hotkeys"><span>Ctrl+Alt+ P pause, S skip, C clear, M mute</span> <small>after reopening the app</small></label>
+        <div id="windows-hotkeys">
+          <label><input type="checkbox" name="hotkeys">Use them from any window</label>
+          <div id="shortcuts" hidden>
+            <p class="note" id="shortcuts-how">Choose one and press its new keys: two of Ctrl, Alt and Shift with another, or one from F1 to F12.</p>
+            <ul class="list"></ul>
+            <p class="bad" id="shortcuts-bad" role="alert"></p>
+          </div>
+        </div>
         <p class="note">Stream Deck: <code>cenzontle-live --command skip</code></p>
       </div>
       <div class="box">
@@ -681,6 +692,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
         <p class="note">One for each kind of live. Who and what you block stays the same in all of them.</p>
         <ul id="profiles" class="list"></ul>
         <div class="row"><input id="profile-name" class="grows" maxlength="40" aria-label="Profile name" placeholder="e.g. Singing"><button type="button" id="profile-save" data-icon="add">Save what I have now</button></div>
+        <button type="button" id="factory" data-icon="restore" style="margin-top: 12px">Restore the default settings</button>
       </div>
       <div class="box">
         <h3>Backup</h3>
@@ -757,9 +769,13 @@ function showUpdate(u) {
   $("#update").hidden = !u || localStorage.seenVersion === u.version;
   if ($("#update").hidden) return;
   write("#update b", t("Version {} is out").replace("{}", u.version));
-  write("#update-open", t(u.store ? "Open the Store" : "See and download"));
-  $("#update-open").onclick = () => u.store ? location.href = u.page : open(u.page, "_blank", "noreferrer");
-  $("#update p").hidden = !u.store;
+  const here = u.here && environment.can_quit;
+  write("#update-open", t(u.store ? "Open the Store" : here ? "Update" : "See and download"));
+  $("#update-open").disabled = here && (u.updating || panel.connected);
+  $("#update-open").onclick = () => here ? attempt(() => send("/update")) : u.store ? location.href = u.page : open(u.page, "_blank", "noreferrer");
+  const note = u.store ? "The Store updates it by itself, a few days after it comes out." : !here ? "" : u.updating ? "Updating. The app closes and opens again by itself." : panel.connected ? "You can do it when your live ends." : "";
+  write("#update p", note && t(note));
+  $("#update p").hidden = !note;
   $("#update-close").onclick = () => { localStorage.seenVersion = u.version; showUpdate(u); };
 }
 /** For what the user does: if it goes well, the previous error no longer matters. */
@@ -866,6 +882,7 @@ async function load(if_free) {
   $("#window-settings").hidden = !d.windows && !d.android;
   $("#on-close span").textContent = t(d.android ? "When I leave the app during a live" : "When I close the window");
   $("#quit").hidden = !d.can_quit;
+  if (panel) showUpdate(panel.update); // it may have arrived first
   $("#windows-voices").hidden = !d.windows || d.no_speakers;
   $("#download-voices").hidden = !d.downloadable;
   $("#in-overlay").hidden = d.no_speakers;
@@ -913,7 +930,19 @@ function buildModeration() {
   const languages = Object.keys(config.moderation).sort((a, b) => (b === config.language) - (a === config.language));
   $("#moderation").replaceChildren(...languages.map(l => el("label", {}, languageName(l) + " ",
     el("select", { name: "moderation." + l }, ...Object.entries(LEVELS).map(([v, name]) => new Option(t(name), v))))));
+  const others = environment.word_lists.filter(l => !languages.includes(l)).map(l => new Option(languageName(l), l)).sort((a, b) => a.text.localeCompare(b.text));
+  $("#moderation-add").replaceChildren(new Option(t("Choose"), ""), ...others);
+  $("#moderation-add").parentElement.hidden = !others.length;
 }
+/** Turned off, those added leave by themselves the next time. */
+$("#moderation-add").onchange = ({ target }) => {
+  config.moderation[target.value] = "light";
+  buildModeration();
+  for (const [l, level] of Object.entries(config.moderation)) $(`[name="moderation.${l}"]`).value = level;
+  const added = $(`[name="moderation.${Object.keys(config.moderation).at(-1)}"]`);
+  added.dispatchEvent(new Event("change", { bubbles: true }));
+  added.focus();
+};
 /** The words themselves, only when asked: nobody should run into them. */
 async function showWords() {
   if (!$("#moderation-words").open) return;
@@ -968,6 +997,7 @@ function paint() {
   setGiftGoals();
   setQuestions();
   setSounds();
+  setShortcuts();
   setCatalog();
   setGifts();
   updatePreviews();
@@ -982,6 +1012,8 @@ function updatePreviews() {
     c.setAttribute("aria-label", label.firstChild.textContent.trim().replace(/:$/, ""));
   }
   $("#other-alphabets").hidden = !["es", "en"].includes(form.elements.language.value);
+  $("#shortcuts").hidden = !form.elements.hotkeys.checked;
+  $("#trial-versions").hidden = environment.from_store || !form.elements.check_updates.checked;
   $("#only-if-they-stay").hidden = !form.elements.read_joins.checked;
   for (const c of document.querySelectorAll(".own-colors")) c.hidden = !form.elements[`style.overlays.${editing}.own_colors`].checked;
   $("#on-close").hidden = environment.windows && form.elements.panel_in_browser.checked;
@@ -1547,6 +1579,43 @@ const KEYS = {
   Space: "space", Enter: "enter", NumpadEnter: "enter", Escape: "esc", Backspace: "backspace", Delete: "delete", Insert: "insert", Home: "home", End: "end", PageUp: "pageup", PageDown: "pagedown",
   ArrowLeft: "left", ArrowUp: "up", ArrowRight: "right", ArrowDown: "down", Minus: "-", Equal: "=", Comma: ",", Period: ".", Slash: "/", Semicolon: ";", BracketLeft: "[", BracketRight: "]",
 };
+// ---- Keyboard shortcuts ----
+const SHORTCUTS = { pause: "Pause", skip: "Skip message", clear: "Clear queue", mute: "Mute", timer: "Start or pause the timer", winner: "Pick a winner", wheel: "Spin the wheel" };
+const inCapitals = keys => keys.split("+").map(k => k[0]?.toUpperCase() + k.slice(1)).join("+");
+/** Why those keys can't be used; empty if they can. The app decides the same: see hotkeys.rs. */
+function whyNot(command, keys) {
+  const held = keys.split("+"), key = held.pop();
+  if (/^f\d+$/.test(key) ? keys === "alt+f4" : held.length < 2) return t("With those, other programs would stop working. Press two of Ctrl, Alt and Shift with another, or one from F1 to F12.");
+  const other = Object.keys(SHORTCUTS).find(c => c !== command && config.shortcuts[c] === keys);
+  return other ? `${t("Already used by")}: ${t(SHORTCUTS[other])}` : "";
+}
+function setShortcuts() {
+  $("#shortcuts ul").replaceChildren(...Object.entries(SHORTCUTS).map(([command, name]) => {
+    const now = config.shortcuts[command] ?? "";
+    const field = el("input", { value: now && inCapitals(now), placeholder: t("None"), readOnly: true, id: "shortcut-" + command });
+    field.setAttribute("aria-describedby", "shortcuts-how shortcuts-bad");
+    const use = keys => {
+      if (keys) config.shortcuts[command] = keys; else delete config.shortcuts[command];
+      write("#shortcuts-bad", "");
+      setShortcuts();
+      $("#shortcut-" + command).focus();
+      attempt(save);
+    };
+    field.addEventListener("keydown", e => {
+      if (e.repeat || e.key === "Tab" || ["Control", "Alt", "Shift", "Meta", "AltGraph"].includes(e.key)) return;
+      e.preventDefault();
+      if (["Backspace", "Delete"].includes(e.key) && !e.ctrlKey && !e.altKey && !e.shiftKey) return now && use("");
+      // On many keyboards, AltGr is Ctrl+Alt: a shortcut there would leave them without their @.
+      const types = e.key.length === 1 && !/[a-z0-9]/i.test(e.key) && e.key !== KEYS[e.code] && (e.getModifierState("AltGraph") || e.ctrlKey && e.altKey);
+      const keys = keysOf(e), bad = types ? `${t("On your keyboard, that types")} ${e.key}` : keys && whyNot(command, keys);
+      write("#shortcuts-bad", bad || "");
+      field.setAttribute("aria-invalid", !!bad);
+      if (keys && !bad && keys !== now) use(keys);
+    });
+    return el("li", {}, el("label", { htmlFor: field.id, textContent: t(name) }), field,
+      Object.assign(buttonFor("Remove", t(name), () => use("")), { style: now ? "" : "visibility: hidden" }));
+  }));
+}
 /** "ctrl+f5" from what was just pressed; empty if it is a key that can't be used. */
 function keysOf(e) {
   const held = [e.ctrlKey && "ctrl", e.altKey && "alt", e.shiftKey && "shift"].filter(Boolean);
@@ -1835,6 +1904,19 @@ async function showProfiles() {
     buttonWith("restore", "Update", () => { if (confirm(`${t("Replace this profile with what you have now?")} ${name}`)) attempt(() => saveProfile(name)); }, { "aria-label": `${t("Update")}: ${name}` }),
     buttonFor("Delete", name, () => { if (confirm(`${t("Delete this profile?")} ${name}`)) attempt(async () => { await send("/profile-delete", { name }); await showProfiles(); }); }))));
 }
+$("#factory").onclick = () => attempt(async () => {
+  if (!confirm(t("Put every setting back to how it came? Your username, your language, who and what you block, your profiles, points, sounds and images stay."))) return;
+  await save();
+  const before = (await request("/config")).config;
+  await send("/factory-settings");
+  await load();
+  notify(t("Default settings restored"), { button: t("Undo"), action() {
+    for (const k of distinct(before)) config[k] = before[k];
+    paint();
+    attempt(save);
+  } });
+  $("#notice-button").focus();
+});
 async function saveProfile(name) {
   await save();
   await send("/profile-save", { name });
@@ -2162,6 +2244,8 @@ function write(selector, text) {
 async function refresh(d) {
   const lists = panel?.obs?.lists, wasDownloading = panel?.download, wereMissing = panel?.unnamed_gifts.length;
   if (nextPeople && performance.now() > nextPeople) { nextPeople = performance.now() + 3000; showPoints().catch(() => {}); }
+  // Another version is open now: this page is the one of before.
+  if (panel && panel.app !== d.app) return location.reload();
   panel = d;
   panel.arrived = performance.now();
   const following = d.username !== null;

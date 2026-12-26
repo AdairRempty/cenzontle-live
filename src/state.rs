@@ -161,7 +161,8 @@ struct Inner {
     /// TikTok wants to check that a person is there.
     robot: bool,
     /// The version that came out after this one. See `updates`.
-    new_version: Option<String>,
+    new_version: Option<updates::Release>,
+    updating: bool,
     /// Numbers lines, alerts and audios.
     counter: u64,
     /// When what is hidden from the chat last changed: whoever saw it before must go over it again.
@@ -1511,8 +1512,35 @@ impl State {
         }))
     }
 
-    pub fn new_version(&self, version: String) {
-        self.with(|i, _| i.new_version = Some(version));
+    pub fn new_version(&self, release: Option<updates::Release>) {
+        self.change(|i, _| i.new_version = release);
+    }
+
+    #[cfg(any(windows, target_os = "linux"))]
+    pub fn is_live(&self) -> bool {
+        self.with(|i, _| i.phase == Phase::Live)
+    }
+
+    /// Puts the newer version in place and opens it. Never in the middle of a live.
+    #[cfg(any(windows, target_os = "linux"))]
+    pub fn update(&'static self) -> Result<(), &'static str> {
+        let release = self.change(|i, _| {
+            if i.phase == Phase::Live {
+                return Err("You are live: update when it ends.");
+            }
+            if i.updating {
+                return Err("It is already updating.");
+            }
+            let release = i.new_version.clone().ok_or("There is no newer version.")?;
+            i.updating = true;
+            Ok(release)
+        })?;
+        std::thread::spawn(move || {
+            let Err(reason) = updates::install(self, &release);
+            self.change(|i, _| i.updating = false);
+            self.failure(&reason);
+        });
+        Ok(())
     }
 
     /// Something to draw in one of the overlays that move just for show, to see how it looks. Nothing is read nor counted.
@@ -1895,7 +1923,8 @@ impl State {
                 "connected": i.phase == Phase::Live,
                 "waiting": i.phase == Phase::Waiting,
                 "robot": i.robot,
-                "update": i.new_version.as_ref().filter(|_| i.config.check_updates).map(|v| json!({"version": v, "page": updates::page(), "store": updates::from_store()})),
+                "update": i.new_version.as_ref().filter(|_| i.config.check_updates).map(|r| json!({"version": r.version, "page": updates::page(&r.version), "store": updates::from_store(), "here": r.hash.is_some(), "updating": i.updating})),
+                "app": env!("CARGO_PKG_VERSION"),
                 "paused": paused,
                 "muted": muted,
                 "pending": pending,
@@ -2431,6 +2460,18 @@ mod tests {
             assert_eq!(answer["overlays"]["subtitles"]["data"]["speech"]["text"], "hola");
             assert!(took < SCENE_PACE, "{took:?}");
         });
+    }
+
+    #[test]
+    #[cfg(any(windows, target_os = "linux"))]
+    fn never_updates_in_the_middle_of_a_live() {
+        let (e, _rx) = state(Config::default());
+        let e: &'static State = Box::leak(Box::new(e));
+        assert_eq!(e.update(), Err("There is no newer version."));
+        e.new_version(Some(updates::Release { version: "99.0.0".into(), hash: None }));
+        e.with(|i, x| i.set_phase(Phase::Live, x));
+        assert!(e.is_live());
+        assert_eq!(e.update(), Err("You are live: update when it ends."));
     }
 
     #[test]

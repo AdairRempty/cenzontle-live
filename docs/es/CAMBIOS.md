@@ -5,6 +5,23 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y las versiones, el
 [versionado semántico](https://semver.org).
 
+## [1.1.0-rc.3] - 2026-12-26
+
+### Agregado
+
+- En Windows y Linux, el aviso de versión nueva actualiza la app con un clic: la descarga, comprueba que la firmó su autor, la pone
+  en su lugar y se vuelve a abrir como estaba. Nunca durante un directo, y la versión anterior queda al lado. La Microsoft Store y
+  Android siguen actualizando las suyas.
+- **Ajustes** › **Actualizaciones** también puede avisarte de las versiones de prueba. Está apagado hasta que lo enciendas.
+- Moderación en 20 idiomas más, cada uno con su nivel: alemán, árabe, checo, chino, coreano, danés, finlandés, francés, hindi,
+  húngaro, italiano, japonés, neerlandés, noruego, persa, polaco, portugués, ruso, sueco y turco. Se agregan en **Qué se lee** y
+  hasta entonces no hacen nada. No bloquean palabras normales del idioma de tu directo.
+- En Windows, eliges las teclas de cada atajo en **Ajustes** › **Atajos de teclado**. Hay tres nuevos: el temporizador, elegir ganador y
+  girar la ruleta. Valen al momento, sin volver a abrir la app.
+- **Restablecer los ajustes predeterminados**, en **Ajustes** › **Perfiles**. Pregunta antes, se puede deshacer, y se queda a quién y qué
+  bloqueas.
+- El [manual](MANUAL.md) explica cómo configurar cada parte con imágenes numeradas, para quien nunca ha usado un programa así.
+
 ## [1.1.0-rc.2] - 2026-12-26
 
 ### Agregado

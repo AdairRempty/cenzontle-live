@@ -63,7 +63,7 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
     // What gets lost when saving: the answer has to bring each thing that was sent.
     p.on('request', r => r.method() === 'POST' && r.url() === U + '/config' && r.response().then(async a => {
       if (a?.ok()) for (const l of lost(r.postDataJSON(), await config()))
-        if (!/^\.style\.overlays\.\w+$/.test(l)) errors.push(`not saved: ${l}`); // an overlay with nothing of its own is not kept
+        if (!/^\.style\.overlays\.\w+$|^\.moderation\.fr$/.test(l)) errors.push(`not saved: ${l}`); // an overlay with nothing of its own, or a language turned off, is not kept
     }, () => 0));
     await p.goto(U + address);
     await pause(400);
@@ -135,6 +135,22 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   ok('the list of the live goes first', await p.locator('#moderation select').first().getAttribute('name') === 'moderation.es');
   await level.selectOption('strict');
   await saved('moderation by levels', c => c.moderation.es === 'strict' && c.moderation.en !== 'strict');
+  await p.selectOption('#moderation-add', 'fr');
+  await saved('another language can be added', c => c.moderation.fr === 'light' && c.moderation.es === 'strict');
+  ok('with its own menu, and it leaves the ones to add', await p.locator('[name="moderation.fr"]').inputValue() === 'light' && !await p.locator('#moderation-add option[value=fr]').count());
+  await p.selectOption('[name="moderation.fr"]', 'off');
+  await saved('and it leaves when turned off', c => !('fr' in c.moderation));
+  const trials = p.locator('[name=trial_versions]');
+  ok('trial versions are only for whoever asks for them', !(await config()).trial_versions && !await trials.isChecked());
+  await p.evaluate(() => { location.hash = 'settings'; });
+  await trials.check();
+  await saved('they can be asked for', c => c.trial_versions);
+  await p.uncheck('[name=check_updates]');
+  ok('and without looking for updates there are none of those either', await trials.isHidden());
+  await p.check('[name=check_updates]');
+  await trials.uncheck();
+  await saved('and left again', c => !c.trial_versions && c.check_updates);
+  await p.evaluate(() => { location.hash = 'read'; });
   const allowed = p.locator('[data-list=allowed_words] input').last();
   await allowed.fill('Mierda');
   await allowed.press('Enter');
@@ -298,6 +314,27 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   await saved('a profile brings back the settings, but nobody who was blocked', c => c.volume !== 31 && c.ignored_users.includes('@troll'));
   await p.click('#notice-button');
   await saved('changing the profile can be undone', c => c.volume === 31 && c.ignored_users.includes('@troll'));
+  const beforeReset = await config();
+  await p.click('#factory');
+  await saved('the default settings come back, but nobody who was blocked', c => c.volume === 100 && !c.gift_goals.length && !c.counters.length && c.ignored_users.includes('@troll'));
+  await p.click('#notice-button');
+  await saved('and it can be undone', c => JSON.stringify(c) === JSON.stringify(beforeReset));
+  await p.evaluate(() => { document.querySelector('#windows-hotkeys').hidden = false; }); // only shown on Windows
+  await p.check('[name=hotkeys]');
+  const keys = p.locator('#shortcut-skip');
+  ok('the usual shortcuts', await keys.inputValue() === 'Ctrl+Alt+S');
+  await keys.press('Control+c');
+  ok('a shortcut that would leave the computer without copying is refused', /other programs/.test(await p.textContent('#shortcuts-bad')) && await keys.inputValue() === 'Ctrl+Alt+S');
+  await keys.press('Control+Alt+p');
+  ok('and so is one already used', (await p.textContent('#shortcuts-bad')).includes('Pause'));
+  await keys.press('Control+Shift+k');
+  await saved('a new shortcut', c => c.shortcuts.skip === 'ctrl+shift+k' && c.shortcuts.pause === 'ctrl+alt+p');
+  ok('it says it and keeps the focus', await keys.inputValue() === 'Ctrl+Shift+K' && await keys.evaluate(e => e === document.activeElement) && !await p.textContent('#shortcuts-bad'));
+  await p.locator('#shortcut-wheel').press('F9');
+  await keys.press('Backspace');
+  await saved('one more, and one less', c => c.shortcuts.wheel === 'f9' && !c.shortcuts.skip);
+  await p.uncheck('[name=hotkeys]');
+  ok('turned off they are out of sight', !await p.locator('#shortcuts').isVisible());
   await fetch(U + '/config', { method: 'POST', headers: { 'X-Panel': '1' }, body: JSON.stringify({ volume: 100, ignored_users: [] }) });
   await go(p, 'activities');
   await p.check('[name="points.enabled"]');
@@ -717,7 +754,7 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   // ---- A newer version ----
   for (const locale of ['en-US', 'es-MX']) for (const store of [false, true]) {
     const p = await open(locale, store ? 360 : 1366, 800, '/terms');
-    await answer(p, '/panel', { update: { version: '99.0.0', page: U + '/terms?new', store } });
+    await answer(p, '/panel', { update: { version: '99.0.0', page: U + '/terms?new', store, here: false, updating: false } });
     await p.goto(U + '/#read');
     await p.waitForSelector('#update:not([hidden])');
     await fits(`${locale} with a newer version`, p);
@@ -731,6 +768,36 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
     await p.reload();
     await p.waitForFunction(() => panel);
     ok(`${locale}: closed once, it does not come back`, await p.isHidden('#update'));
+    await p.unrouteAll({ behavior: 'ignoreErrors' });
+    await p.close();
+  }
+
+  // Put in place from the panel itself.
+  for (const locale of ['en-US', 'es-MX']) {
+    const p = await open(locale, 360, 800, '/terms');
+    const update = { version: '99.0.0', page: U + '/terms?new', store: false, here: true, updating: false };
+    const phase = more => answer(p, '/panel', { update: { ...update, ...more }, connected: !!more.live });
+    let asked = 0;
+    await p.route('**/update', r => (asked++, r.fulfill({ json: {} })));
+    await phase({ live: true });
+    await p.goto(U + '/#read');
+    await p.waitForSelector('#update:not([hidden])');
+    await p.waitForSelector('#update-open:disabled');
+    ok(`${locale}: in the middle of a live it can't be updated, and it says when`, await p.isVisible('#update .note'));
+    await phase({});
+    await p.waitForSelector('#update-open:enabled');
+    await fits(`${locale} with a version that can be installed`, p);
+    await p.click('#update-open');
+    await p.waitForTimeout(200);
+    ok(`${locale}: the button asks for it`, asked === 1);
+    await phase({ updating: true });
+    await p.waitForSelector('#update-open:disabled');
+    ok(`${locale}: it says what is happening`, await p.isVisible('#update .note'));
+    await fits(`${locale} while it updates`, p);
+    const again = p.waitForEvent('load');
+    await answer(p, '/panel', { update: null, app: '99.0.0' });
+    await again;
+    ok(`${locale}: with another version open, the panel opens again`, true);
     await p.unrouteAll({ behavior: 'ignoreErrors' });
     await p.close();
   }

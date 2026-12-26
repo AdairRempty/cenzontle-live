@@ -95,7 +95,7 @@ flowchart TB
 | `state.rs`, `ranking.rs`, `games.rs`, `quiz.rs`, `race.rs`, `effects.rs`, `points.rs`, `counters.rs` | Rankings, goals, rules, timer, giveaway, poll, wheel, duel, auction, chat games, marble race, effects, points and counters |
 | `actions.rs`, `game.rs`, `obs.rs`, `streamerbot.rs` | VTube Studio, webhooks, keys, Minecraft, OBS and Streamer.bot |
 | `songs.rs`, `spotify.rs` | Songs the audience requests |
-| `backup.rs`, `updates.rs` | The copy of the settings, without webhook addresses, and the notice of a newer version |
+| `backup.rs`, `updates.rs` | The copy of the settings, without webhook addresses, and the newer versions: the notice, and putting one in place if its signature is good |
 | `shutdown.rs` | Linux: saves when told to end (`SIGTERM`, `SIGINT`) |
 | `server.rs`, `access.rs`, `web/` | Panel, phone view, overlays, API and password |
 | `window.rs`, `hotkeys.rs` | Windows only: the icon by the clock, the panel's window and the keyboard shortcuts |

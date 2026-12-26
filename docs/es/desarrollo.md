@@ -112,6 +112,8 @@ Si cambian las dependencias, `python3 tools/licenses.py` hace otra vez `THIRD-PA
 - **Cómo suenan los caracteres chinos y japoneses:** `tools/characters.py` hace `src/pinyin.txt` y `src/kanji.txt`; los demás
   alfabetos están en `src/phonetics.rs`.
 - **Una versión ligera de una voz:** `tools/quantize.py` la hace y escribe la línea para `src/voices.tsv`.
+- **Una palabra a la moderación, u otro idioma:** `src/web/languages/`. Español e inglés están en su propio archivo y los demás en
+  `word-lists.json`; al cambiar ese, `python3 tools/word_lists.py` lo prepara y dice qué palabras normales bloquearía.
 - **Qué permite la licencia de una voz:** `src/licenses.tsv`, con la fuente.
 - **Un overlay:** sus datos en `State::public`, su dibujo en `paint`, en `src/web/overlay.html`, y su nombre en `OVERLAYS`, en
   `src/web/panel.html`.
@@ -128,7 +130,15 @@ Para quien mantiene el proyecto:
 2. Ensaya: Actions > Release > Run workflow. Compila y prueba todo igual, sin publicar.
 3. Sube el cambio y una etiqueta con la misma versión y una `v` delante, como `v0.3.0`. Aparece en Releases al terminar, con
    los programas, la app de Android, la imagen del contenedor y `SHA256SUMS.txt`. Se publica exactamente lo que se probó. Una
-   versión con guion, como `0.3.0-beta`, queda marcada como de prueba y no sustituye a la última.
+   versión `0.3.0-rc.1` queda marcada como de prueba y no sustituye a la última. Las de prueba terminan siempre en `-rc.` y un
+   número: son las únicas que busca la app.
+4. En tu computadora, `python tools/sign.py 0.3.0` firma la lista de huellas y te dice dónde adjuntar `SHA256SUMS.sig`. Hasta
+   entonces, la app solo ofrece descargar esa versión a mano.
+
+La clave para firmar se hace una vez, con `python tools/sign.py --new-key`, y nunca sale de tu computadora: no la tienen ni el
+repositorio ni GitHub, así que quien entre en ellos no puede actualizarle nada a nadie. Su mitad pública va en `KEY`, en
+`src/updates.rs`. Guarda aparte una copia del archivo y su contraseña: si se pierden, todos tendrán que descargar a mano la
+versión siguiente.
 
 Para Microsoft Store, cada ejecución en GitHub deja un paquete `microsoft-store` sin firmar, hecho por `windows/package.ps1` y
 ya probado ahí: súbelo en Partner Center y la tienda lo firma. Acepta versiones desde la 1.0. Quién lo publica va en las

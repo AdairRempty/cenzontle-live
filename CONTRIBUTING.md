@@ -101,6 +101,8 @@ If dependencies change, `python3 tools/licenses.py` makes `THIRD-PARTY-LICENSES.
 
 ## Adding things
 
+- **A word to moderation, or another language:** `src/web/languages/`. English and Spanish are in their own file and the rest in
+  `word-lists.json`; after changing that one, `python3 tools/word_lists.py` prepares it and says which everyday words it would block.
 - **A language without building anything:** put its JSON file, such as `fr.json`, in the `languages` folder inside the
   [settings folder](docs/ARCHITECTURE.md#7-deployment). It wins over the one inside the app. It is the easiest way to try it.
 - **A language:** copy `src/web/languages/pt.json` with its code as the name, translate it and add it to `BUILT_IN`
@@ -125,7 +127,14 @@ For whoever maintains the project:
 2. Rehearse: Actions > Release > Run workflow. It builds and tests everything the same, without publishing.
 3. Push the change and a tag with the same version and a `v` in front, such as `v0.3.0`. It appears in Releases when it
    ends, with the programs, the Android app, the container image and `SHA256SUMS.txt`. What is published is exactly what was
-   tested. A version with a hyphen, such as `0.3.0-beta`, is marked as a trial and does not replace the latest one.
+   tested. A version `0.3.0-rc.1` is marked as a trial and does not replace the latest one. Trials always end in `-rc.` and a
+   number: it is the only kind the app looks for.
+4. On your computer, `python tools/sign.py 0.3.0` signs the list of hashes and says where to attach `SHA256SUMS.sig`. Until then,
+   the app only offers to download that version by hand.
+
+The key to sign is made once, with `python tools/sign.py --new-key`, and never leaves your computer: neither the repository nor
+GitHub has it, so whoever gets into them can't update anybody. Its public half goes in `KEY`, in `src/updates.rs`. Keep a copy
+of the file and its password apart: if they are lost, everybody has to download the next version by hand.
 
 For the Microsoft Store, every run on GitHub leaves an unsigned `microsoft-store` package, made by
 `windows/package.ps1` and already tried there: upload it in Partner Center and the Store signs it. It accepts versions from
