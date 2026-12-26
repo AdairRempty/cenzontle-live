@@ -204,6 +204,8 @@ def handle(c):
         state = 4 if "uniqueId=apagado&" in path else 2
         room = ROOM + 1 + next(short_ones) if "uniqueId=short&" in path else ROOM
         respond(json.dumps({"statusCode": 0, "data": {"user": {"roomId": str(room), "status": state}}}).encode())
+    elif path.endswith("/releases/latest"):  # GitHub, asked whether there is a newer version
+        c.sendall(b"HTTP/1.1 302 X\r\nLocation: https://github.com" + path.replace("latest", "tag/v99.0.0").encode() + b"\r\nContent-Length: 0\r\n\r\n")
     elif path == "/" and ROBOT:
         respond(b"<title>Check</title><p>One moment...</p><script>setTimeout(() => document.cookie = 'ttwid=abc%7C1; path=/', 2000)</script>", "Content-Type: text/html\r\n")
     elif path == "/" and next(visits) == 0:

@@ -2,10 +2,11 @@
 //! its own, by level, in its language file; what the user adds or allows goes on top.
 //!
 //! Words are compared whole, so "disputa" is not blocked by "puta". A final `*` accepts any ending:
-//! "pendej*" covers "pendejo" and "pendejadas".
+//! "pendej*" covers "pendejo" and "pendejadas". What would be blocked by mistake, such as "Moby Dick", is in the
+//! `harmless` of its language.
 
 use crate::languages;
-use crate::text::{is_invisible, without_accents};
+use crate::text::{is_invisible, undecorated, without_accents};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use unicode_normalization::UnicodeNormalization;
@@ -34,6 +35,8 @@ struct Lists {
     words: Box<str>,
     /// Each start, sorted, and where its words begin.
     groups: Box<[(Start, u32)]>,
+    /// What never counts, also separated by commas.
+    harmless: Box<str>,
 }
 
 /// The first letter and the next different one, which stretching ("ppputa") does not change.
@@ -66,21 +69,46 @@ impl Filter {
             text.push_str(word);
             text.push(',');
         }
-        Filter(Arc::new(Lists { words: text.into(), groups: groups.into() }))
+        let harmless: Vec<_> = lists.iter().filter_map(|(list, _)| list["harmless"].as_str()).filter(|h| !h.is_empty()).collect();
+        // With everything off nothing is kept.
+        let harmless = if groups.is_empty() { String::new() } else { harmless.join(",") };
+        Filter(Arc::new(Lists { words: text.into(), groups: groups.into(), harmless: harmless.into() }))
     }
 
     pub fn blocks(&self, text: &str) -> bool {
+        // What is harmless is only looked at in what would be blocked, almost never.
         let blocks = |text: &str| {
             let text = normalize(text);
-            word_starts(&text).any(|word| {
-                start(word).is_some_and(|(first, second)| [second, ANY].into_iter().any(|s| self.0.group((first, s)).any(|w| starts_with(word, w))))
-            })
+            self.0.block(&text) && self.0.without_harmless(&text).is_none_or(|t| self.0.block(&t))
         };
         !self.0.groups.is_empty() && (blocks(text) || rejoined(text).is_some_and(|t| blocks(&t)))
     }
 }
 
 impl Lists {
+    /// `text`, already normalized.
+    fn block(&self, text: &str) -> bool {
+        let found = |word: &str| {
+            start(word).is_some_and(|(first, second)| [second, ANY].into_iter().any(|s| self.group((first, s)).any(|w| starts_with(word, w, true))))
+        };
+        word_starts(text).any(found) || split_words(text).any(|w| found(&w))
+    }
+
+    /// None if there was nothing harmless in it.
+    fn without_harmless(&self, text: &str) -> Option<String> {
+        let (mut out, mut rest, mut some) = (String::new(), text, false);
+        while !rest.is_empty() {
+            let known = self.harmless.split(',').map(str::trim).filter(|h| starts_with(rest, h, false)).map(|h| h.split(' ').count()).max();
+            some |= known.is_some();
+            let end = rest.match_indices(' ').nth(known.unwrap_or(1) - 1).map_or(rest.len(), |(i, _)| i);
+            // Something has to stay in its place, or the words around it would make another phrase.
+            out.push_str(if known.is_some() { "." } else { &rest[..end] });
+            out.push(' ');
+            rest = rest[end..].trim_start();
+        }
+        some.then_some(out)
+    }
+
     fn group(&self, start: Start) -> impl Iterator<Item = &str> {
         let place = |i: usize| self.groups.get(i).map_or(self.words.len(), |g| g.1 as usize);
         let words = self.groups.binary_search_by_key(&start, |g| g.0).map_or("", |i| &self.words[place(i)..place(i + 1)]);
@@ -120,7 +148,11 @@ const DISGUISES: &str = "@$€!|";
 /// ("p u t a", "p.u.t.a") are put back together.
 pub fn normalize(text: &str) -> String {
     // Plain text, the most common, needs neither of the two.
-    let text = if text.is_ascii() { text.to_ascii_lowercase() } else { without_accents(&text.nfkc().filter(|c| !is_invisible(*c)).collect::<String>()) };
+    let text = if text.is_ascii() {
+        text.to_ascii_lowercase()
+    } else {
+        in_our_letters(without_accents(&text.nfkc().filter(|c| !is_invisible(*c)).map(|c| undecorated(c).unwrap_or(c)).collect::<String>()))
+    };
     let mut plain = String::with_capacity(text.len());
     for word in text.split_inclusive(|c: char| !c.is_alphanumeric() && !DISGUISES.contains(c)) {
         let digits = word.trim_matches(|c: char| !c.is_alphanumeric());
@@ -149,6 +181,57 @@ pub fn normalize(text: &str) -> String {
     out
 }
 
+/// Halves of the most common insults, which on their own are nothing: "pu ta", "fu ck". Joining any two words would block
+/// "por no saber" or "mi mamá da clases".
+const HALVES: [&str; 35] = [
+    "bron", "cabr", "chup", "ck", "cks", "cu", "cule", "culi", "erda", "estup", "fu", "gga", "gger", "ggot", "gili", "hij", "idio", "imbe", "jod", "malp",
+    "maric", "mier", "nig", "nigg", "pende", "pendej", "pu", "puss", "rga", "rra", "rras", "ssy", "tch", "verg", "zorr",
+];
+
+/// Each two words that may be a single one cut in half, together.
+fn split_words(text: &str) -> impl Iterator<Item = String> {
+    let half = |w: &str| w.len() <= 6 && HALVES.binary_search(&w).is_ok();
+    // A letter on its own was already joined by `normalize`, if it had to be.
+    let word = |w: &str| w.chars().nth(1).is_some();
+    text.split(' ').zip(text.split(' ').skip(1)).filter(move |(a, b)| word(a) && word(b) && (half(a) || half(b))).map(|(a, b)| format!("{a}{b}"))
+}
+
+/// The letters of other alphabets that look just like ours. Only in words that mix them: "мама" is a word in Russian.
+pub fn look_alike(c: char) -> char {
+    match c {
+        'а' | 'α' => 'a',
+        'в' | 'β' => 'b',
+        'с' | 'ϲ' => 'c',
+        'ԁ' => 'd',
+        'е' | 'ё' | 'ε' => 'e',
+        'һ' => 'h',
+        'і' | 'ї' | 'ι' | 'ı' => 'i',
+        'ј' => 'j',
+        'к' | 'κ' => 'k',
+        'м' => 'm',
+        'п' | 'η' => 'n',
+        'о' | 'ο' | 'σ' => 'o',
+        'р' | 'ρ' => 'p',
+        'ѕ' => 's',
+        'т' | 'τ' => 't',
+        'υ' | 'ц' => 'u',
+        'ν' | 'ѵ' => 'v',
+        'х' | 'χ' => 'x',
+        'у' | 'γ' => 'y',
+        c => c,
+    }
+}
+
+/// `text` in lowercase.
+fn in_our_letters(text: String) -> String {
+    let foreign = |c: char| look_alike(c) != c;
+    if !text.contains(foreign) {
+        return text;
+    }
+    let word = |w: &str| if w.contains(|c: char| c.is_ascii_lowercase()) { w.chars().map(look_alike).collect() } else { w.to_string() };
+    text.split_inclusive(char::is_whitespace).map(word).collect()
+}
+
 /// The text from each of its words on.
 fn word_starts(text: &str) -> impl Iterator<Item = &str> {
     std::iter::once(0).chain(text.match_indices(' ').map(|(i, _)| i + 1)).map(|i| &text[i..])
@@ -156,12 +239,13 @@ fn word_starts(text: &str) -> impl Iterator<Item = &str> {
 
 /// Whether `text` (already normalized) contains `entry` as whole words.
 pub fn contains(text: &str, entry: &str) -> bool {
-    word_starts(text).any(|t| starts_with(t, entry))
+    word_starts(text).any(|t| starts_with(t, entry, false))
 }
 
-/// Accepts stretched letters: "puuuuta" is "puta". Two are not enough, because they can make another
-/// word: "penne" is not "pene".
-fn starts_with(text: &str, entry: &str) -> bool {
+/// Accepts stretched letters: "puuuuta" is "puta". Two can make another word: if someone blocks "caro", "carro" has to pass.
+/// `doubled`: with the ready-made lists they do count, because every word that it would block by mistake was looked for in a
+/// dictionary and is in `harmless`.
+fn starts_with(text: &str, entry: &str, doubled: bool) -> bool {
     let (entry, any_ending) = entry.strip_suffix('*').map_or((entry, false), |e| (e, true));
     if entry.is_empty() {
         return false;
@@ -171,7 +255,7 @@ fn starts_with(text: &str, entry: &str) -> bool {
         let wanted = 1 + std::iter::from_fn(|| entry.next_if_eq(&c)).count();
         let found = std::iter::from_fn(|| text.next_if_eq(&c)).count();
         let last = entry.peek().is_none();
-        if found < wanted || found == 2 && wanted == 1 && !(last && any_ending) {
+        if found < wanted || found == 2 && wanted == 1 && !doubled && !(last && any_ending) {
             return false;
         }
     }
@@ -283,6 +367,12 @@ mod tests {
                     assert!(seen.insert(entry.to_string()), "{language}: repeated {entry}");
                 }
             }
+            let harmless = languages::text(&language, "moderation", "harmless");
+            let everything = filter(&[(&language, "strict")], &[]);
+            for entry in harmless.split(',').map(str::trim) {
+                assert_eq!(normalize(entry), entry, "{language}");
+                assert!(everything.0.block(entry) && !everything.blocks(entry), "{language}: {entry} was not blocked anyway");
+            }
         }
     }
 
@@ -307,6 +397,53 @@ mod tests {
         for stretched in ["ppppppputa", "puuuuta", "putaaaa"] {
             assert!(everything.blocks(stretched), "{stretched}");
         }
+    }
+
+    #[test]
+    fn what_only_looks_like_an_insult() {
+        let strict = filter(&[("es", "strict"), ("en", "strict")], &[]);
+        for phrase in [
+            "¿leíste Moby Dick?",
+            "Dick Grayson es Robin",
+            "me encontré la concha del mar en la playa",
+            "un Mitsubishi Pajero",
+            "mi mamá da clases",
+            "por no saber",
+            "put a coin, a bit chilly, the pen is red",
+            "how do you assess it",
+            "morrón, Cullera y shiitake",
+            "мама мыла раму, рота, сука",
+        ] {
+            assert!(!strict.blocks(phrase), "{phrase}");
+        }
+        // But not as an excuse.
+        for phrase in ["Moby Dick puta", "suck my Moby Dick", "la concha de tu madre", "la concha de la lora", "la concha del mono"] {
+            assert!(strict.blocks(phrase), "{phrase}");
+        }
+        assert!(HALVES.is_sorted());
+    }
+
+    #[test]
+    fn other_ways_of_hiding_it() {
+        let medium = filter(&[("es", "medium"), ("en", "medium")], &[]);
+        for phrase in [
+            "pu ta",
+            "eres una pu ta madre",
+            "PUUTA",
+            "hijo de putaa",
+            "putta",
+            "fu ck you",
+            "pende jo",
+            "рuta",
+            "pυta",
+            "putа madre",
+            "сulerо",
+            "pıto pendejо",
+        ] {
+            assert!(medium.blocks(phrase), "{phrase}");
+        }
+        // What someone blocks by hand is not in any dictionary: "carro" is not "caro".
+        assert!(!contains("carro", "caro") && !contains("cerro", "cero") && contains("carrro", "caro"));
     }
 
     #[test]

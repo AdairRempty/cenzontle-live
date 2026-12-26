@@ -1,6 +1,6 @@
 # Terms of use
 
-Version 1 · 24 December 2026 · [Español](docs/es/CONDICIONES.md)
+Version 2 · 26 December 2026 · [Español](docs/es/CONDICIONES.md)
 
 Cenzontle Live is free software that runs on your own device or server. These terms say what it is for, what you
 are responsible for when you use it, and what its authors do not promise. **By using the app you accept them. If
@@ -77,8 +77,8 @@ or stream any music. The sound comes from the Spotify app, not from this one.
 - The app stores its data where it runs: your settings, the files you upload, the voices you download, a summary of
   each live, and the session keys of the services you connect. The summary may include the public names of people
   who took part.
-- It connects to TikTok to read your live; to GitHub and Hugging Face when you download voices; and, only if you
-  set them up, to Spotify, OBS, VTube Studio, Streamer.bot and the webhooks you write. Each one has its own privacy policy.
+- It connects to TikTok to read your live; to GitHub and Hugging Face when you download voices; to GitHub, once when it
+  opens, to know whether there is a newer version, which you can turn off in Settings; and, only if you set them up, to Spotify, OBS, VTube Studio, Streamer.bot and the webhooks you write. Each one has its own privacy policy.
 - From Spotify it uses only song search, what is playing, your queue and the control of playback. The permission is
   stored on the computer running the app and shared with nobody. **Disconnect Spotify** deletes it from there; you
   can also withdraw it at spotify.com/account/apps.

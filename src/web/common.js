@@ -125,3 +125,9 @@ async function visitTikTok() {
   await send("/visit-tiktok");
   if (!["127.0.0.1", "localhost"].includes(location.hostname)) notify(t("It opened on the computer that runs the app."));
 }
+
+/** How much of the scene each one takes when it is added, in the 540 × 960 its letters are thought for. */
+const ROOM = { feed: [378, 290], alerts: [540, 220], subtitles: [540, 110], avatar: [220, 220], goals: [270, 210], poll: [270, 210], last: [270, 230], song: [378, 120],
+  wheel: [270, 300], duel: [540, 160], auction: [378, 260], gifters: [270, 230], likes: [270, 230], points: [270, 230],
+  quiz: [378, 200], race: [400, 420], throne: [270, 200], gifts: [270, 230], jar: [300, 380], fireworks: [540, 600], hearts: [160, 500],
+  counters: [270, 90], viewers: [270, 90], timer: [270, 90], raffle: [270, 90] };

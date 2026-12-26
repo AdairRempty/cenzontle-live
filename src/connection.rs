@@ -190,17 +190,23 @@ pub fn follow(username: &str, o: &mut impl Listener) -> String {
     }
 }
 
-/// TikTok, or a simulated server if TTS_TEST_SERVER=host:port is set.
+/// The real one, or a simulated server if TTS_TEST_SERVER=host:port is set.
+fn server(host: &str) -> Server {
+    let test = std::env::var("TTS_TEST_SERVER").ok();
+    test.and_then(|t| Some(Server { host: t.split_once(':')?.0.into(), port: t.split_once(':')?.1.parse().ok()?, safe: false })).unwrap_or(Server {
+        host: host.into(),
+        port: 443,
+        safe: true,
+    })
+}
+
+/// TikTok's page and its chat.
 fn servers() -> (Server, Server) {
-    if let Ok(test) = std::env::var("TTS_TEST_SERVER")
-        && let Some((host, port)) = test.split_once(':')
-        && let Ok(port) = port.parse()
-    {
-        let s = Server { host: host.into(), port, safe: false };
-        return (s.clone(), s);
-    }
-    let https = |host: &str| Server { host: host.into(), port: 443, safe: true };
-    (https("www.tiktok.com"), https("webcast-ws.tiktok.com"))
+    (server("www.tiktok.com"), server("webcast-ws.tiktok.com"))
+}
+
+pub fn github() -> Server {
+    server("github.com")
 }
 
 fn attempt(
@@ -222,7 +228,8 @@ fn attempt(
             Err(_) => {}
         }
     }
-    let room = room?;
+    let (room, host) = room?;
+    memory.host = host;
     let cookie = format!("ttwid={}", ttwid.value.as_deref().unwrap_or_default());
     let headers = [
         ("User-Agent", tiktok::USER_AGENT),
@@ -285,6 +292,10 @@ fn request_ttwid(web: &Server, o: &mut impl Listener, attempts: u32) -> Result<S
         let r = network::get(web, "/", tiktok::USER_AGENT).map_err(temporary("No connection to TikTok"))?;
         if let Some(t) = r.cookies.iter().find_map(|c| tiktok::read_ttwid(c)) {
             return Ok(t.to_string());
+        }
+        // Once is normal. Twice, it hardly ever gives it: better to offer the way out while it keeps trying.
+        if i == 1 {
+            o.robot();
         }
     }
     Err(Failure::Robot.into())

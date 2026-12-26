@@ -5,6 +5,24 @@
 Ideas, bug reports and changes are welcome. One rule comes before the rest: **the app has to stay tiny**. A
 feature gets in if it does not raise the RAM or the CPU of someone who does not use it.
 
+## Ways to help
+
+Most of them need neither programming nor installing anything. To change a file, open it on GitHub and press the pencil: it makes your
+copy and the proposal by itself.
+
+| You want to | How |
+|---|---|
+| Report something that fails | [Fill in the form](https://github.com/AdairRempty/cenzontle-live/issues/new?template=bug.yml): what you did, what happened and on which system |
+| Propose a feature | [Tell us the idea](https://github.com/AdairRempty/cenzontle-live/issues/new?template=idea.yml) and what you would use it for. You don't have to build it |
+| Fix a translation or a typo | The app's texts are in [`src/web/languages`](src/web/languages), and the guides, in [`docs`](docs) |
+| Translate the app into your language | Copy [`pt.json`](src/web/languages/pt.json) and translate what is on the right of each line: see [Adding things](#adding-things) |
+| Correct the name of a gift | [`src/gifts_es.tsv`](src/gifts_es.tsv), in Spanish |
+| Correct how a name in another alphabet sounds | [Tell us](https://github.com/AdairRempty/cenzontle-live/issues/new?template=bug.yml) how it is written and how it is said |
+| Try the trial versions | Download the pre-release in the [README](README.md) and tell us how it went in a real live |
+| Fix a bug or build a feature | Read on |
+
+Your name stays in the project's history with your change.
+
 ## How a change gets in
 
 Anyone can propose a change. **Nothing gets in until the project's owner, [@AdairRempty](https://github.com/AdairRempty), has
@@ -90,6 +108,8 @@ If dependencies change, `python3 tools/licenses.py` makes `THIRD-PARTY-LICENSES.
   menus stay in English.
 - **Names of gifts:** `src/gifts_es.tsv` in Spanish: original name, one with its article, and many. For another
   language, add its table in `table`, in `src/gifts.rs`.
+- **How Chinese and Japanese characters sound:** `tools/characters.py` makes `src/pinyin.txt` and `src/kanji.txt`; the rest of the
+  alphabets are in `src/phonetics.rs`.
 - **A light version of a voice:** `tools/quantize.py` makes it and writes the line for `src/voices.tsv`.
 - **What a voice's licence allows:** `src/licenses.tsv`, with the source.
 - **An overlay:** its data in `State::public`, its drawing in `paint`, in `src/web/overlay.html`, and its name in

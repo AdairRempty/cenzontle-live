@@ -5,6 +5,41 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y las versiones, el
 [versionado semántico](https://semver.org).
 
+## [1.1.0-rc.2] - 2026-12-26
+
+### Agregado
+
+- Al abrirse, la app busca una vez en GitHub si hay una versión nueva y te avisa, con un botón a su página. En la versión de la
+  Microsoft Store, el botón abre la Tienda. Nunca instala nada por su cuenta, y se apaga en **Ajustes** › **Actualizaciones**.
+- Si cierras la app a mitad de un directo, al abrirla todo sigue donde iba: cuentas, metas, temporizador, sorteo, encuesta,
+  duelo y subasta. Si se va la luz, se pierde como mucho el último minuto.
+- En español e inglés, la voz lee por cómo suenan los nombres y mensajes en japonés, chino, coreano, ruso y otros idiomas con cirílico,
+  griego, árabe e hindi: «さくら» es «sakura». No usa más RAM y se apaga en **Ajustes** › **Idiomas**.
+- **Probar**, junto al frasco de regalos, los fuegos artificiales y los corazones, para verlos sin esperar un regalo.
+- Puntos: también se busca por @usuario, se ve a todos y no solo a 20, se puede deshacer, cada persona tiene −10 y +10, y eliges
+  cómo se llama uno solo («1 moneda»).
+
+### Cambiado
+
+- Si TikTok quiere comprobar que hay una persona, el botón para abrir su página sale a los dos intentos y no a los cuatro.
+- La copia de seguridad sale sin las direcciones de tus webhooks, porque quien tenga una puede usarla. En la misma computadora
+  vuelven solas; en otra, escríbelas de nuevo.
+
+### Corregido
+
+- La voz se trababa con nombres y mensajes en otro alfabeto, como el japonés, diciendo «japonés símbolo» por cada letra. Ahora dice
+  cómo suenan, o le dice «Alguien» a quien escribe en un alfabeto que no puede leer. También lee nicks decorados como «ᴀɴᴀ».
+- En un cuadro pequeño los overlays se cortaban, sobre todo el de canciones y el duelo. Ahora la letra se achica hasta que todo
+  cabe, y en **Varios en un solo enlace** también crece con su cuadro.
+- Los puntos se devuelven si lo que pagaron no se pudo hacer, como una escena con OBS cerrado.
+- Con mucha gente, se podían perder los puntos de alguien que acababa de participar. Seguir una y otra vez ya no da puntos cada
+  vez.
+- Una copia hecha con los puntos apagados no los llevaba.
+- El filtro de palabras bloqueaba algunas inocentes, como «shiitake» o «Mitsubishi Pajero», y dejaba pasar «pu ta» o una palabra con
+  letras de otro alfabeto que se ven iguales.
+- Los regalos para un invitado o un rival salen con el nombre de quien los recibe y ya no cuentan como tuyos. Empieza después
+  del primer regalo para ti en ese directo, que es cuando la app puede distinguirlos.
+
 ## [1.1.0-rc.1] - 2026-12-26
 
 ### Agregado

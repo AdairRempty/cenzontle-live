@@ -41,6 +41,12 @@ Sometimes TikTok wants to check that a person is there. The app then offers to o
 
 It is TikTok who decides whether to give the cookie, and its rules might not allow using it to read a live from a program.
 
+## New versions
+
+When it opens, the app asks GitHub once for the address of the latest release. It sends nothing about you or your live; like any
+web page, GitHub sees your IP address. The app never downloads or replaces itself: it only shows a notice with a button to
+that page, or to the Microsoft Store. It can be turned off in **Settings** › **Updates**.
+
 ## What it does not protect
 
 - Programs that already run on your computer with your user can use the app: they can also read your files.
@@ -50,7 +56,8 @@ It is TikTok who decides whether to give the cookie, and its rules might not all
 
 ## What it stores
 
-On your device only: settings, history, points (number, nick and total) and the files you upload. The passwords of
+On your device only: settings, history, points (number, @username, nick and total) and the files you upload. The passwords of
 OBS, Minecraft and Streamer.bot and the permissions of Spotify and VTube Studio are in separate files, which only your user can read on
-Linux and which never go into the backup. Neither do TikTok's visitor cookie and the secret from which the overlay links
+Linux and which never go into the backup. Neither do the addresses of your webhooks,
+TikTok's visitor cookie and the secret from which the overlay links
 come. Where each file is: [ARCHITECTURE.md](docs/ARCHITECTURE.md#7-deployment). The app never asks for your TikTok password or stream key.

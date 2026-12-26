@@ -42,6 +42,12 @@ pequeña:
 
 Quien decide si da la cookie es TikTok, y puede que sus reglas no permitan usarla para leer un directo desde un programa.
 
+## Versiones nuevas
+
+Al abrirse, la app le pregunta una vez a GitHub la dirección de la última versión. No manda nada de ti ni de tu directo; como
+cualquier página web, GitHub ve tu dirección IP. La app nunca se descarga ni se reemplaza sola: solo muestra un aviso con un botón a
+esa página, o a la Microsoft Store. Se apaga en **Ajustes** › **Actualizaciones**.
+
 ## De qué no protege
 
 - Los programas que ya corren en tu computadora con tu usuario pueden usar la app: también pueden leer tus archivos.
@@ -51,8 +57,8 @@ Quien decide si da la cookie es TikTok, y puede que sus reglas no permitan usarl
 
 ## Qué guarda
 
-Solo en tu dispositivo: ajustes, historial, puntos (número, nick y total) y los archivos que subas. Las contraseñas de OBS,
+Solo en tu dispositivo: ajustes, historial, puntos (número, @usuario, nick y total) y los archivos que subas. Las contraseñas de OBS,
 Minecraft y Streamer.bot y los permisos de Spotify y VTube Studio están en archivos aparte, que en Linux solo puede leer tu usuario y que
-nunca van en la copia de seguridad. Tampoco van la cookie de visitante de TikTok ni el secreto del que salen los enlaces de
+nunca van en la copia de seguridad. Tampoco van las direcciones de tus webhooks, la cookie de visitante de TikTok ni el secreto del que salen los enlaces de
 los overlays. Dónde está cada archivo: [ARQUITECTURA.md](ARQUITECTURA.md#7-despliegue). La app nunca pide tu contraseña de
 TikTok ni tu clave de transmisión.

@@ -1,6 +1,6 @@
 # Condiciones de uso
 
-Versión 1 · 24 de diciembre de 2026 · [English](../../TERMS.md)
+Versión 2 · 26 de diciembre de 2026 · [English](../../TERMS.md)
 
 Cenzontle Live es un programa gratuito que corre en tu propio dispositivo o servidor. Estas condiciones dicen para
 qué sirve, de qué respondes tú al usarlo y qué no prometen sus autores. **Al usar la app las aceptas. Si no estás
@@ -79,8 +79,8 @@ mezcla, captura ni transmite música. El sonido sale de la app de Spotify, no de
 - La app guarda sus datos donde corre: tu configuración, los archivos que subes, las voces que descargas, un
   resumen de cada directo y las llaves de sesión de los servicios que conectas. El resumen puede incluir los
   nombres públicos de quienes participaron.
-- Se conecta a TikTok para leer tu directo; a GitHub y Hugging Face cuando descargas voces; y, solo si los
-  configuras, a Spotify, OBS, VTube Studio, Streamer.bot y los webhooks que escribas. Cada uno tiene su propia política de
+- Se conecta a TikTok para leer tu directo; a GitHub y Hugging Face cuando descargas voces; a GitHub, una vez al
+  abrirse, para saber si hay una versión nueva, lo que puedes apagar en Ajustes; y, solo si los configuras, a Spotify, OBS, VTube Studio, Streamer.bot y los webhooks que escribas. Cada uno tiene su propia política de
   privacidad.
 - De Spotify usa solo la búsqueda de canciones, lo que está sonando, tu cola y el control de la reproducción. El
   permiso se guarda en la computadora donde corre la app y no se comparte con nadie. **Desconectar Spotify** lo

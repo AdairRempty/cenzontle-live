@@ -113,6 +113,8 @@ pub struct Factory {
     pub remove_command: String,
     /// What loyalty points are called.
     pub points: String,
+    /// And a single one.
+    pub point: String,
     pub points_command: String,
 }
 
@@ -126,6 +128,7 @@ pub fn factory(code: &str) -> Factory {
         song_command: text(&commands, "song"),
         remove_command: text(&commands, "remove"),
         points: text(&phrases, "points"),
+        point: text(&phrases, "point"),
         points_command: text(&commands, "points"),
         phrases: serde_json::from_value(phrases.into()).unwrap_or_default(),
     }
@@ -205,6 +208,7 @@ mod tests {
             song_command: c.songs.command,
             remove_command: c.songs.remove_command,
             points: c.points.name,
+            point: c.points.one,
             points_command: c.points.command,
         };
         assert_eq!(factory("en"), written);

@@ -17,7 +17,7 @@ use crate::text::clean;
 use crate::tiktok::{Kind, Person};
 #[cfg(not(target_os = "android"))]
 use crate::visit;
-use crate::{downloads, game, gifts, languages, obs, paths, people, points, profiles, songs, spotify, streamerbot, voice};
+use crate::{backup, downloads, game, gifts, languages, obs, paths, people, profiles, songs, spotify, streamerbot, voice};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::fs;
@@ -610,12 +610,8 @@ fn respond(p: &Request, permission: Permission, wait: bool, state: &'static Stat
             "/gifts" => as_json(gifts::table(&state.config().language).into()),
             "/obs" => as_json(state.obs_view().map(|v| v.lists()).into()),
             "/history" => as_json(state::history().into()),
-            "/points" => as_json(state.points_list(&spotify::decode(p.param("q")))),
-            "/backup" => {
-                let mut copy = state.backup();
-                copy["profiles"] = profiles::all();
-                as_json(copy)
-            }
+            "/points" => as_json(state.points_list(&spotify::decode(p.param("q")), p.param("n").parse().map_or(20, |n: usize| n.clamp(1, 1000)))),
+            "/backup" => as_json(backup::make(state)),
             "/profiles" => as_json(profiles::names().into()),
             "/moderation" => as_json(languages::moderation(p.param("l"))),
             "/phrases" => as_json(languages::default_phrases(p.param("l"))),
@@ -754,6 +750,7 @@ fn run_command(p: &Request, state: &'static State) -> Result<(), (u16, String)> 
             state.simulate(kind, text(&d, "who").trim_start_matches('@'), d["kind"] == "first");
             Ok(())
         }
+        "/try-effect" => state.try_effect(&text(&data()?, "overlay")).map_err(bad),
         "/timer-set" => {
             let d = data()?;
             let adding = !d["add"].is_null();
@@ -823,10 +820,7 @@ fn run_command(p: &Request, state: &'static State) -> Result<(), (u16, String)> 
             save(state)
         }
         "/restore" => {
-            let copy = data()?;
-            let points = state.restore(&copy).map_err(|e| (400, e))?;
-            profiles::restore(&copy["profiles"]).map_err(|e| (500, e))?;
-            points.map_or(Ok(()), |p| points::save(&p)).map_err(|e| (500, format!("Could not save: {e}")))?;
+            backup::restore(data()?, state)?;
             let saved = save(state);
             obs::adjust(state, false);
             saved

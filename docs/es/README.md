@@ -22,17 +22,17 @@ con las voces de accesibilidad de Windows. Claude la volvió a escribir desde ce
 supervisión de quien hizo aquella app, para gastar el mínimo de recursos.
 
 Se publica como herramienta para la libertad creativa, no como producto. Por eso depende de lo menos posible: todo corre
-en tu equipo, no recopila datos y solo se conecta a TikTok, a la descarga de las voces que elijas y a los programas que tú
-configures.
+en tu equipo, no recopila datos y solo se conecta a TikTok, a la descarga de las voces que elijas, a los programas que tú
+configures y, una vez al abrirse, a GitHub para saber si hay una versión nueva. Eso se puede apagar.
 
 ## Pruébala
 
-| Sistema | Versión estable | Versión de prueba 1.1.0-rc.1 |
+| Sistema | Versión estable | Versión de prueba 1.1.0-rc.2 |
 |---|---|---|
-| Windows 10 y 11 | [cenzontle-live.exe](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-windows-x64.exe) | [cenzontle-live.exe](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.1/cenzontle-live-windows-x64.exe) |
-| Android 6 o posterior | [cenzontle-live.apk](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-android.apk) | [cenzontle-live.apk](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.1/cenzontle-live-android.apk) |
-| Linux | [x64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-arm64.tar.gz) | [x64](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.1/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.1/cenzontle-live-linux-arm64.tar.gz) |
-| Tu servidor | [Servicio web](ALOJAR.md) | Lo mismo, con la imagen `:1.1.0-rc.1` |
+| Windows 10 y 11 | [cenzontle-live.exe](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-windows-x64.exe) | [cenzontle-live.exe](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.2/cenzontle-live-windows-x64.exe) |
+| Android 6 o posterior | [cenzontle-live.apk](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-android.apk) | [cenzontle-live.apk](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.2/cenzontle-live-android.apk) |
+| Linux | [x64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-arm64.tar.gz) | [x64](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.2/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.2/cenzontle-live-linux-arm64.tar.gz) |
+| Tu servidor | [Servicio web](ALOJAR.md) | Lo mismo, con la imagen `:1.1.0-rc.2` |
 
 La **estable** es la indicada para transmitir. La **de prueba** trae antes [lo nuevo](CAMBIOS.md), para probarlo, y puede
 fallar; esta página ya la describe. Antes de cambiar, guarda una copia de tus ajustes.

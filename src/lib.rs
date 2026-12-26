@@ -5,6 +5,7 @@ mod actions;
 #[cfg(target_os = "android")]
 mod android;
 mod audio;
+mod backup;
 mod config;
 mod connection;
 mod counters;
@@ -24,6 +25,7 @@ mod notices;
 mod obs;
 mod paths;
 mod people;
+mod phonetics;
 mod points;
 mod profiles;
 mod protobuf;
@@ -41,6 +43,7 @@ mod state;
 mod streamerbot;
 mod text;
 mod tiktok;
+mod updates;
 #[cfg(not(target_os = "android"))]
 mod visit;
 mod voice;
@@ -255,8 +258,14 @@ fn run() -> Result<(), String> {
         return send_command(&command, o.port, o.key.as_deref());
     }
     if let Some(t) = o.test {
+        let language = voice::language_of(&o.voice, &o.language);
+        let spoken = text::readable(&text::pronounce(&text::clean(&t), &o.language, &[]), language, &[], true);
+        let spoken = phonetics::spell(&spoken, language);
+        if spoken.is_empty() {
+            return Err("That text has no letters that the voice can read.".into());
+        }
         let mut voice = Voice::new(&o.voice, &o.language)?;
-        let wav = voice.synthesize(&text::pronounce(&text::clean(&t), &o.language, &[]), 1.0, 1.0)?;
+        let wav = voice.synthesize(&spoken, 1.0, 1.0)?;
         let audio = Audio::new(wav, 100, 1.0).ok_or("The voice returned audio that can't be read.")?;
         println!("Audio: {:.1} s", audio.duration.as_secs_f64());
         println!("App RAM: {}", ram());
@@ -353,6 +362,7 @@ fn start(o: &Options, on_lan: bool) -> Result<(&'static State, u16), String> {
     std::thread::spawn(move || server::serve(listener, state));
     std::thread::spawn(move || actions::run(pending, state));
     obs::adjust(state, false);
+    updates::check(state);
     std::thread::spawn(|| state.watch());
     #[cfg(target_os = "linux")]
     shutdown::save_on_signal(state);
@@ -508,6 +518,11 @@ fn speak(state: &State) {
                 state.failure("The voice is playing on this computer because no other device is listening.");
             }
             let which = if nobody { "" } else { which };
+            let language = voice::language_of(which, &c.language);
+            let spoken = phonetics::spell(&text::readable(&spoken, language, &[], c.read_other_alphabets), language);
+            if spoken.is_empty() {
+                break;
+            }
             if is_device_voice(which) {
                 read_on_device(state, &message.text, spoken, speed, pitch);
                 break;

@@ -13,7 +13,7 @@ const MAX_NAME: usize = 40;
 
 /// What belongs to the person or to the computer, and not to a kind of live. Above all who is blocked: going back to an
 /// older profile must not let anyone back in.
-const NOT_IN_A_PROFILE: [&str; 20] = [
+const NOT_IN_A_PROFILE: [&str; 21] = [
     "username",
     "audio_in_overlay",
     "pronunciation",
@@ -34,6 +34,7 @@ const NOT_IN_A_PROFILE: [&str; 20] = [
     "hotkeys",
     "panel_in_browser",
     "on_close",
+    "check_updates",
 ];
 
 type Profiles = Map<String, Value>;

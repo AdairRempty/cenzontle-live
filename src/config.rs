@@ -124,6 +124,10 @@ pub struct Config {
     /// What closing the window does, on Windows, or leaving the app with “Back” in the middle of a live, on Android:
     /// "ask", "background" (it keeps reading) or "quit".
     pub on_close: String,
+    /// In Spanish and English, names and messages in Japanese, Chinese, Korean, Russian… are read by how they sound.
+    pub read_other_alphabets: bool,
+    /// Asks GitHub, when the app opens, whether there is a newer version. It only tells.
+    pub check_updates: bool,
 }
 
 /// Whoever meets any of them is read. Without `everyone` or any other, nobody is.
@@ -499,6 +503,8 @@ impl Default for Config {
             hotkeys: false,
             panel_in_browser: false,
             on_close: "ask".into(),
+            read_other_alphabets: true,
+            check_updates: true,
         }
     }
 }
@@ -675,6 +681,7 @@ impl Config {
             (&mut self.songs.command, before.song_command, now.song_command),
             (&mut self.songs.remove_command, before.remove_command, now.remove_command),
             (&mut self.points.name, before.points, now.points),
+            (&mut self.points.one, before.point, now.point),
             (&mut self.points.command, before.points_command, now.points_command),
         ] {
             if *current == before {
@@ -757,7 +764,7 @@ impl Config {
         let factory = languages::factory(&self.language);
         self.someone = factory.someone;
         self.songs = self.songs.normalize(&factory.song_command, &factory.remove_command);
-        self.points = self.points.normalize(&factory.points, &factory.points_command);
+        self.points = self.points.normalize(&factory.points, &factory.point, &factory.points_command);
         self.style.lines = self.style.lines.clamp(1, 30);
         self.style.overlays.iter_mut().for_each(|(name, o)| o.normalize(name));
         self.style.overlays.retain(|name, o| is_overlay_name(name) && *o != Overlay::default());

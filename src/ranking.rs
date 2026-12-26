@@ -4,6 +4,7 @@
 use crate::config::Config;
 use crate::notices;
 use crate::tiktok::Person;
+use serde::{Deserialize, Serialize, Serializer};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 
@@ -11,13 +12,28 @@ const MAX_TOP: usize = 5;
 /// What fits in a 2 MB table without it having to grow.
 const MAX_PEOPLE: usize = 114_688;
 
+#[derive(Serialize, Deserialize)]
 struct Rank {
     who: Person,
     total: i64,
 }
 
-#[derive(Default)]
+/// How many are kept in case the app is opened again in the middle of the live.
+const MAX_SAVED: usize = 2_000;
+
+/// Only those who gave the most: in a huge live, all of them would be several MB every minute.
+fn the_most<S: Serializer>(totals: &HashMap<i64, i64>, s: S) -> Result<S::Ok, S::Error> {
+    let mut all: Vec<_> = totals.iter().collect();
+    if all.len() > MAX_SAVED {
+        all.select_nth_unstable_by_key(MAX_SAVED, |(_, total)| std::cmp::Reverse(**total));
+        all.truncate(MAX_SAVED);
+    }
+    s.collect_map(all)
+}
+
+#[derive(Default, Serialize, Deserialize)]
 pub struct Ranking {
+    #[serde(serialize_with = "the_most")]
     totals: HashMap<i64, i64>,
     /// From most to least. Totals only go up, so checking when adding is enough.
     top: Vec<Rank>,

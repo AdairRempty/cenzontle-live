@@ -1,9 +1,9 @@
 //! Decides what is read or shown for each event, and in which words.
 
 use crate::config::{Config, Rule};
-use crate::text::{clean, without_accents};
+use crate::text::{clean, readable, undecorated, without_accents};
 use crate::tiktok::{Event, Kind, Person};
-use crate::{gifts, languages, moderation, people};
+use crate::{gifts, languages, moderation, people, phonetics, voice};
 use std::collections::HashMap;
 
 /// What to read for an event. `key`: what is compared to avoid reading repeats; None if it is important and
@@ -18,7 +18,7 @@ pub struct Reading {
 pub fn class(t: &Kind) -> &'static str {
     match t {
         Kind::Chat(_) => "chat",
-        Kind::Gift { .. } => "gift",
+        Kind::Gift { .. } | Kind::GiftFor { .. } => "gift",
         Kind::Likes(_) => "likes",
         Kind::Follow => "follow",
         Kind::Share => "share",
@@ -43,9 +43,10 @@ pub fn phrase(e: &Event, c: &Config, template: Option<&str>, voice: bool) -> Str
         Kind::Share => (&f.share, "", String::new(), 1, 0, 0),
         Kind::Join => (&f.join, "", String::new(), 1, 0, 0),
         Kind::Subscription(m) => (&f.subscription, "", String::new(), 1, 0, *m),
+        Kind::GiftFor { to, name, count } => return format!("{} → {to}: {}", e.who.nick, gifts::name_gift(name, *count, &c.language, &c.gifts, voice)),
         Kind::Viewers(_) | Kind::End => return String::new(),
     };
-    let nick = if voice { short_nick(&e.who.nick, c) } else { e.who.nick.clone() };
+    let nick = if voice { spoken_nick(&e.who.nick, spoken_language(e, c), c) } else { e.who.nick.clone() };
     let template = template.unwrap_or(normal);
     // "te envió a Rosie", but "gracias por Rosie".
     let gift = match gift.split_once(' ') {
@@ -58,7 +59,7 @@ pub fn phrase(e: &Event, c: &Config, template: Option<&str>, voice: bool) -> Str
         }
         _ => gift,
     };
-    let prepare = |t: &str| if voice { clean(t) } else { t.to_string() };
+    let prepare = |t: &str| if voice { readable(&clean(t), spoken_language(e, c), &c.pronunciation, c.read_other_alphabets) } else { t.to_string() };
     fill_in(
         template,
         &[
@@ -131,6 +132,28 @@ pub fn person_blocked(q: &Person, c: &Config) -> bool {
 }
 
 fn has_blocked(text: &str, c: &Config) -> bool {
+    if says_blocked(text, c) {
+        return true;
+    }
+    // Letters of another alphabet are skipped when reading, so they can't be used to split a word ("maさla") nor to join two.
+    let foreign = |c: &char| c.is_alphabetic() && *c > '\u{24F}';
+    text.contains(|c| foreign(&c)) && {
+        let text = clean(text);
+        let without: String = text.chars().map(|c| undecorated(c).unwrap_or(c)).filter(|c| !foreign(c)).collect();
+        says_blocked(&without, c) || {
+            let read = readable(&text, &c.language, &[], c.read_other_alphabets);
+            says_blocked(&read, c) || blocked_by_sound(&read, c)
+        }
+    }
+}
+
+/// Also how it will be read: "пута" is "puta".
+pub fn blocked_by_sound(read: &str, c: &Config) -> bool {
+    // Without the hyphens of English: "johng-gook" is a name, and not its second half.
+    !read.is_ascii() && ["es", "en"].iter().any(|l| says_blocked(&phonetics::spell(read, l).replace('-', ""), c))
+}
+
+fn says_blocked(text: &str, c: &Config) -> bool {
     let has = |t: &str| {
         let t = without_accents(t);
         c.blocked_words.iter().any(|p| if p.is_ascii() { t.contains(p.as_str()) } else { t.contains(&without_accents(p)) })
@@ -159,7 +182,7 @@ pub fn reading(e: &Event, c: &Config, rule: Option<&Rule>) -> Option<Reading> {
         Kind::Share => c.read_shares,
         Kind::Join => c.read_joins,
         Kind::Subscription(_) => c.read_subscriptions,
-        Kind::Viewers(_) | Kind::End => false,
+        Kind::GiftFor { .. } | Kind::Viewers(_) | Kind::End => false,
     };
     if !read {
         return None;
@@ -168,7 +191,7 @@ pub fn reading(e: &Event, c: &Config, rule: Option<&Rule>) -> Option<Reading> {
     let key = match &e.kind {
         Kind::Chat(original) => {
             let message = without_prefix(original, &c.chat_prefix)?;
-            let clean = clean(message);
+            let clean = readable(&clean(message), spoken_language(e, c), &c.pronunciation, c.read_other_alphabets);
             let skip_it = clean.is_empty() || (c.max_length > 0 && clean.chars().count() > c.max_length) || (c.ignore_links && has_link(message));
             if skip_it {
                 return None;
@@ -207,6 +230,26 @@ pub fn rule_for<'a>(e: &Event, class: &str, c: &'a Config, ready: impl Fn(usize,
         .max_by_key(|(_, r)| (!r.filter.is_empty(), whole(r), !r.who.is_empty(), r.min))
 }
 
+/// The language of the voice that will read it.
+fn spoken_language<'a>(e: &Event, c: &'a Config) -> &'a str {
+    let own = people::voice_for(e, c).map(|v| v.voice.as_str()).filter(|v| !v.is_empty());
+    voice::language_of(own.unwrap_or(&c.voice), &c.language)
+}
+
+/// `short_nick` for the voice of everyone.
+pub fn said_nick(nick: &str, c: &Config) -> String {
+    spoken_nick(nick, voice::language_of(&c.voice, &c.language), c)
+}
+
+/// Whoever has no letter that the voice knows is "someone", also if a number is left: "さくら22".
+fn spoken_nick(nick: &str, language: &str, c: &Config) -> String {
+    let clean = clean(nick);
+    let said = readable(&clean, language, &c.pronunciation, c.read_other_alphabets);
+    let letters = |t: &str| t.contains(char::is_alphabetic);
+    if letters(&clean) && !letters(&said) { c.someone.clone() } else { short_nick(&said, c) }
+}
+
+/// For showing it somewhere that can't take emojis.
 pub fn short_nick(nick: &str, c: &Config) -> String {
     let clean = clean(nick);
     match c.max_nick_length {
@@ -301,6 +344,7 @@ impl Streaks {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config::OwnVoice;
     use crate::tiktok::Roles;
 
     fn who(id: i64, nick: &str) -> Person {
@@ -327,7 +371,8 @@ mod tests {
             max_length: 30,
             max_nick_length: 5,
             ..Config::for_language("es")
-        };
+        }
+        .normalize();
         let chat = |nick: &str, t: &str| read(&ev(nick, Kind::Chat(t.into())), &c);
         let reading = |t: &str| Some(Reading { text: t.into(), key: Some("hola".into()) });
         assert_eq!(chat("Anabelen", "hola 😀"), reading("Anabe: hola"));
@@ -337,6 +382,13 @@ mod tests {
             ("Ana", "palabra MALA"),
             ("Ana", "𝓶𝓪𝓵𝓪"),
             ("mala123", "hola"),
+            ("Ana", "ᴍᴀʟᴀ"),
+            ("Ana", "maさla"),
+            ("Ana", "ya愛matate"),
+            ("Ana", "ya ᴍᴀᴛᴀᴛᴇ"),
+            ("Ana", "ya maさtate"),
+            ("Ana", "ーーーー ㅠㅠ"),
+            ("Ana", "ya матате"),
             ("TROLL", "hola"),
             ("Ana", "😀😀"),
             ("Ana", "mira https://x.com"),
@@ -344,6 +396,28 @@ mod tests {
         ] {
             assert_eq!(chat(nick, t), None, "{nick}: {t}");
         }
+    }
+
+    #[test]
+    fn letters_the_voice_does_not_know() {
+        let own = OwnVoice { who: "Анна".into(), voice: "piper:ru_RU-x".into(), ..Default::default() };
+        let mut c = Config { person_voices: vec![own], ..Config::for_language("es") };
+        let say = |nick: &str, t: &str, c: &Config| read(&ev(nick, Kind::Chat(t.into())), c).map(|r| r.text);
+        // They stay as they are, and the voice says how they sound.
+        assert_eq!(say("さくら", "hola ありがとう", &c), Some("さくら: hola ありがとう".into()));
+        assert_eq!(say("Ana ツ", "hola", &c), Some("Ana: hola".into()));
+        assert_eq!(say("สวัสดี", "hola", &c), Some("Alguien: hola".into()));
+        assert_eq!(say("สวัสดี22", "hola สวัสดี amigos", &c), Some("Alguien: hola amigos".into()));
+        assert_eq!(say("777", "hola", &c), Some("777: hola".into()));
+        assert_eq!(say("Анна", "привет", &c), Some("Анна: привет".into()));
+        c.read_other_alphabets = false;
+        assert_eq!(say("さくら", "ありがとう", &c), None);
+        assert_eq!(say("さくら", "hola", &c), Some("Alguien: hola".into()));
+        // Their own voice does know them.
+        assert_eq!(say("Анна", "привет", &c), Some("Анна: привет".into()));
+        assert_eq!(phrase(&ev("さくら", Kind::Follow), &c, None, false), "¡さくら te empezó a seguir!");
+        c.pronunciation = vec!["さくら=sákura".into()];
+        assert_eq!(say("さくら", "hola", &c), Some("さくら: hola".into()));
     }
 
     #[test]

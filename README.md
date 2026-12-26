@@ -23,16 +23,17 @@ that app's author, to use the least resources possible.
 
 It is published as a tool for creative freedom, not as a product. That is why it depends on as little as possible:
 everything runs on your own device, it collects no data, and it only connects to TikTok, to the download of the voices
-you choose and to the programs you set up.
+you choose, to the programs you set up and, once when it opens, to GitHub to know whether there is a newer version. You can
+turn that off.
 
 ## Try it
 
-| System | Release | Pre-release 1.1.0-rc.1 |
+| System | Release | Pre-release 1.1.0-rc.2 |
 |---|---|---|
-| Windows 10 and 11 | [cenzontle-live.exe](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-windows-x64.exe) | [cenzontle-live.exe](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.1/cenzontle-live-windows-x64.exe) |
-| Android 6 or later | [cenzontle-live.apk](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-android.apk) | [cenzontle-live.apk](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.1/cenzontle-live-android.apk) |
-| Linux | [x64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-arm64.tar.gz) | [x64](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.1/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.1/cenzontle-live-linux-arm64.tar.gz) |
-| Your server | [Web service](docs/HOSTING.md) | The same, with the image `:1.1.0-rc.1` |
+| Windows 10 and 11 | [cenzontle-live.exe](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-windows-x64.exe) | [cenzontle-live.exe](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.2/cenzontle-live-windows-x64.exe) |
+| Android 6 or later | [cenzontle-live.apk](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-android.apk) | [cenzontle-live.apk](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.2/cenzontle-live-android.apk) |
+| Linux | [x64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-arm64.tar.gz) | [x64](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.2/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.1.0-rc.2/cenzontle-live-linux-arm64.tar.gz) |
+| Your server | [Web service](docs/HOSTING.md) | The same, with the image `:1.1.0-rc.2` |
 
 The **release** is the one to stream with. The **pre-release** brings [what is new](CHANGELOG.md) sooner, to try it, and may
 fail; this page already describes it. Before changing, save a copy of your settings.

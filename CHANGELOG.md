@@ -5,6 +5,43 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions
 [Semantic Versioning](https://semver.org).
 
+## [1.1.0-rc.2] - 2026-12-26
+
+### Added
+
+- When it opens, the app looks once on GitHub for a newer version and tells you, with a button to its page. In the
+  Microsoft Store version, the button opens the Store. It never installs anything by itself, and it can be turned off in
+  **Settings** › **Updates**.
+- Close the app in the middle of a live, and on opening it everything goes on where it was: figures, goals, timer, giveaway,
+  poll, duel and auction. If the power goes out, at most the last minute is lost.
+- In Spanish and English, the voice reads names and messages in Japanese, Chinese, Korean, Russian and other Cyrillic languages, Greek,
+  Arabic and Hindi by how they sound: “さくら” is “sakura”. It uses no more RAM, and can be turned
+  off in **Settings** › **Languages**.
+- **Try**, next to the gift jar, the fireworks and the hearts, to see them without waiting for a gift.
+- Points: search by @username too, see everyone and not just 20, undo, −10 and +10 for each person, and the name of a single
+  point (“1 coin”).
+
+### Changed
+
+- If TikTok wants to check that a person is there, the button to open its page shows after two tries instead of four.
+- The backup leaves without the addresses of your webhooks, because whoever has one can use it. On the same computer they
+  come back by themselves; on another, type them again.
+
+### Fixed
+
+- The voice got stuck on nicks and messages in another alphabet, such as Japanese, saying “Japanese letter” once for each one. Now it
+  says how they sound, or calls whoever writes in an alphabet it can't read “Someone”. It also reads decorated nicks such as “ᴀɴᴀ”.
+- Overlays in a small box were cut, above all songs and duels. Now the letters shrink until everything fits, and in **Several in
+  one link** they also grow with their box.
+- Points are given back if what they paid for could not be done, such as a scene with OBS closed.
+- With many people, the points of some who had just taken part could be lost. Following again and again no longer gives points
+  each time.
+- A backup made with points turned off left them out.
+- The word filter blocked harmless words such as “shiitake” or “Mitsubishi Pajero”, and let through “pu ta” or a word with letters of another
+  alphabet that look the same.
+- Gifts for a guest or a rival are shown with who they are for, and no longer count as yours. It starts after the first gift
+  for you in that live, which is when the app can tell them apart.
+
 ## [1.1.0-rc.1] - 2026-12-26
 
 ### Added

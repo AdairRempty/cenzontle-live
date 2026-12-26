@@ -250,7 +250,7 @@ impl Reason {
 
 impl Note {
     fn new(nick: &str, c: &Config, phrase: impl Fn(&str) -> String) -> Self {
-        let said = c.songs.announce.then(|| clean(&phrase(&if nick.is_empty() { String::new() } else { notices::short_nick(nick, c) })));
+        let said = c.songs.announce.then(|| clean(&phrase(&if nick.is_empty() { String::new() } else { notices::said_nick(nick, c) })));
         Note { nick: nick.into(), text: phrase(nick), said }
     }
 

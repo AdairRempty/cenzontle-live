@@ -1,6 +1,6 @@
 [package]
 name = "cenzontle-live"
-version = "1.1.0-rc.1"
+version = "1.1.0-rc.2"
 license-file = "LICENSE"
 description = "Voice, alerts and overlays for TikTok lives with the least resources"
 edition = "2024"
@@ -20,7 +20,7 @@ flate2 = "1"
 getrandom = "0.4"
 libloading = "0.8"
 native-tls = "0.2"
-serde = { version = "1", features = ["derive"] }
+serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
 sha2 = "0.10"
 tar = { version = "0.4", default-features = false }
@@ -50,6 +50,7 @@ features = [
     "Win32_Globalization",
     "Win32_Graphics_Gdi",
     "Win32_Media_Audio",
+    "Win32_Storage_Packaging_Appx",
     "Win32_System_Console",
     "Win32_System_Diagnostics_ToolHelp",
     "Win32_System_LibraryLoader",

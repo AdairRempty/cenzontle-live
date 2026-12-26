@@ -5,6 +5,24 @@
 Las ideas, los avisos de errores y los cambios son bienvenidos. Una regla va antes que las demás: **la app tiene que seguir
 siendo diminuta**. Una función entra si no sube la RAM ni la CPU de quien no la usa.
 
+## Formas de ayudar
+
+Casi ninguna pide saber programar ni instalar nada. Para cambiar un archivo, ábrelo en GitHub y pulsa el lápiz: hace tu copia y la
+propuesta por ti.
+
+| Quieres | Cómo |
+|---|---|
+| Avisar de algo que falla | [Llena el formulario](https://github.com/AdairRempty/cenzontle-live/issues/new?template=bug.yml): qué hiciste, qué pasó y en qué sistema |
+| Proponer una función | [Cuéntanos la idea](https://github.com/AdairRempty/cenzontle-live/issues/new?template=idea.yml) y para qué la usarías. No tienes que hacerla tú |
+| Corregir una traducción o una errata | Los textos de la app están en [`src/web/languages`](../../src/web/languages), y las guías, en [`docs`](..) |
+| Traducir la app a tu idioma | Copia [`pt.json`](../../src/web/languages/pt.json) y traduce lo de la derecha de cada línea: mira [Agregar cosas](#agregar-cosas) |
+| Corregir el nombre de un regalo | [`src/gifts_es.tsv`](../../src/gifts_es.tsv), en español |
+| Corregir cómo suena un nombre en otro alfabeto | [Dinos](https://github.com/AdairRempty/cenzontle-live/issues/new?template=bug.yml) cómo se escribe y cómo se dice |
+| Probar las versiones de prueba | Descarga la pre-release en el [README](README.md) y cuéntanos cómo te fue en un directo real |
+| Arreglar un error o hacer una función | Sigue leyendo |
+
+Tu nombre queda en la historia del proyecto con tu cambio.
+
 ## Cómo entra un cambio
 
 Cualquiera puede proponer un cambio. **Nada entra hasta que lo revisa quien lleva el proyecto,
@@ -91,6 +109,8 @@ Si cambian las dependencias, `python3 tools/licenses.py` hace otra vez `THIRD-PA
   `src/languages.rs`. Las pruebas dicen qué falta. Sin el grupo `texts`, solo lo habla el directo y los menús quedan en inglés.
 - **Nombres de regalos:** `src/gifts_es.tsv` en español: nombre original, uno con su artículo, y varios. Para otro idioma,
   agrega su tabla en `table`, en `src/gifts.rs`.
+- **Cómo suenan los caracteres chinos y japoneses:** `tools/characters.py` hace `src/pinyin.txt` y `src/kanji.txt`; los demás
+  alfabetos están en `src/phonetics.rs`.
 - **Una versión ligera de una voz:** `tools/quantize.py` la hace y escribe la línea para `src/voices.tsv`.
 - **Qué permite la licencia de una voz:** `src/licenses.tsv`, con la fuente.
 - **Un overlay:** sus datos en `State::public`, su dibujo en `paint`, en `src/web/overlay.html`, y su nombre en `OVERLAYS`, en

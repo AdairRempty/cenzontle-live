@@ -14,6 +14,7 @@
 
 use crate::protobuf::{Fields, Writer};
 use flate2::bufread::GzDecoder;
+use serde::{Deserialize, Serialize};
 use std::io::Read;
 use std::time::{Duration, Instant};
 
@@ -30,13 +31,14 @@ const SAME_SUBSCRIPTION: Duration = Duration::from_secs(60);
 /// More than enough for everyone sending gifts at once; a cap in case strange data arrives.
 const MAX_REMEMBERED: usize = 1000;
 
-#[derive(Debug, PartialEq, Clone)]
+#[derive(Debug, PartialEq, Clone, Serialize, Deserialize)]
 pub struct Event {
     pub who: Person,
     pub kind: Kind,
 }
 
-#[derive(Debug, Default, PartialEq, Clone)]
+#[derive(Debug, Default, PartialEq, Clone, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Person {
     /// 0 = unknown.
     pub id: i64,
@@ -49,7 +51,8 @@ pub struct Person {
 }
 
 /// What this person is to whoever is live. What TikTok does not say stays false: it is never assumed.
-#[derive(Debug, Default, PartialEq, Clone, Copy, serde::Serialize)]
+#[derive(Debug, Default, PartialEq, Clone, Copy, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Roles {
     pub follow: bool,
     pub subscriber: bool,
@@ -68,7 +71,7 @@ impl Roles {
     }
 }
 
-#[derive(Debug, PartialEq, Clone)]
+#[derive(Debug, PartialEq, Clone, Serialize, Deserialize)]
 pub enum Kind {
     Chat(String),
     /// `gift`: its number in TikTok. `image`: address of its drawing, or empty.
@@ -78,6 +81,12 @@ pub enum Kind {
         count: i64,
         diamonds: i64,
         image: String,
+    },
+    /// For a guest or a rival, whose nick is `to`: it is shown, but it is not for whoever is live.
+    GiftFor {
+        to: String,
+        name: String,
+        count: i64,
     },
     Likes(i64),
     Follow,
@@ -109,7 +118,8 @@ pub fn room_path(username: &str) -> String {
     )
 }
 
-pub fn read_room(state: u16, body: &[u8]) -> Result<u64, Failure> {
+/// The room and the number of whoever is live, or 0 if it does not come.
+pub fn read_room(state: u16, body: &[u8]) -> Result<(u64, i64), Failure> {
     let Ok(json) = serde_json::from_slice::<serde_json::Value>(body) else {
         return Err(Failure::Temporary(format!("TikTok did not give the live's data (HTTP {state}); it may be limiting this connection")));
     };
@@ -120,7 +130,7 @@ pub fn read_room(state: u16, body: &[u8]) -> Result<u64, Failure> {
     let live = data["liveRoom"]["status"].as_i64().or(data["user"]["status"].as_i64());
     let room = data["user"]["roomId"].as_str().and_then(|s| s.parse().ok()).filter(|&s| s != 0);
     match (live, room) {
-        (Some(2), Some(room)) => Ok(room),
+        (Some(2), Some(room)) => Ok((room, data["user"]["id"].as_str().and_then(|s| s.parse().ok()).unwrap_or(0))),
         (None, _) => Err(Failure::Temporary(format!("unexpected response from TikTok (HTTP {state})"))),
         _ => Err(Failure::NotLive),
     }
@@ -175,6 +185,10 @@ pub fn login(room: u64) -> Vec<u8> {
 /// What has to be remembered from one message to the next, also when the connection drops in between.
 #[derive(Default)]
 pub struct Memory {
+    /// Who is live. 0 if it is not known: then every gift is theirs.
+    pub host: i64,
+    /// A gift already came with the host as the one it is for.
+    says_for_whom: bool,
     streaks: Vec<Streak>,
     /// Who subscribed, whether a super fan notice said it, and when.
     subscriptions: Vec<(i64, bool, Instant)>,
@@ -304,6 +318,15 @@ fn message(data: &[u8], memory: &mut Memory) -> Option<Event> {
         b"WebcastGiftMessage" => {
             let (gift, progress) = read_gift(body);
             let who = with_identity(c(7, 0).0, body, 32);
+            let to = find(body, 8).map(read_user).filter(|to| memory.host != 0 && to.id != 0);
+            memory.says_for_whom |= to.as_ref().is_some_and(|to| to.id == memory.host);
+            // Until one says it is for the host, it is not known whether TikTok fills this in properly: better one too many than
+            // losing one that was for them.
+            if let Some(to) = to.filter(|to| memory.says_for_whom && to.id != memory.host) {
+                let Kind::Gift { name, count, .. } = gift else { return None };
+                // Of a streak, only its end.
+                return progress.is_none_or(|(_, end)| end).then_some(Event { who, kind: Kind::GiftFor { to: to.nick, name, count } });
+            }
             if let Some((number, end)) = progress {
                 return memory.streak(Event { who, kind: gift }, number, end, Instant::now());
             }
@@ -571,6 +594,22 @@ mod tests {
     }
 
     #[test]
+    fn gifts_for_someone_else() {
+        // `to`: the number of whoever it is for, or 0 if it does not say.
+        let gift = |host, says_for_whom, to: u64, end| {
+            let detail = e().integer(11, 1).integer(12, 5).bytes(16, b"Rose").0;
+            let body = e().integer(2, 5655).integer(5, 3).bytes(7, &username("Beto")).integer(9, end).bytes(15, &detail);
+            let body = if to == 0 { body } else { body.bytes(8, &e().integer(1, to).bytes(3, b"Caro").0) };
+            receive_with(&mut Memory { host, says_for_whom, ..Default::default() }, "WebcastGiftMessage", body)
+        };
+        let mine = |events: Vec<Event>| matches!(&events[..], [Event { kind: Kind::Gift { .. }, .. }]);
+        assert!(mine(gift(50, true, 50, 1)) && mine(gift(50, true, 0, 1)) && mine(gift(0, true, 60, 1)), "for the host, or it is not known");
+        assert!(mine(gift(50, false, 60, 1)), "nothing says yet that this can be trusted");
+        assert_eq!(gift(50, true, 60, 1), [ev("Beto", Kind::GiftFor { to: "Caro".into(), name: "Rose".into(), count: 3 })]);
+        assert_eq!(gift(50, true, 60, 0), []);
+    }
+
+    #[test]
     fn a_streak_without_end_is_not_lost() {
         let gift = |m: &mut Memory, count, end, number| {
             let detail = e().integer(11, 1).integer(12, 5).bytes(16, b"Rose").0;
@@ -713,7 +752,9 @@ mod tests {
     #[test]
     fn room() {
         let ok = br#"{"statusCode":0,"data":{"user":{"roomId":"7300000000000000001","status":2}}}"#;
-        assert_eq!(read_room(200, ok), Ok(7300000000000000001));
+        assert_eq!(read_room(200, ok), Ok((7300000000000000001, 0)));
+        let ok = br#"{"statusCode":0,"data":{"user":{"id":"6800000000000000001","roomId":"73","status":2}}}"#;
+        assert_eq!(read_room(200, ok), Ok((73, 6800000000000000001)));
         let end = br#"{"statusCode":0,"data":{"user":{"roomId":"73","status":4}}}"#;
         assert!(matches!(read_room(200, end), Err(Failure::NotLive)));
         assert!(matches!(read_room(200, br#"{"statusCode":19881007}"#), Err(Failure::Permanent(_))));

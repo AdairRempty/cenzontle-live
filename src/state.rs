@@ -1,16 +1,16 @@
 //! What the connection, the voice and the web server share.
 
 use crate::access::Access;
-use crate::actions::Action;
+use crate::actions::{self, Action};
 use crate::audio::Audio;
 use crate::config::{self, Config, GiftGoal, MAX_GIFT_GOALS, Overlay, Rule};
 use crate::connection::{Listener, Phase};
 use crate::counters::{self, Change};
-use crate::effects::Effects;
+use crate::effects::{self, Effects};
 use crate::games::{self, Auction, Duel, Poll, Raffle, Timer, Wheel};
 use crate::notices::{self, Joins, Streaks};
 use crate::people::{self, Command};
-use crate::points::{self, Points};
+use crate::points::{self, Payment, Points};
 use crate::queue::{Message, Queue};
 use crate::quiz::{News, Quiz};
 use crate::race::Race;
@@ -19,7 +19,9 @@ use crate::songs::{self, Note, Response, Songs};
 use crate::sounds::Sounds;
 use crate::text::clean;
 use crate::tiktok::{Event, Kind, Person, Roles};
+use crate::updates;
 use crate::{console, downloads, game, gifts, languages, memory, obs, paths, streamerbot};
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -99,7 +101,8 @@ enum Sound {
 }
 
 /// Totals of the live.
-#[derive(Default)]
+#[derive(Default, Serialize, Deserialize)]
+#[serde(default)]
 struct Stats {
     /// Unix time of the first event.
     start: u64,
@@ -124,8 +127,11 @@ struct Stats {
     goals: [bool; 3 + MAX_GIFT_GOALS],
     /// Who already wrote. Only while a rule asks for it.
     wrote: HashSet<i64>,
+    #[serde(skip)]
     effects: Effects,
+    #[serde(skip)]
     joins: Joins,
+    #[serde(skip)]
     streaks: Streaks,
     last_followers: VecDeque<i64>,
 }
@@ -154,6 +160,8 @@ struct Inner {
     phase: Phase,
     /// TikTok wants to check that a person is there.
     robot: bool,
+    /// The version that came out after this one. See `updates`.
+    new_version: Option<String>,
     /// Numbers lines, alerts and audios.
     counter: u64,
     /// When what is hidden from the chat last changed: whoever saw it before must go over it again.
@@ -219,7 +227,7 @@ pub struct State {
     /// The voice and the sounds always come out in the audio overlay.
     pub no_speakers: bool,
     pub queue: Queue,
-    actions: Mutex<SyncSender<Action>>,
+    actions: Mutex<SyncSender<actions::Job>>,
     pub obs: obs::Link,
     pub songs: Songs,
     start: Instant,
@@ -228,16 +236,16 @@ pub struct State {
 /// The data almost every `Inner` method needs.
 struct Context<'a> {
     queue: &'a Queue,
-    actions: &'a Mutex<SyncSender<Action>>,
+    actions: &'a Mutex<SyncSender<actions::Job>>,
     obs: &'a obs::Link,
     songs: &'a Songs,
     now: u64,
 }
 
 impl Context<'_> {
-    fn job(&self, a: Action) {
-        // If the other program cannot keep up, the excess is lost instead of piling up without limit.
-        _ = self.actions.lock().unwrap().try_send(a);
+    /// false if it will not be done: if the other program cannot keep up, the excess is lost instead of piling up without limit.
+    fn job(&self, a: Action, payment: Option<&Payment>) -> bool {
+        self.actions.lock().unwrap().try_send((a, payment.cloned())).is_ok()
     }
 }
 
@@ -279,7 +287,7 @@ impl Inner {
         if let Some(cost) = charged
             && let Err(missing) = self.points.pay(e.who.id, cost)
         {
-            return self.tell_points("missing", &e.who.nick, missing, x);
+            return self.tell_points("missing", &e.who, missing, x);
         }
 
         let reading = notices::reading(e, &self.config, r);
@@ -337,19 +345,26 @@ impl Inner {
         if r.seconds > 0 {
             self.alert(&e.who.nick, text.clone(), &r.image, r.seconds).from = Some(e.clone());
         }
-        self.activate(r, notices::class(&e.kind), &text, value(&e.kind), || data_of(e, &self.config), x);
+        let payment = charged.map(|cost| Payment::new(&e.who, cost));
+        let mut done = self.activate(r, notices::class(&e.kind), &text, value(&e.kind), || data_of(e, &self.config), payment.as_ref(), x);
         if !r.minecraft.is_empty() {
-            x.job(Action::Minecraft(game::command(&r.minecraft, e, &self.config)));
+            done &= x.job(Action::Minecraft(game::command(&r.minecraft, e, &self.config)), payment.as_ref());
         }
         if !r.counter.is_empty() {
             // Five roses are five.
             self.count(&r.counter, Change::Add(if let Kind::Gift { count, .. } = &e.kind { *count } else { 1 }));
         }
-        if r.wheel
-            && !self.spin_wheel(&e.who.nick, x)
-            && let Some(cost) = charged
-        {
-            self.points.give(e.who.id, "", cost.into());
+        done &= !r.wheel || self.spin_wheel(&e.who.nick, x);
+        // What other programs are doing now may still fail: then they give it back themselves.
+        if !done {
+            self.refund(payment.as_ref(), x);
+        }
+    }
+
+    /// Nobody pays for what did not happen.
+    fn refund(&mut self, payment: Option<&Payment>, x: &Context) {
+        if let Some((who, cost)) = payment.and_then(|p| self.points.refund(p)) {
+            self.tell_points("refund", who, cost.into(), x);
         }
     }
 
@@ -384,15 +399,18 @@ impl Inner {
         true
     }
 
-    fn activate(&self, r: &Rule, class: &str, text: &str, value: i64, data: impl FnOnce() -> Value, x: &Context) {
+    /// false if some of it will not be done.
+    #[allow(clippy::too_many_arguments)]
+    fn activate(&self, r: &Rule, class: &str, text: &str, value: i64, data: impl FnOnce() -> Value, paid: Option<&Payment>, x: &Context) -> bool {
+        let mut done = true;
         if !r.vts.is_empty() {
-            x.job(Action::Vts(r.vts.clone()));
+            done &= x.job(Action::Vts(r.vts.clone()), paid);
         }
         if !r.keys.is_empty() {
-            x.job(Action::Keys(r.keys.clone(), r.keys_ms));
+            done &= x.job(Action::Keys(r.keys.clone(), r.keys_ms), paid);
         }
         if let Some(o) = obs::Command::from(r) {
-            x.obs.send(o);
+            done &= x.obs.send(o, paid.cloned());
         }
         if !r.webhook.is_empty() || !r.streamerbot.is_empty() {
             // The same as in /events, plus what was already sent before that existed.
@@ -401,12 +419,13 @@ impl Inner {
             v["text"] = text.into();
             v["value"] = value.into();
             if !r.streamerbot.is_empty() {
-                x.job(Action::StreamerBot(r.streamerbot.clone(), streamerbot::arguments(&v)));
+                done &= x.job(Action::StreamerBot(r.streamerbot.clone(), streamerbot::arguments(&v)), paid);
             }
             if !r.webhook.is_empty() {
-                x.job(Action::Webhook(r.webhook.clone(), v));
+                done &= x.job(Action::Webhook(r.webhook.clone(), v), paid);
             }
         }
+        done
     }
 
     fn complete(&self, kind: &str, mut data: Value) -> Value {
@@ -449,6 +468,15 @@ impl Inner {
 
     fn event(&mut self, mut e: Event, x: &Context) {
         if matches!(e.kind, Kind::Follow) && !self.stats.is_new_follower(e.who.id) {
+            return;
+        }
+        if matches!(e.kind, Kind::GiftFor { .. }) {
+            // Neither thanked nor counted: it was not for this live. Nor for the API, where every gift counts.
+            if !notices::blocked(&e, &self.config) {
+                let text = notices::phrase(&e, &self.config, None, false);
+                let nick = e.who.nick.clone();
+                self.log("gift", &nick, text).from = Some(Arc::new(e));
+            }
             return;
         }
         e.who.roles.gifter = self.stats.top_gifters.has(e.who.id);
@@ -567,7 +595,7 @@ impl Inner {
             }
             let (attempt, news) = self.quiz.answer(&e.who.nick, t, x.now);
             if news.is_some() && self.config.points.enabled {
-                self.points.give(e.who.id, &e.who.nick, self.config.quiz.prize.into());
+                self.points.earn(&e.who, self.config.quiz.prize.into());
             }
             self.tell_quiz(news, &e.who.nick, x);
             if attempt {
@@ -576,7 +604,7 @@ impl Inner {
         }
         if self.config.points.enabled && t.trim().to_lowercase() == self.config.points.command {
             let balance = self.points.of(e.who.id);
-            self.tell_points("balance", &e.who.nick, balance, x);
+            self.tell_points("balance", &e.who, balance, x);
             return true;
         }
         match x.songs.chat(e, &self.config) {
@@ -636,22 +664,26 @@ impl Inner {
     fn celebrate_goal(&mut self, moment: &str, helpers: &[String], x: &Context) {
         let rule = self.config.rules.iter().find(|r| r.when == "goal").cloned();
         let own_one = rule.as_ref().map(|r| r.phrase.clone()).filter(|f| !f.trim().is_empty());
-        let nicks: Vec<_> = helpers.iter().map(|n| notices::short_nick(n, &self.config)).collect();
-        let nicks = if nicks.is_empty() { self.config.someone.clone() } else { nicks.join(", ") };
-        let message = notices::fill_in(&own_one.unwrap_or_else(|| self.config.goal_message.clone()), &[("nick", nicks, 1)]);
+        let phrase = own_one.unwrap_or_else(|| self.config.goal_message.clone());
+        let with_nicks = |nick: fn(&str, &Config) -> String| {
+            let nicks: Vec<_> = helpers.iter().map(|n| nick(n, &self.config)).collect();
+            let nicks = if nicks.is_empty() { self.config.someone.clone() } else { nicks.join(", ") };
+            notices::fill_in(&phrase, &[("nick", nicks, 1)])
+        };
+        let (message, said) = (with_nicks(notices::short_nick), with_nicks(notices::said_nick));
         let r = rule.unwrap_or(Rule { seconds: BASIC_ALERT_SECONDS, ..Default::default() });
         let own_sound = Some(&r.sounds).filter(|s| !s.files.is_empty());
-        let m = own_sound.map(|s| with_sound(&message, "goal", s, &mut self.last_sounds));
-        x.queue.urgent(m.unwrap_or_else(|| self.with_its_sound(moment, &message)));
+        let m = own_sound.map(|s| with_sound(&said, "goal", s, &mut self.last_sounds));
+        x.queue.urgent(m.unwrap_or_else(|| self.with_its_sound(moment, &said)));
         self.log("goal", "", message.clone());
         self.publish("goal", |_| json!({"text": message}), x);
         if r.seconds > 0 {
             self.alert("", message.clone(), &r.image, r.seconds);
         }
-        self.activate(&r, "goal", &message, 0, || json!({"nick": ""}), x);
+        self.activate(&r, "goal", &message, 0, || json!({"nick": ""}), None, x);
         if !r.minecraft.is_empty() {
             let nobody = Event { who: Person::default(), kind: Kind::Follow };
-            x.job(Action::Minecraft(game::command(&r.minecraft, &nobody, &self.config)));
+            x.job(Action::Minecraft(game::command(&r.minecraft, &nobody, &self.config)), None);
         }
         if r.wheel {
             self.spin_wheel("", x);
@@ -661,22 +693,26 @@ impl Inner {
     fn earn_points(&mut self, e: &Event, now: u64) {
         let (p, who) = (&self.config.points, &e.who);
         let earned = match &e.kind {
-            Kind::Chat(_) => return self.points.wrote(who.id, &who.nick, p.per_message, now),
+            Kind::Chat(_) => return self.points.wrote(who, p.per_message, now),
+            Kind::Follow => return self.points.follow(who, p.per_follow),
             Kind::Gift { diamonds, .. } => *diamonds as f64 * p.per_diamond,
             Kind::Likes(n) => *n as f64 / 100.0 * p.per_100_likes,
-            Kind::Follow => p.per_follow,
             Kind::Share => p.per_share,
             Kind::Subscription(_) => p.per_subscription,
             _ => return,
         };
-        self.points.give(who.id, &who.nick, earned);
+        self.points.earn(who, earned);
     }
 
     /// Answers someone about their points, in the chat and out loud.
-    fn tell_points(&mut self, what: &str, nick: &str, count: i64, x: &Context) {
-        let phrase =
-            languages::text(&self.config.language, "phrases", what).replace("{count}", &count.to_string()).replace("{points}", &self.config.points.name);
-        let said = clean(&phrase.replace("{nick}", &notices::short_nick(nick, &self.config)));
+    fn tell_points(&mut self, what: &'static str, who: &Person, count: i64, x: &Context) {
+        if !self.points.answers(who.id, what, x.now) {
+            return;
+        }
+        let (p, nick) = (&self.config.points, &who.nick);
+        let phrase = notices::fill_in(&languages::text(&self.config.language, "phrases", what), &[("count", count.to_string(), count)]);
+        let phrase = phrase.replace("{points}", if count == 1 { &p.one } else { &p.name });
+        let said = clean(&phrase.replace("{nick}", &notices::said_nick(nick, &self.config)));
         self.log("points", nick, phrase.replace("{nick}", nick));
         x.queue.discardable(said.clone(), &said);
     }
@@ -703,8 +739,11 @@ impl Inner {
             other => other,
         };
         let phrase = languages::text(&self.config.language, "phrases", phrase);
-        let text = values.iter().fold(phrase, |t, (name, value)| t.replace(&format!("{{{name}}}"), value));
-        x.queue.urgent(self.with_its_sound(moment, &text));
+        let fill_in = |values: &[(&str, &str)]| values.iter().fold(phrase.clone(), |t, (name, value)| t.replace(&format!("{{{name}}}"), value));
+        let text = fill_in(values);
+        let nick_said = notices::said_nick(nick, &self.config);
+        let said: Vec<_> = values.iter().map(|&(name, value)| (name, if name == "nick" { nick_said.as_str() } else { value })).collect();
+        x.queue.urgent(self.with_its_sound(moment, &fill_in(&said)));
         self.log("goal", nick, text);
     }
 
@@ -804,6 +843,46 @@ impl Inner {
         if let Some(r) = self.summary() {
             _ = config::write_soon(&paths::config().join("session.json"), r.to_string().as_bytes());
         }
+    }
+
+    /// Everything that has to be there if the app is opened again in the middle of this live. None if nothing has happened.
+    fn going(&self, now: u64) -> Option<Vec<u8>> {
+        let all: Going<&Stats, &Timer, &Raffle, &Poll, &Duel, &Auction> =
+            (self.room, now, &self.stats, &self.timer, &self.raffle, &self.poll, &self.duel, &self.auction);
+        (self.room != 0 && self.stats.start > 0).then(|| serde_json::to_vec(&all).unwrap_or_default())
+    }
+
+    /// Puts back what `going` gave, if it is the same live. What was already started again is not touched.
+    fn go_on(&mut self, saved: &[u8], now: u64) -> bool {
+        let Ok((room, before, stats, mut timer, raffle, poll, mut duel, mut auction)) =
+            serde_json::from_slice::<Going<Stats, Timer, Raffle, Poll, Duel, Auction>>(saved)
+        else {
+            return false;
+        };
+        if room != self.room || self.stats.start > 0 {
+            return false;
+        }
+        timer.go_on(before, now);
+        duel.go_on(before, now);
+        auction.go_on(before, now);
+        self.stats = stats;
+        if self.timer.is_new() {
+            self.timer = timer;
+        }
+        if self.raffle.is_new() {
+            self.raffle = raffle;
+        }
+        if self.poll.is_new() {
+            self.poll = poll;
+        }
+        if self.duel.is_new() {
+            self.duel = duel;
+        }
+        if self.auction.is_new() {
+            self.auction = auction;
+        }
+        self.wake = true;
+        true
     }
 
     fn set_config(&mut self, new: Config, x: &Context) {
@@ -961,6 +1040,10 @@ impl Inner {
         if self.summary().is_none_or(|r| append_to_history(&r)) {
             _ = std::fs::remove_file(paths::config().join("session.json"));
         }
+        // On opening the app, what was saved has not been read yet.
+        if self.stats.start > 0 {
+            _ = std::fs::remove_file(going_path());
+        }
         self.stats = Stats::default();
         self.bosses.clear();
         memory::give_back();
@@ -1015,8 +1098,17 @@ fn unix_time() -> u64 {
 }
 
 /// false if it could not be written.
+/// Of the live that is going on: its room, the app's clock, the stats and the games. As references to save them, and as they are
+/// when they are read.
+type Going<S, T, R, P, D, A> = (u64, u64, S, T, R, P, D, A);
+
+fn going_path() -> std::path::PathBuf {
+    paths::config().join("live.json")
+}
+
 fn append_to_history(summary: &Value) -> bool {
     let path = paths::config().join("history.jsonl");
+    forget_first_part(&path, summary);
     let r = std::fs::create_dir_all(paths::config())
         .and_then(|_| std::fs::OpenOptions::new().create(true).append(true).open(path))
         .and_then(|mut f| f.write_all(format!("{summary}\n").as_bytes()));
@@ -1024,6 +1116,17 @@ fn append_to_history(summary: &Value) -> bool {
         console(&format!("* Could not save the history: {e}"));
     }
     r.is_ok()
+}
+
+/// If the app was opened again in the middle of a live, the part before is already in the history, and `summary` includes it.
+fn forget_first_part(path: &std::path::Path, summary: &Value) {
+    let text = std::fs::read_to_string(path).unwrap_or_default();
+    let (before, last) = text.trim_end().rsplit_once('\n').unwrap_or(("", text.trim_end()));
+    let same = |r: Value| r["start"] == summary["start"] && r["username"] == summary["username"];
+    if serde_json::from_str(last).is_ok_and(same) {
+        let before = if before.is_empty() { String::new() } else { format!("{before}\n") };
+        _ = config::write(path, before.as_bytes());
+    }
 }
 
 /// If the app closed in the middle of a live, its last summary stayed in session.json.
@@ -1043,7 +1146,7 @@ pub fn history() -> Vec<Value> {
 }
 
 impl State {
-    pub fn new(config: Config, actions: SyncSender<Action>) -> Self {
+    pub fn new(config: Config, actions: SyncSender<actions::Job>) -> Self {
         State {
             inner: Mutex::new(Inner { config, ..Default::default() }),
             target_changed: Condvar::new(),
@@ -1145,6 +1248,9 @@ impl State {
                 i.saved = x.now;
                 i.save_summary();
             }
+            if let Some(going) = i.going(x.now) {
+                _ = config::write_soon(&going_path(), &going);
+            }
         });
     }
 
@@ -1170,6 +1276,13 @@ impl State {
     }
 
     /// Something went wrong and needs action: the pages show it separately, not only in the chat.
+    /// What someone paid for did not happen: they get their points back.
+    pub fn refund(&self, payment: Option<&Payment>) {
+        if payment.is_some() {
+            self.change(|i, x| i.refund(payment, x));
+        }
+    }
+
     pub fn failure(&self, text: &str) {
         self.notify("failure", text);
     }
@@ -1242,7 +1355,7 @@ impl State {
             "quiz-remove" => self.with(|i, _| i.quiz.remove()),
             "points-reset" => self.with(|i, _| i.points.forget_everyone()),
             "test-goal" => self.with(|i, x| i.celebrate_goal("goal_diamonds", &i.helpers(0), x)),
-            "vts" => self.with(|_, x| x.job(Action::VtsConnect)),
+            "vts" => self.with(|_, x| _ = x.job(Action::VtsConnect, None)),
             _ => return false,
         }
         self.change(|_, _| ());
@@ -1257,8 +1370,9 @@ impl State {
                 return;
             };
             i.publish("raffle", |_| json!({"nick": g}), x);
-            let text = languages::text(&i.config.language, "phrases", "raffle").replace("{nick}", &g);
-            x.queue.urgent(i.with_its_sound("raffle", &text));
+            let phrase = languages::text(&i.config.language, "phrases", "raffle");
+            let (text, said) = (phrase.replace("{nick}", &g), phrase.replace("{nick}", &notices::said_nick(&g, &i.config)));
+            x.queue.urgent(i.with_its_sound("raffle", &said));
             i.alert(&g, text.clone(), "", 6);
             i.log("goal", &g, text);
         });
@@ -1363,16 +1477,22 @@ impl State {
         self.change(|i, _| i.count(name, change))
     }
 
-    /// Those with the most points, or whoever `search` finds.
-    pub fn points_list(&self, search: &str) -> Value {
-        self.with(|i, _| if i.config.points.enabled { i.points.list(search, 20) } else { json!([]) })
+    /// The `how_many` with the most points, or whoever `search` finds.
+    pub fn points_list(&self, search: &str, how_many: usize) -> Value {
+        self.with(|i, _| {
+            let mut list = if i.config.points.enabled { i.points.list(search, how_many) } else { vec![] };
+            for p in &mut list {
+                p["blocked"] = points::blocked(p, &i.config).into();
+            }
+            list.into()
+        })
     }
 
     /// Everything that would be a pity to lose, except passwords, sounds and images.
     pub fn backup(&self) -> Value {
         self.with(|i, _| {
-            let points = if i.config.points.enabled { i.points.list("", usize::MAX) } else { json!([]) };
-            json!({"program": env!("CARGO_PKG_NAME"), "version": env!("CARGO_PKG_VERSION"), "config": i.config, "points": points})
+            // Also if they are off: then they are read now, and forgotten at the next step of the clock.
+            json!({"program": env!("CARGO_PKG_NAME"), "version": env!("CARGO_PKG_VERSION"), "config": i.config, "points": i.points.everyone()})
         })
     }
 
@@ -1385,14 +1505,30 @@ impl State {
         let people = copy["points"].as_array().filter(|p| !p.is_empty());
         Ok(people.and_then(|people| {
             self.with(|i, x| {
-                i.points.forget_everyone();
-                for p in people {
-                    let id = p["id"].as_str().and_then(|id| id.parse().ok()).unwrap_or(0);
-                    i.points.give(id, p["nick"].as_str().unwrap_or_default(), p["value"].as_f64().unwrap_or(0.0));
-                }
+                i.points.replace(people);
                 i.points.pending(true, x.now)
             })
         }))
+    }
+
+    pub fn new_version(&self, version: String) {
+        self.with(|i, _| i.new_version = Some(version));
+    }
+
+    /// Something to draw in one of the overlays that move just for show, to see how it looks. Nothing is read nor counted.
+    pub fn try_effect(&self, which: &str) -> Result<(), &'static str> {
+        self.change(|i, _| {
+            let c = &i.config.effects;
+            // Only that one: whoever has the three on is trying one.
+            let one =
+                effects::Settings { jar: which == "jar" && c.jar, fireworks: which == "fireworks" && c.fireworks, hearts: which == "hearts" && c.hearts, ..*c };
+            if !(one.jar || one.fireworks || one.hearts) {
+                return Err("Turn it on first.");
+            }
+            i.stats.effects.likes(15, &one);
+            i.stats.effects.gift("", 5, one.fireworks_from.into(), ("Test", ""), &one);
+            Ok(())
+        })
     }
 
     /// Fake event to test voice, alerts and rules. It does not count in rankings or goals.
@@ -1541,7 +1677,7 @@ impl State {
         if let Some(Err(e)) = points.map(|p| points::save(&p)) {
             self.failure(&format!("Could not save the points: {e}"));
         }
-        self.check(|i, x| {
+        let saved = self.check(|i, x| {
             i.step_games(x);
             i.remind(x);
             if i.timer.finished(x.now) {
@@ -1556,7 +1692,12 @@ impl State {
                 i.save_summary();
             }
             due
-        })
+        });
+        // Written without the lock: a slow disk must not stop the chat.
+        if saved && let Some(going) = self.with(|i, x| i.going(x.now)) {
+            _ = config::write_soon(&going_path(), &going);
+        }
+        saved
     }
 
     pub fn start_speaking(&self, text: &str, audio: Arc<Audio>) {
@@ -1754,6 +1895,7 @@ impl State {
                 "connected": i.phase == Phase::Live,
                 "waiting": i.phase == Phase::Waiting,
                 "robot": i.robot,
+                "update": i.new_version.as_ref().filter(|_| i.config.check_updates).map(|v| json!({"version": v, "page": updates::page(), "store": updates::from_store()})),
                 "paused": paused,
                 "muted": muted,
                 "pending": pending,
@@ -1903,13 +2045,24 @@ impl Listener for Session<'_> {
     }
 
     fn room(&mut self, id: u64) {
-        self.if_current(|i, _| {
+        // The first one since the app was opened may be the same as before.
+        let saved = if self.state.with(|i, _| i.room == 0) { std::fs::read(going_path()).ok() } else { None };
+        let mut goes_on = false;
+        self.if_current(|i, x| {
             // Another live from the same user also starts from zero.
             if i.room != id && i.room != 0 {
                 i.close_stats();
             }
             i.room = id;
+            goes_on = saved.as_ref().is_some_and(|s| i.go_on(s, x.now));
         });
+        if saved.is_some() && !goes_on {
+            _ = std::fs::remove_file(going_path()); // of a live that is over
+        }
+        if goes_on {
+            self.state.clock.notify_all();
+            self.notice("The live goes on where it was: goals, timer and games.");
+        }
     }
 
     fn phase(&mut self, phase: Phase) {
@@ -1934,7 +2087,7 @@ mod tests {
     use std::sync::mpsc::{Receiver, sync_channel};
     use std::time::Duration;
 
-    fn state(config: Config) -> (State, Receiver<Action>) {
+    fn state(config: Config) -> (State, Receiver<actions::Job>) {
         let (tx, rx) = sync_channel(8);
         (State::new(config, tx), rx)
     }
@@ -2372,8 +2525,8 @@ mod tests {
         });
         let sounds: Vec<_> = (0..2).map(|_| e.queue.wait(Duration::ZERO).unwrap().0.sound.map(|c| c.file)).collect();
         assert_eq!(sounds, [Some("a.wav".to_string()), None]);
-        assert!(matches!(rx.try_recv(), Ok(Action::Vts(a)) if a == "Feliz"));
-        let Ok(Action::Webhook(_, d)) = rx.try_recv() else { panic!() };
+        assert!(matches!(rx.try_recv(), Ok((Action::Vts(a), _)) if a == "Feliz"));
+        let Ok((Action::Webhook(_, d), _)) = rx.try_recv() else { panic!() };
         assert_eq!((&d["event"], &d["kind"], &d["nick"], &d["value"]), (&json!("gift"), &json!("gift"), &json!("u1"), &json!(1)));
         assert_eq!(d["text"], "¡u1 te envió un Pegaso!");
         assert!(rx.try_recv().is_err());
@@ -2597,13 +2750,72 @@ mod tests {
         assert!(rx.try_recv().is_err() && log_of(&e).last().unwrap() == "u7, you need 29 more points");
         send(&e, 7, gift(40)); // 1 of the message and 40 of the gift
         send(&e, 7, dance());
-        assert!(matches!(rx.try_recv(), Ok(Action::Vts(a)) if a == "Dance"));
+        assert!(matches!(rx.try_recv(), Ok((Action::Vts(a), _)) if a == "Dance"));
         send(&e, 7, Kind::Chat(" !POINTS".into()));
         assert_eq!(log_of(&e).last().unwrap(), "u7 has 11 points");
         assert_eq!(e.public("points")["data"], json!([{"id": "7", "nick": "u7", "value": 11}]));
         // A test costs nothing and gives nothing.
         e.simulate(dance(), "", false);
-        assert!(rx.try_recv().is_ok() && e.points_list("").as_array().unwrap().len() == 1);
+        assert!(rx.try_recv().is_ok() && e.points_list("", 20).as_array().unwrap().len() == 1);
+    }
+
+    #[test]
+    fn trying_an_effect_only_moves_that_one() {
+        let mut c = Config { read_gifts: true, basic_alerts: true, ..Config::for_language("en") };
+        let (e, _rx) = state(c.clone());
+        assert!(e.try_effect("jar").is_err(), "off");
+        c.effects = effects::Settings { jar: true, fireworks: true, hearts: true, fireworks_from: 7_000 };
+        put(&e, c);
+        let drawn = |e: &State| ["jar", "fireworks", "hearts"].map(|m| e.public(m)["data"].clone());
+        assert!(e.try_effect("wheel").is_err());
+        e.try_effect("jar").unwrap();
+        let [jar, fireworks, hearts] = drawn(&e);
+        assert_eq!((jar.as_array().unwrap().len(), fireworks, hearts), (5, json!([]), json!({"likes": 0})));
+        e.try_effect("fireworks").unwrap();
+        e.try_effect("hearts").unwrap();
+        let [jar, fireworks, hearts] = drawn(&e);
+        assert_eq!((jar.as_array().unwrap().len(), fireworks.as_array().unwrap().len(), hearts), (5, 1, json!({"likes": 15})));
+        assert!(e.with(|i, _| i.stats.start == 0 && i.stats.diamonds == 0 && i.alerts.is_empty()) && log_of(&e).is_empty());
+    }
+
+    #[test]
+    fn a_gift_for_a_guest_is_shown_but_not_counted() {
+        let mut c = Config { read_gifts: true, basic_alerts: true, ..Config::for_language("es") };
+        c.points.enabled = true;
+        let (e, _rx) = state(c);
+        e.with(|i, _| i.points.forget_everyone());
+        send(&e, 7, Kind::GiftFor { to: "Caro".into(), name: "Rose".into(), count: 5 });
+        assert_eq!(log_of(&e), ["u7 → Caro: 5 Rosas"]);
+        assert!(e.with(|i, _| i.stats.diamonds == 0 && i.stats.last_gift.is_none() && i.alerts.is_empty() && i.points.of(7) == 0));
+    }
+
+    #[test]
+    fn what_did_not_happen_is_not_charged() {
+        let rule = Rule { when: "chat".into(), filter: "!dance".into(), cost: 30, vts: "Dance".into(), minecraft: "say hi".into(), ..Default::default() };
+        let mut c = Config { rules: vec![rule], ..Config::for_language("es") };
+        c.points = points::Settings { enabled: true, per_message: 0.0, ..c.points };
+        let (e, rx) = state(c.clone());
+        e.with(|i, _| {
+            i.points.forget_everyone();
+            i.points.give(7, "u7", 100.0);
+        });
+        let balance = || e.with(|i, _| i.points.of(7));
+        send(&e, 7, Kind::Chat("!dance".into()));
+        assert_eq!(balance(), 70);
+        // Both programs fail: it is given back only once, and they are told.
+        let failed: Vec<_> = rx.try_iter().collect();
+        assert_eq!(failed.len(), 2);
+        failed.iter().for_each(|(_, payment)| e.refund(payment.as_ref()));
+        assert_eq!((balance(), log_of(&e).last().unwrap().as_str()), (100, "u7, se te devuelven 30 puntos"));
+        // With OBS off, or with too many orders waiting, right away.
+        c.rules[0] = Rule { obs: "clip".into(), vts: String::new(), minecraft: String::new(), ..c.rules[0].clone() };
+        put(&e, c.clone());
+        send(&e, 7, Kind::Chat("!dance".into()));
+        assert_eq!(balance(), 100);
+        c.rules[0] = Rule { obs: String::new(), vts: "Dance".into(), ..c.rules[0].clone() };
+        put(&e, c);
+        (0..12).for_each(|_| send(&e, 7, Kind::Chat("!dance".into())));
+        assert_eq!((balance(), rx.try_iter().count()), (10, 3));
     }
 
     #[test]
@@ -2611,12 +2823,12 @@ mod tests {
         let rule = |when: &str, filter: &str| Rule { when: when.into(), filter: filter.into(), streamerbot: "Rain".into(), ..Default::default() };
         let (e, rx) = state(Config { rules: vec![rule("chat", "!rain"), rule("goal", "")], ..Config::for_language("en") });
         send(&e, 1, Kind::Chat("!rain %nick%".into()));
-        let Ok(Action::StreamerBot(name, args)) = rx.try_recv() else { panic!() };
+        let Ok((Action::StreamerBot(name, args), _)) = rx.try_recv() else { panic!() };
         assert_eq!((name.as_str(), &args["nick"], &args["message"], &args["event"]), ("Rain", &json!("u1"), &json!("!rain %nick%"), &json!("chat")));
         assert_eq!((&args["roles_follow"], args.as_object().unwrap().values().any(Value::is_object)), (&json!(false), false));
         assert!(rx.try_recv().is_err(), "and no webhook");
         e.command("test-goal");
-        assert!(matches!(rx.try_recv(), Ok(Action::StreamerBot(name, args)) if name == "Rain" && args["event"] == "goal"));
+        assert!(matches!(rx.try_recv(), Ok((Action::StreamerBot(name, args), _)) if name == "Rain" && args["event"] == "goal"));
     }
 
     #[test]
@@ -2626,7 +2838,7 @@ mod tests {
         c.rules = vec![Rule { when: "follow".into(), wheel: true, minecraft: "say {nick}".into(), keys: "w".into(), keys_ms: 500, ..Default::default() }];
         let (e, rx) = state(c);
         send(&e, 1, Kind::Follow);
-        assert!(matches!(rx.try_recv(), Ok(Action::Keys(k, 500)) if k == "w") && matches!(rx.try_recv(), Ok(Action::Minecraft(m)) if m == "say u1"));
+        assert!(matches!(rx.try_recv(), Ok((Action::Keys(k, 500), _)) if k == "w") && matches!(rx.try_recv(), Ok((Action::Minecraft(m), _)) if m == "say u1"));
         assert_eq!((e.public("wheel")["data"]["nick"].as_str(), e.with(|i, _| i.next_step().is_some())), (Some("u1"), true));
         e.open_duel([("Red".into(), String::new()), ("Blue".into(), "pegasus".into())], 1.0).unwrap();
         e.open_auction("A drawing", 1.0).unwrap();
@@ -2697,6 +2909,78 @@ mod tests {
     }
 
     #[test]
+    fn the_app_opened_again_in_the_middle_of_a_live() {
+        let goal = GiftGoal { gift: "Pegasus".into(), goal: 5 };
+        let c = Config { like_goal: 10, gift_goals: vec![goal], ..Config::for_language("en") }.normalize();
+        let (e, _rx) = state(c.clone());
+        let games =
+            |e: &State| e.with(|i, _| json!([i.timer.json(5_000), i.raffle.json(), i.poll.json(), i.duel.json(5_000), i.auction.json(&i.config, 5_000)]));
+        e.with(|i, _| i.room = 77);
+        assert!(e.with(|i, _| i.going(0)).is_none(), "nothing happened yet");
+        e.open_duel([("Red".into(), "Rose".into()), ("Blue".into(), String::new())], 2.0).unwrap();
+        e.open_auction("a drawing", 3.0).unwrap();
+        e.open_poll("Pizza?", vec!["Yes".into(), "No".into()]).unwrap();
+        e.open_raffle("me").unwrap();
+        e.set_timer(90.0, false);
+        e.command("timer");
+        for (id, kind) in [
+            (1, gift(30)),
+            (2, Kind::Likes(12)),
+            (3, Kind::Follow),
+            (4, Kind::Chat("me".into())),
+            (5, Kind::Chat("yes".into())),
+            (6, Kind::Chat("blue".into())),
+        ] {
+            send(&e, id, kind);
+        }
+        // Saved at 5 s of one clock, and taken back at 1 s of another. The games do not advance in between.
+        let saved = e.with(|i, _| i.going(5_000)).unwrap();
+        let (other, _rx) = state(c.clone());
+        let back = |room: u64| {
+            other.with(|i, _| {
+                i.room = room;
+                i.go_on(&saved, 1_000)
+            })
+        };
+        assert!(!back(78), "another live");
+        assert!(other.with(|i, _| i.timer.is_new() && i.stats.start == 0));
+        assert!(back(77));
+        let at = |e: &State, now: u64| e.with(|i, _| (i.timer.remaining(now), i.duel.next().unwrap() - now, i.auction.next().unwrap() - now));
+        assert_eq!(at(&other, 1_000), at(&e, 5_000));
+        assert_eq!((games(&other)[1].clone(), games(&other)[2].clone()), (games(&e)[1].clone(), games(&e)[2].clone()));
+        assert_eq!((games(&other)[1]["participants"].clone(), games(&other)[2]["options"][0]["votes"].clone()), (json!(1), json!(1)));
+        assert_eq!(
+            (other.public("goals")["data"].clone(), other.public("gifters")["data"].clone()),
+            (e.public("goals")["data"].clone(), e.public("gifters")["data"].clone())
+        );
+        assert_eq!(other.with(|i, _| i.summary().unwrap()["start"].clone()), e.with(|i, _| i.summary().unwrap()["start"].clone()));
+        // The goal was already celebrated, and who followed is not new.
+        let lines = log_of(&other).len();
+        send(&other, 3, Kind::Follow);
+        assert_eq!(log_of(&other).len(), lines);
+        assert!(!back(77), "only once");
+        assert!(!state(c).0.with(|i, _| i.go_on(b"[1,2", 0)), "a damaged file");
+    }
+
+    #[test]
+    fn a_live_is_only_once_in_the_history() {
+        let path = std::env::temp_dir().join(format!("cenzontle-history-{}", std::process::id()));
+        let line = |who: &str, start: u64, likes: u64| json!({"username": who, "start": start, "likes": likes});
+        for (before, after) in [
+            (vec![line("ana", 1, 5), line("ana", 9, 5)], vec![line("ana", 1, 5)]),
+            (vec![line("ana", 9, 5)], vec![]),
+            (vec![line("ana", 9, 5), line("ana", 1, 5)], vec![line("ana", 9, 5), line("ana", 1, 5)]),
+            (vec![line("beto", 9, 5)], vec![line("beto", 9, 5)]),
+        ] {
+            let text = |lines: &[Value]| lines.iter().map(|l| format!("{l}\n")).collect::<String>();
+            std::fs::write(&path, text(&before)).unwrap();
+            forget_first_part(&path, &line("ana", 9, 8));
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), text(&after));
+        }
+        _ = std::fs::remove_file(path);
+    }
+
+    #[test]
     fn backup_and_restore() {
         let mut c = Config::for_language("es");
         c.points.enabled = true;
@@ -2709,8 +2993,8 @@ mod tests {
         let copy = e.backup();
         let (other, _rx) = state(Config::default());
         assert!(other.restore(&json!({"config": {}})).is_err() && other.restore(&json!({"program": "cenzontle-live", "config": {"volume": "x"}})).is_err());
-        assert_eq!(other.restore(&copy).unwrap().unwrap(), br#"[[5,"",1200]]"#);
-        assert_eq!((other.config(), other.points_list("")), (e.config(), e.points_list("")));
+        assert_eq!(other.restore(&copy).unwrap().unwrap(), br#"[[5,"",1200,"",false]]"#);
+        assert_eq!((other.config(), other.points_list("", 20)), (e.config(), e.points_list("", 20)));
     }
 
     /// Almost nobody types accents in a chat.
@@ -2727,7 +3011,7 @@ mod tests {
         assert_eq!(e.public("poll")["data"]["options"], json!([{"text": "Sí", "votes": 2}, {"text": "No", "votes": 1}]));
         assert_eq!(e.public("raffle")["data"]["participants"], 1);
         assert_eq!(e.public("duel")["data"]["teams"][0]["members"], 1);
-        assert!(matches!(rx.try_recv(), Ok(Action::Vts(a)) if a == "Action"));
+        assert!(matches!(rx.try_recv(), Ok((Action::Vts(a), _)) if a == "Action"));
         // The ñ is another letter, not an accent.
         e.open_poll("¿?", vec!["año".into(), "mes".into()]).unwrap();
         send(&e, 4, Kind::Chat("ano".into()));
@@ -2739,7 +3023,7 @@ mod tests {
         let rule = |filter: &str, vts: &str, wait| Rule { when: "gift".into(), filter: filter.into(), vts: vts.into(), wait, ..Default::default() };
         let (e, rx) = state(Config { rules: vec![rule("", "Any", 0), rule("pegasus", "Pegasus", 60)], ..Config::for_language("en") });
         (0..2).for_each(|_| send(&e, 1, gift(1)));
-        let fired: Vec<_> = rx.try_iter().filter_map(|a| if let Action::Vts(v) = a { Some(v) } else { None }).collect();
+        let fired: Vec<_> = rx.try_iter().filter_map(|(a, _)| if let Action::Vts(v) = a { Some(v) } else { None }).collect();
         assert_eq!(fired, ["Pegasus", "Any"]);
     }
 

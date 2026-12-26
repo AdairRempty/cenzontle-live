@@ -853,16 +853,30 @@ paths:
         in: query
         schema:
           type: string
-        description: Part of the nick
+        description: Part of the nick or the @username
+      - name: n
+        in: query
+        schema:
+          type: integer
+          default: 20
+          maximum: 1000
+        description: How many at most
       responses:
         '200':
-          description: Up to 20 people
+          description: Those with the most first
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Points'
+                  allOf:
+                  - $ref: '#/components/schemas/Points'
+                  - type: object
+                    properties:
+                      username:
+                        type: string
+                      blocked:
+                        type: boolean
         '401':
           $ref: '#/components/responses/Text'
         '403':
@@ -1512,6 +1526,42 @@ paths:
           $ref: '#/components/responses/Text'
         '403':
           $ref: '#/components/responses/Text'
+  /try-effect:
+    post:
+      summary: Moves an effect once, to see it
+      tags:
+      - Commands
+      operationId: try-effect
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - overlay
+              properties:
+                overlay:
+                  type: string
+                  enum:
+                  - jar
+                  - fireworks
+                  - hearts
   /simulate:
     post:
       summary: A pretend event

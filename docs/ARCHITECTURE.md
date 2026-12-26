@@ -51,11 +51,11 @@ flowchart LR
   app -->|commands| mc[Minecraft RCON]
   app -->|actions| bot[Streamer.bot]
   app -->|queue, now playing| spotify[Spotify Web API]
-  app -->|voices, only when asked| hub[GitHub / Hugging Face]
+  app -->|voices, when asked; newer version, at start| hub[GitHub / Hugging Face]
   app <-->|events, commands, webhooks| other[Other programs]
 ```
 
-Only TikTok is needed. The rest is contacted only if the streamer sets it up.
+Only TikTok is needed. The rest is contacted only if the streamer sets it up, except GitHub, once at the start, for the newer version.
 
 ## 4. Strategy
 
@@ -90,11 +90,12 @@ flowchart TB
 | `network.rs`, `connection.rs` | Blocking HTTP and WebSocket, heartbeats and reconnection |
 | `visit.rs` | Shows TikTok's own page when it wants to check that a person is there. On Android, `Panel.java` |
 | `people.rs`, `moderation.rs` | Who is read, who is blocked, blocked words, moderators' commands |
-| `notices.rs`, `gifts.rs`, `text.rs`, `languages.rs` | What is said, and how, in each language |
+| `notices.rs`, `gifts.rs`, `text.rs`, `phonetics.rs`, `languages.rs` | What is said, and how, in each language |
 | `queue.rs`, `voice.rs`, `neural.rs`, `audio.rs`, `downloads.rs` | In which order, with which voice, and its files |
 | `state.rs`, `ranking.rs`, `games.rs`, `quiz.rs`, `race.rs`, `effects.rs`, `points.rs`, `counters.rs` | Rankings, goals, rules, timer, giveaway, poll, wheel, duel, auction, chat games, marble race, effects, points and counters |
 | `actions.rs`, `game.rs`, `obs.rs`, `streamerbot.rs` | VTube Studio, webhooks, keys, Minecraft, OBS and Streamer.bot |
 | `songs.rs`, `spotify.rs` | Songs the audience requests |
+| `backup.rs`, `updates.rs` | The copy of the settings, without webhook addresses, and the notice of a newer version |
 | `shutdown.rs` | Linux: saves when told to end (`SIGTERM`, `SIGINT`) |
 | `server.rs`, `access.rs`, `web/` | Panel, phone view, overlays, API and password |
 | `window.rs`, `hotkeys.rs` | Windows only: the icon by the clock, the panel's window and the keyboard shortcuts |
@@ -200,7 +201,8 @@ On Android everything is in the app's private folder, and in the container, in `
 |---|---|
 | `config.json` | Everything chosen in the panel. If part of it is not understood, that part takes its factory values, a copy stays in `config.json.damaged` and the panel says so |
 | `history.jsonl`, `session.json` | Past lives, and the current one in case it is cut short |
-| `points.json` | Points: number, nick and total of each person |
+| `live.json` | Figures and games of the current live, to go on if the app is opened again. Written once a minute and on closing |
+| `points.json` | Points: number, nick, total and @username of each person, and whether following already gave them theirs |
 | `files/`, `languages/` | Uploaded sounds and images, and languages added by hand |
 | `secret` | With a password: from it come the overlays' key and the sessions |
 | `ttwid` | TikTok's visitor cookie |

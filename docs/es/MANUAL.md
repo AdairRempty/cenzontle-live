@@ -125,6 +125,12 @@ En la **carrera de canicas**, quien escribe la palabra tiene una canica, hasta 3
 Para una **predicción** («¿Le gano a este jefe?»), abre una encuesta. Cuando sepas el resultado, abre **¿Era una predicción?** y
 elige la respuesta correcta: quien la eligió gana puntos. Participar siempre es gratis, así que nadie puede perderlos.
 
+En **Puntos** ves a todos, buscas a alguien por su nick o su @usuario, y das o quitas con un clic. Si una acción pagada con
+puntos no se puede hacer, como una escena con OBS cerrado, se devuelven.
+
+Si la app se cierra a mitad de un directo, ábrela otra vez: cuentas, metas, temporizador, sorteo, encuesta, duelo y subasta
+siguen donde iban. El temporizador no corre mientras la app está cerrada.
+
 Un contador puede ser de muertes, victorias o lagartijas. Se cambia en el panel, en el celular o con una regla. Si permites
 los comandos de moderadores, escriben `!muertes` para sumar una, `!muertes -` para quitarla y `!muertes 5` para dejarlo en 5.
 
@@ -147,13 +153,17 @@ bloqueas, las conexiones con otros programas y los contadores son los mismos en 
 
 Abre **Probar sin estar en vivo**. Los botones mandan un regalo, un seguidor o un mensaje de mentira, y nada cuenta para
 rankings ni metas. Para probar un comando, como `!cancion Hey Jude` o `!puntos`, escríbelo en **Voz**, en el cuadro junto a
-**Probar voz**, y pulsa **Chat**: la app responde como lo haría en un directo.
+**Probar voz**, y pulsa **Chat**: la app responde como lo haría en un directo. El frasco de regalos, los fuegos artificiales y
+los corazones tienen su propio **Probar** en **Overlays**.
 
 ### Cambiar cómo se ve un overlay
 
 En **Overlays**, los ajustes junto a cada uno cambian su tamaño, su lugar y sus colores. En el chat eliges además qué se
 muestra, cuántas líneas, y si los mensajes desaparecen después de unos segundos. Cambia al momento: no hace falta pegar el
 enlace otra vez. **Aspecto** los cambia todos a la vez.
+
+Si el cuadro que le das en tu programa de transmisión es pequeño, la letra se achica hasta que todo cabe. El chat conserva su
+tamaño y muestra menos líneas.
 
 ![Los ajustes del overlay del chat: tamaño, lugar, líneas y qué muestra](overlay-look.webp)
 
@@ -190,12 +200,17 @@ pausa, S salta, C vacía y M silencia. Para un Stream Deck, usa [comandos](#para
 
 ### Cambiar de computadora
 
-**Ajustes** › **Guardar una copia**. En la otra, **Recuperar una copia** en el mismo sitio. Lleva tus ajustes y, si los
-puntos están activados, los de todos. No lleva contraseñas, el permiso de Spotify, sonidos, imágenes, voces ni el historial.
+**Ajustes** › **Guardar una copia**. En la otra, **Recuperar una copia** en el mismo sitio. Lleva tus ajustes y los
+puntos de todos. No lleva contraseñas, el permiso de Spotify, sonidos, imágenes, voces ni el historial.
+Tampoco las direcciones de tus webhooks, porque quien tenga una puede usarla: en otra computadora, escríbelas de nuevo en tus
+reglas.
 
 ### Actualizarla o quitarla
 
-Para actualizar, ciérrala y cambia el archivo por el nuevo: tus ajustes se quedan. Para quitarla, ciérrala y borra el
+Cuando hay una versión nueva, el panel lo dice al abrir la app, con un botón a su página. Nunca instala nada por su cuenta. Si
+no quieres que busque, desmárcalo en **Ajustes** › **Actualizaciones**. La de la Microsoft Store la actualiza la Tienda.
+
+Para actualizar las demás, ciérrala y cambia el archivo por el nuevo: tus ajustes se quedan. Para quitarla, ciérrala y borra el
 programa y estas carpetas:
 
 | | Windows | Linux |
@@ -378,6 +393,16 @@ Intel o AMD, y en Linux ARM de 64 bits. Usa una de tu sistema.
 #### «La voz «…» está dañada: bórrala y vuelve a descargarla.»
 
 **Qué hacer:** justo eso, en **Voz** › **Descargar más voces**.
+
+#### Dice raro un nombre extranjero, o dice «Alguien»
+
+**Por qué:** en español e inglés, la voz lee por cómo suenan las letras japonesas, chinas, coreanas, cirílicas, griegas, árabes y del
+hindi. Es aproximado: se pierden los tonos, el árabe no escribe sus vocales y muchos nombres japoneses se pueden leer de varias
+formas. Con otros alfabetos, como el tailandés, dice «Alguien» y se salta esa parte del mensaje. En pantalla todo se ve tal cual.
+
+**Qué hacer:** si es alguien que viene seguido, agrega su nombre en **Frases** › **Pronunciación** con cómo suena, o dale una voz
+de su idioma al hacer clic en uno de sus mensajes. Para saltarlos todos, desmarca **Ajustes** › **Idiomas** › **Leer nombres y
+mensajes en otros alfabetos**.
 
 ### Overlays
 

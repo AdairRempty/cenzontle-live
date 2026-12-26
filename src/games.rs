@@ -4,12 +4,19 @@ use crate::ranking::Ranking;
 use crate::text::without_accents;
 use crate::tiktok::Person;
 use crate::{config, notices};
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::{HashMap, VecDeque};
 use std::hash::{BuildHasher, Hasher, RandomState};
 
+/// The app was opened again: what ends at `end`, in the clock it had then (`before`), has the same time left in the one it has
+/// now. The time it was closed does not count: nobody could take part.
+fn go_on(end: &mut Option<u64>, before: u64, now: u64) {
+    *end = end.map(|e| now + e.saturating_sub(before));
+}
+
 /// Countdown. The `now` times are milliseconds since the app opened.
-#[derive(Default)]
+#[derive(Default, Serialize, Deserialize)]
 pub struct Timer {
     /// While running, when it ends.
     end: Option<u64>,
@@ -27,6 +34,15 @@ impl Timer {
 
     pub fn next(&self) -> Option<u64> {
         self.end
+    }
+
+    /// Whether nobody has used it.
+    pub fn is_new(&self) -> bool {
+        self.end.is_none() && self.remaining == 0
+    }
+
+    pub fn go_on(&mut self, before: u64, now: u64) {
+        go_on(&mut self.end, before, now);
     }
 
     pub fn toggle(&mut self, now: u64, initial_ms: u64) {
@@ -102,7 +118,7 @@ pub fn same(message: &str, expected: &str) -> bool {
     without_accents(message.trim()) == without_accents(expected)
 }
 
-#[derive(Default)]
+#[derive(Default, Serialize, Deserialize)]
 pub struct Raffle {
     word: String,
     open: bool,
@@ -114,6 +130,10 @@ pub struct Raffle {
 }
 
 impl Raffle {
+    pub fn is_new(&self) -> bool {
+        self.word.is_empty()
+    }
+
     pub fn open(&mut self, word: &str) {
         *self = Raffle { word: word.trim().to_lowercase(), open: true, ..Default::default() };
     }
@@ -148,7 +168,7 @@ impl Raffle {
     }
 }
 
-#[derive(Default)]
+#[derive(Default, Serialize, Deserialize)]
 pub struct Poll {
     question: String,
     options: Vec<String>,
@@ -160,6 +180,10 @@ pub struct Poll {
 }
 
 impl Poll {
+    pub fn is_new(&self) -> bool {
+        self.options.is_empty()
+    }
+
     pub fn open(&mut self, question: &str, options: Vec<String>) -> Result<(), &'static str> {
         let options: Vec<_> = options.iter().map(|o| o.trim().to_string()).filter(|o| !o.is_empty()).take(9).collect();
         if options.len() < 2 {
@@ -280,7 +304,7 @@ impl Wheel {
     }
 }
 
-#[derive(Default)]
+#[derive(Default, Serialize, Deserialize)]
 struct Team {
     name: String,
     /// Whoever sends this gift gives to this team, even without having joined it.
@@ -290,7 +314,7 @@ struct Team {
 }
 
 /// Two teams: people join by typing the name of one, and what they send adds to it.
-#[derive(Default)]
+#[derive(Default, Serialize, Deserialize)]
 pub struct Duel {
     teams: [Team; 2],
     members: HashMap<i64, usize>,
@@ -307,6 +331,14 @@ fn duration(minutes: f64) -> Result<u64, &'static str> {
 }
 
 impl Duel {
+    pub fn is_new(&self) -> bool {
+        !self.exists
+    }
+
+    pub fn go_on(&mut self, before: u64, now: u64) {
+        go_on(&mut self.end, before, now);
+    }
+
     /// `teams`: the name and the gift of each.
     pub fn open(&mut self, teams: [(String, String); 2], minutes: f64, now: u64) -> Result<(), &'static str> {
         let teams = teams.map(|(name, gift)| Team { name: name.trim().into(), gift: gift.trim().into(), ..Default::default() });
@@ -369,7 +401,7 @@ impl Duel {
 }
 
 /// Whoever sends the most while it lasts takes it.
-#[derive(Default)]
+#[derive(Default, Serialize, Deserialize)]
 pub struct Auction {
     item: String,
     given: Ranking,
@@ -377,6 +409,14 @@ pub struct Auction {
 }
 
 impl Auction {
+    pub fn is_new(&self) -> bool {
+        self.item.is_empty()
+    }
+
+    pub fn go_on(&mut self, before: u64, now: u64) {
+        go_on(&mut self.end, before, now);
+    }
+
     /// A gift at the last second leaves the others this long to answer.
     const LAST_CALL_MS: u64 = 10_000;
 

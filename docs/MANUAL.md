@@ -122,6 +122,12 @@ In the **marble race**, whoever types the word gets a marble, up to 30. Press **
 For a **prediction** (“Will I beat this boss?”), open a poll. When you know the result, open **Was it a prediction?** and choose
 the right answer: whoever chose it earns points. Taking part is always free, so nobody can lose any.
 
+In **Points** you see everyone, find someone by nick or @username, and give or take away with a click. If an action paid with
+points cannot be done, such as an OBS scene with OBS closed, they are given back.
+
+If the app closes in the middle of a live, open it again: figures, goals, timer, giveaway, poll, duel and auction go on
+where they were. The timer does not run while the app is closed.
+
 A counter can be for deaths, wins or push-ups. It is changed in the panel, on the phone or by a rule. If you allow
 moderators' commands, they type `!deaths` to add one, `!deaths -` to take one away and `!deaths 5` to leave it at 5.
 
@@ -143,13 +149,17 @@ Who and what you block, your connections with other programs and your counters a
 
 Open **Test without going live**. The buttons send a pretend gift, follower or message, and nothing counts for rankings
 or goals. To try a command, such as `!song Hey Jude` or `!points`, type it in **Voice**, in the box next to **Test
-voice**, and press **Chat**: the app answers as it would in a live.
+voice**, and press **Chat**: the app answers as it would in a live. The gift jar, the fireworks and the hearts have their own
+**Try** in **Overlays**.
 
 ### Change how an overlay looks
 
 In **Overlays**, the settings next to each one change its size, its place and its colors. In the chat you also choose
 what shows, how many lines, and whether messages disappear after some seconds. It changes at once: there is no need to
 paste the link again. **Look** changes all of them together.
+
+If the box you give it in your streaming program is small, the letters shrink until everything fits. The chat keeps its size and
+shows fewer lines.
 
 ![The settings of the chat overlay: size, place, lines and what it shows](overlay-look.webp)
 
@@ -186,12 +196,17 @@ S skips, C clears and M mutes. For a Stream Deck, use [commands](#for-those-who-
 
 ### Move to another computer
 
-**Settings** › **Save a copy**. On the other computer, **Restore a copy** in the same place. It takes your settings and, if
-points are on, everyone's points. It does not take passwords, Spotify's permission, sounds, images, voices or the history.
+**Settings** › **Save a copy**. On the other computer, **Restore a copy** in the same place. It takes your settings and
+everyone's points. It does not take passwords, Spotify's permission, sounds, images, voices or the history.
+Nor the addresses of your webhooks, because whoever has one can use it: on another computer, type them again in your rules.
 
 ### Update or remove it
 
-To update, close it and replace the file with the new one: your settings stay. To remove it, close it and delete the
+When there is a newer version, the panel says so when the app opens, with a button to its page. It never installs anything by
+itself. If you do not want it to look, untick it in **Settings** › **Updates**. The one from the Microsoft Store is updated by
+the Store.
+
+To update the others, close it and replace the file with the new one: your settings stay. To remove it, close it and delete the
 program and these folders:
 
 | | Windows | Linux |
@@ -374,6 +389,16 @@ processor, and on 64-bit ARM Linux. Use one of your system's.
 #### “The voice “…” is damaged: delete it and download it again.”
 
 **What to do:** exactly that, in **Voice** › **Download more voices**.
+
+#### It says a foreign name in an odd way, or “Someone”
+
+**Why:** in Spanish and English, the voice reads Japanese, Chinese, Korean, Cyrillic, Greek, Arabic and Hindi letters by how they
+sound. It is an approximation: tones are lost, Arabic does not write its vowels, and many Japanese names can be read in several ways.
+With other alphabets, such as Thai, it says “Someone” and skips that part of the message. On screen everything still shows as it is.
+
+**What to do:** for someone who comes often, add their name in **Phrases** › **Pronunciation** with how it sounds, or give them a
+voice of their language by clicking one of their messages. To skip all of them, untick **Settings** › **Languages** › **Read names
+and messages in other alphabets**.
 
 ### Overlays
 

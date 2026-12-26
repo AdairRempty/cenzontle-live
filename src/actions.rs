@@ -3,6 +3,7 @@
 
 use crate::game::{self, Minecraft};
 use crate::network::{self, Server, Socket};
+use crate::points::Payment;
 use crate::state::State;
 use crate::{config, paths, streamerbot};
 use serde_json::{Value, json};
@@ -22,11 +23,14 @@ pub enum Action {
     StreamerBot(String, Value),
 }
 
-pub fn run(actions: Receiver<Action>, state: &State) {
+/// What to do and, if someone paid for it with points, their payment.
+pub type Job = (Action, Option<Payment>);
+
+pub fn run(actions: Receiver<Job>, state: &State) {
     let mut vts: Option<Vts> = None;
     let mut minecraft = None;
     let mut streamerbot: Option<streamerbot::Link> = None;
-    for action in actions {
+    for (action, payment) in actions {
         let r = match action {
             // On a server, whoever uses the panel has no business reaching its internal network. With https the
             // certificate prevents it even if the domain points inside.
@@ -52,6 +56,7 @@ pub fn run(actions: Receiver<Action>, state: &State) {
         };
         if let Err(e) = r {
             state.failure(&e);
+            state.refund(payment.as_ref());
         }
     }
 }

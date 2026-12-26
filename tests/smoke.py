@@ -93,6 +93,10 @@ line = sample.stdout.readline().decode("utf-8", "replace")
 sample.kill()
 assert "@test" in line or "Waiting" in line, line
 print("ok: the Python example receives events", flush=True)
+assert request("/panel")["update"]["version"] == "99.0.0", "it does not tell that there is a newer version"
+request("/config", json.dumps({"check_updates": False}).encode())
+assert request("/panel")["update"] is None, "it goes on telling after unticking it"
+print("ok: it tells when there is a newer version, unless told not to", flush=True)
 wait("the voice speaks", lambda p: p["voice_ram"], 30)
 wait("reconnects after an outage", lambda p: p["connected"] and any("Trying again" in l["text"] for l in p["feed"]), 20)
 last = [(l["kind"], l["text"]) for l in request("/panel")["feed"] if l["nick"] == "Fer"]
@@ -245,6 +249,46 @@ except OSError:
     print("ok: it closes when asked")
 else:
     raise SystemExit("FAILED: it is still open")
+
+
+def open_in_a_live():
+    launch(exe, "test", "--port", PORT, env=environment)
+    until("it opens", answers)
+    wait("connected again", lambda p: p["connected"], 20)
+
+
+def answers():
+    try:
+        return request("/panel")
+    except OSError:
+        return None
+
+
+def close():
+    run_loop("--command", "quit", "--port", PORT)
+    until("it closes", lambda: not answers())
+
+
+# Closed in the middle of a live and opened again: nothing starts from zero.
+open_in_a_live()
+wait("something happens in the live", lambda p: p["stats"]["diamonds"] > 0 and p["stats"]["messages"] > 0, 20)
+request("/raffle", json.dumps({"word": "count me in"}).encode())
+request("/timer-set", json.dumps({"seconds": 3000}).encode())
+request("/poll", json.dumps({"question": "Pizza?", "options": ["Yes", "No"]}).encode())
+before = request("/panel")
+close()
+size = next(house.rglob("live.json")).stat().st_size
+open_in_a_live()
+now = request("/panel")
+assert all(now["stats"][k] >= before["stats"][k] for k in ["diamonds", "likes", "messages", "followers"]), (before["stats"], now["stats"])
+assert now["raffle"]["word"] == "count me in" and now["raffle"]["open"] and now["poll"]["question"] == "Pizza?", now
+assert now["timer"]["remaining"] == 3_000_000, now["timer"]
+close()
+open_in_a_live()  # the time before is what makes it write the history
+history = request("/history")
+assert len([h for h in history if h["start"] == history[0]["start"]]) == 1, history
+print(f"ok: after closing and opening it, the live goes on where it was ({size} bytes)", flush=True)
+close()
 if os.name == "nt":
     assert not window_processes(), "the panel's window was left open"
     print("ok: and its window gives back all its RAM")

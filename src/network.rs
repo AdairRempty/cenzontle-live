@@ -193,6 +193,13 @@ pub fn get(server: &Server, path: &str, user_agent: &str) -> Result<Response, St
     Ok(Response { state: r.status().as_u16(), cookies, body })
 }
 
+/// Where a page sends to, without going there.
+pub fn redirect(server: &Server, path: &str) -> Option<String> {
+    let config = ureq::Agent::config_builder().tls_config(tls()).timeout_global(Some(NETWORK_TIMEOUT)).max_redirects(0).max_redirects_will_error(false);
+    let r = agent(config.build()).get(server.url("http", path)).call().ok()?;
+    Some(r.headers().get("location")?.to_str().ok()?.to_string())
+}
+
 enum Channel {
     Plain(TcpStream),
     Tls(Box<TlsStream<TcpStream>>),

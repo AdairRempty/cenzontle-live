@@ -62,6 +62,7 @@
     <li>“Restore phrases” brings back the ones that come with that language.</li>
     <li><code>{count|like|likes}</code> picks singular or plural.</li>
     <li>Pronunciation fixes names, acronyms or foreign words. “gg” can be read “gee gee”.</li>
+    <li>Spanish and English voices read names in Japanese, Chinese, Korean, Russian, Greek, Arabic or Hindi by how they sound. If one comes out wrong, add it in Pronunciation. In other alphabets they say “Someone”.</li>
     <li>Reminders are said every so many minutes, only while you are live.</li>
   </ul></details>
   <details data-theme="gifts"><summary>Gift names</summary><ul>
@@ -91,7 +92,8 @@
     <li>Prediction: make a poll, close it and say which option was right. Whoever chose it earns points. Taking part is free.</li>
     <li>Marble race: whoever types the word gets a marble, up to 30 people. It starts when you press “Start the race”.</li>
     <li>Counters: for deaths, wins or anything else. Change them here, from the chat or with a rule.</li>
-    <li>Points: viewers earn them by taking part and see them with <code>!points</code>. They have no money value.</li>
+    <li>Points: viewers earn them by taking part and see them with <code>!points</code>. They have no money value. If what they paid for cannot be done, they are given back.</li>
+    <li>If the app closes in the middle of a live, open it again: figures, goals and games go on where they were.</li>
     <li>Minecraft (Java server): put <code>enable-rcon=true</code> and a <code>rcon.password</code> in <code>server.properties</code>, restart it and connect here. In commands you can use <code>{nick}</code>, <code>{gift}</code> and <code>{count}</code>.</li>
     <li>⚠ Giving prizes by chance in exchange for gifts can count as gambling in many countries and break TikTok's rules. Make taking part free.</li>
   </ul></details>
@@ -143,7 +145,8 @@
     <li>The stream language decides the voices, the phrases and the commands. The menu language, only what you read in this app.</li>
     <li>On Windows, when you close the window the app asks whether to keep reading in the background or quit. In “When I close the window” you pick one of them for good, or to be asked again.</li>
     <li>On Android it is the same when you leave with “Back” during a live. The home button and turning the screen off never close it. If you swipe it away from the recent apps, it only closes if you picked “Quit the app”.</li>
-    <li>The backup takes your settings and the points, for another computer or just in case.</li>
+    <li>The backup takes your settings and the points, for another computer or just in case. The addresses of your webhooks stay here: whoever has one can use it.</li>
+    <li>When the app opens, it asks GitHub whether there is a newer version, and only tells you. In “Updates” you can turn it off.</li>
   </ul></details>
   <details data-theme="programs"><summary>Stream Deck, shortcuts and other programs</summary><ul>
     <li><code>cenzontle-live --command skip</code> sends a command to the open app. Also: <code>pause</code>, <code>mute</code>, <code>clear</code>, <code>winner</code>.</li>
@@ -207,6 +210,7 @@
     <li>«Restaurar frases» pone otra vez las que trae ese idioma.</li>
     <li><code>{cantidad|like|likes}</code> elige singular o plural.</li>
     <li>Pronunciación: corrige nicks, siglas o palabras de otro idioma. «gg» puede leerse «yi yi».</li>
+    <li>Las voces en español e inglés leen por cómo suenan los nombres en japonés, chino, coreano, ruso, griego, árabe o hindi. Si uno sale mal, agrégalo en Pronunciación. Con otros alfabetos dicen «Alguien».</li>
     <li>Los recordatorios se dicen cada tantos minutos, solo mientras estás en vivo.</li>
   </ul></details>
   <details data-theme="gifts"><summary>Nombres de los regalos</summary><ul>
@@ -234,7 +238,8 @@
     <li>Predicción: haz una encuesta, ciérrala y di qué opción fue la correcta. Quien la eligió gana puntos. Participar es gratis.</li>
     <li>Carrera de canicas: quien escribe la palabra tiene una canica, hasta 30 personas. Empieza cuando pulsas «Empezar la carrera».</li>
     <li>Contadores: de muertes, victorias o lo que quieras. Cámbialos aquí, desde el chat o con una regla.</li>
-    <li>Puntos: el público los gana participando y los ve con <code>!puntos</code>. No valen dinero.</li>
+    <li>Puntos: el público los gana participando y los ve con <code>!puntos</code>. No valen dinero. Si lo que pagaron no se puede hacer, se devuelven.</li>
+    <li>Si la app se cierra a mitad de un directo, ábrela otra vez: cuentas, metas y dinámicas siguen donde iban.</li>
     <li>Minecraft (servidor Java): pon <code>enable-rcon=true</code> y un <code>rcon.password</code> en <code>server.properties</code>, reinícialo y conéctalo aquí. En los comandos puedes usar <code>{nick}</code>, <code>{regalo}</code> y <code>{cantidad}</code>.</li>
     <li>⚠ Dar premios al azar a cambio de regalos puede contar como juego de apuestas en muchos países y romper las reglas de TikTok. Haz que participar sea gratis.</li>
   </ul></details>
@@ -286,7 +291,8 @@
     <li>El idioma del directo decide las voces, las frases y los comandos. El de los menús, solo lo que se lee en esta app.</li>
     <li>En Windows, al cerrar la ventana la app pregunta si sigue leyendo en segundo plano o se cierra. En «Al cerrar la ventana» eliges una de las dos para siempre, o que vuelva a preguntar.</li>
     <li>En Android pasa lo mismo al salir con «Atrás» durante un directo. El botón de inicio y apagar la pantalla nunca la cierran. Si la quitas de las apps recientes, solo se cierra si elegiste «Cerrar la app».</li>
-    <li>La copia lleva tus ajustes y los puntos, para otra computadora o por si acaso.</li>
+    <li>La copia lleva tus ajustes y los puntos, para otra computadora o por si acaso. Las direcciones de tus webhooks se quedan aquí: quien tenga una puede usarla.</li>
+    <li>Al abrirse, la app le pregunta a GitHub si hay una versión nueva, y solo te avisa. En «Actualizaciones» puedes apagarlo.</li>
   </ul></details>
   <details data-theme="programs"><summary>Stream Deck, atajos y otros programas</summary><ul>
     <li><code>cenzontle-live --command skip</code> manda una orden a la app abierta. También: <code>pause</code> (pausar), <code>mute</code> (silenciar), <code>clear</code> (vaciar), <code>winner</code> (ganador).</li>

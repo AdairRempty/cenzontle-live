@@ -7,6 +7,7 @@
 
 use crate::config::{self, Rule};
 use crate::network::{Server, Socket};
+use crate::points::Payment;
 use crate::state::State;
 use crate::{paths, server};
 use serde_json::{Value, json};
@@ -76,6 +77,9 @@ impl Command {
     }
 }
 
+/// What to do and, if someone paid for it with points, their payment.
+type Job = (Command, Option<Payment>);
+
 /// Open connection to write to in order to wake the thread, which sleeps reading it.
 type Bell = Arc<Mutex<Option<TcpStream>>>;
 
@@ -85,18 +89,19 @@ pub struct Link(Mutex<Option<Running>>);
 
 struct Running {
     address: String,
-    commands: SyncSender<Command>,
+    commands: SyncSender<Job>,
     bell: Bell,
 }
 
 impl Link {
-    /// Never waits: it can be called with the state locked.
-    pub fn send(&self, o: Command) {
-        if let Some(a) = &*self.0.lock().unwrap()
-            && a.commands.try_send(o).is_ok()
-        {
+    /// Never waits: it can be called with the state locked. false if nobody will do it.
+    pub fn send(&self, o: Command, payment: Option<Payment>) -> bool {
+        let running = self.0.lock().unwrap();
+        let sent = running.as_ref().filter(|a| a.commands.try_send((o, payment)).is_ok());
+        if let Some(a) = sent {
             ring(&a.bell);
         }
+        sent.is_some()
     }
 }
 
@@ -176,7 +181,7 @@ pub fn run_command(path: &str, body: &[u8], state: &'static State) -> Result<(),
     if state.obs_view().is_none_or(|v| v.phase != Phase::Connected) {
         return Err((409, "OBS is not connected.".into()));
     }
-    state.obs.send(command);
+    state.obs.send(command, None);
     Ok(())
 }
 
@@ -351,7 +356,7 @@ enum Failure {
 struct Worker {
     state: &'static State,
     id: u64,
-    commands: Receiver<Command>,
+    commands: Receiver<Job>,
     bell: Bell,
     view: View,
     reverts: Reverts,
@@ -365,7 +370,9 @@ impl Worker {
         loop {
             let r = Obs::open(address, &read_password()).and_then(|mut o| {
                 // What was asked with OBS closed no longer matters.
-                while self.commands.try_recv().is_ok() {}
+                while let Ok((_, payment)) = self.commands.try_recv() {
+                    self.state.refund(payment.as_ref());
+                }
                 *self.bell.lock().unwrap() = o.socket.copy();
                 (failures, notified) = (0, false);
                 let r = self.handle(&mut o);
@@ -394,10 +401,11 @@ impl Worker {
                     None => self.commands.recv().map_err(|_| RecvTimeoutError::Disconnected),
                 };
                 match r {
-                    Ok(_) if notified => {}
-                    Ok(_) => {
-                        notified = true;
-                        self.state.failure("OBS is not connected: the rule could not use it.");
+                    Ok((_, payment)) => {
+                        if !std::mem::replace(&mut notified, true) {
+                            self.state.failure("OBS is not connected: the rule could not use it.");
+                        }
+                        self.state.refund(payment.as_ref());
                     }
                     Err(RecvTimeoutError::Timeout) => break,
                     Err(RecvTimeoutError::Disconnected) => return,
@@ -420,8 +428,12 @@ impl Worker {
                 self.event(o, &e)?;
             }
             match self.commands.try_recv() {
-                Ok(command) => {
-                    match self.job(o, command) {
+                Ok((command, payment)) => {
+                    let done = self.job(o, command);
+                    if done.is_err() {
+                        self.state.refund(payment.as_ref());
+                    }
+                    match done {
                         Err(Failure::Rejected(m)) => self.state.failure(&format!("OBS: {m}")),
                         r => r?,
                     }

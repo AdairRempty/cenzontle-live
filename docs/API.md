@@ -134,6 +134,7 @@ the connection was cut.
 | `/obs-scene`, `/obs-show`, `/obs-hide`, `/obs-mute` | `{"value":"Game"}` | With OBS connected: goes to that scene, shows or hides that source, or mutes that audio and unmutes it |
 | `/obs-clip`, `/obs-stream`, `/obs-record` | | Saves a clip, starts streaming or starts recording. `/obs-stream-stop` and `/obs-record-stop` stop |
 | `/visit-tiktok` | | Opens TikTok's page on the app's computer. See [below](#when-tiktok-wants-to-check-that-a-person-is-there) |
+| `/try-effect` | `{"overlay":"jar"}` | Moves the `jar`, the `fireworks` or the `hearts` once, to see it. It has to be turned on |
 | `/simulate` | `{"kind":"gift","gift":"Rose","count":3,"diamonds":3}` | A pretend event, to test. It does not count in the figures |
 
 `/simulate` takes `chat` (with `message`), `first` (someone's first message), `gift`, `likes`, `follow`, `share`, `join` and `subscription`. A `chat` that
@@ -205,8 +206,8 @@ Unix time.
 `GET /config` and `GET /panel`, only with permission for everything, are the panel's. Only two of their fields are meant
 for others: `can_visit` and `robot`, [explained above](#when-tiktok-wants-to-check-that-a-person-is-there).
 
-`GET /points?q=ana`, only with permission for everything: up to 20 people with points whose nick contains that
-text, or those with the most if it is empty.
+`GET /points?q=ana&n=20`, only with permission for everything: the people with points whose nick or @username contains that
+text, or those with the most if it is empty. `n` is how many, up to 1000. `blocked` says whether that person is blocked.
 
 ## Webhooks
 

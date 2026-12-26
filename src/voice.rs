@@ -21,6 +21,11 @@ pub enum Voice {
     VoiceChild(VoiceChild),
 }
 
+/// The language that voice speaks: a downloaded one says so in its name; the rest are of the live's.
+pub fn language_of<'a>(name: &'a str, live: &'a str) -> &'a str {
+    name.strip_prefix(NEURAL).and_then(|v| v.split('_').next()).unwrap_or(live)
+}
+
 impl Voice {
     /// `name`: "" picks the best there is for `language` ("es", "en"...); "robot" is espeak-ng; "piper:..." a
     /// downloaded one, and anything else, the name of a system voice.

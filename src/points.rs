@@ -3,17 +3,22 @@
 
 use crate::config::Config;
 use crate::tiktok::Person;
-use crate::{config, notices, paths};
+use crate::{config, notices, paths, text};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::cmp::Reverse;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
-/// When full, the half with the fewest is forgotten: in practice, those who passed by once.
+/// When full, the half with the fewest is forgotten: in practice, those who passed by once. With the same points, those who
+/// have not written since the app was opened.
 const MAX_PEOPLE: usize = 10_000;
 /// Chat gives points once in this time, so that flooding it is no use.
 const BETWEEN_MESSAGES_MS: u64 = 60_000;
 const SAVE_EVERY_MS: u64 = 60_000;
+/// Asking for the same thing over and over is answered once in this time, or it would fill the chat.
+const BETWEEN_ANSWERS_MS: u64 = 10_000;
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default)]
@@ -21,6 +26,9 @@ pub struct Settings {
     pub enabled: bool,
     /// What they are called: "points", "coins"...
     pub name: String,
+    /// The same for a single one. Without it, whoever had their settings from before would get the English one.
+    #[serde(default)]
+    pub one: String,
     /// What people type to know how many they have.
     pub command: String,
     /// Points each thing gives.
@@ -37,6 +45,7 @@ impl Default for Settings {
         Settings {
             enabled: false,
             name: "points".into(),
+            one: "point".into(),
             command: "!points".into(),
             per_message: 1.0,
             per_diamond: 1.0,
@@ -49,14 +58,22 @@ impl Default for Settings {
 }
 
 impl Settings {
-    pub fn normalize(mut self, name: &str, command: &str) -> Self {
+    /// `name`, `one` and `command`: the ones of the language.
+    pub fn normalize(mut self, name: &str, one: &str, command: &str) -> Self {
         self.name = self.name.trim().to_string();
+        self.one = self.one.trim().to_string();
         self.command = self.command.trim().to_lowercase();
         // Without them nobody could ask, or every message would be asking.
         for (field, factory) in [(&mut self.name, name), (&mut self.command, command)] {
             if field.is_empty() {
                 *field = factory.into();
             }
+        }
+        // Whoever only changed the name to "coins" does not want "1 point".
+        if self.name == name && self.one.is_empty() {
+            self.one = one.into();
+        } else if self.name != name && (self.one.is_empty() || self.one == one) {
+            self.one = without_s(&self.name).into();
         }
         for n in [&mut self.per_message, &mut self.per_diamond, &mut self.per_follow, &mut self.per_share, &mut self.per_100_likes, &mut self.per_subscription]
         {
@@ -66,12 +83,37 @@ impl Settings {
     }
 }
 
+/// "coins" -> "coin", "monedas" -> "moneda". What is not clear stays the same: it can be written by hand.
+fn without_s(name: &str) -> &str {
+    name.strip_suffix('s').filter(|n| !n.is_empty() && !n.ends_with(['e', 's'])).unwrap_or(name)
+}
+
 struct Account {
     nick: Box<str>,
+    /// The handle, to tell apart two people with the same nick. Empty if it is not known yet.
+    username: Box<str>,
     /// In hundredths: a single like is worth very little.
     total: i64,
     /// When a message last gave points.
     wrote: Option<u64>,
+    /// Following gives points only once, not every time they leave and come back.
+    followed: bool,
+}
+
+/// What someone paid for something that another program has to do. It goes with every order, and the first one that fails gives
+/// it back, once.
+#[derive(Clone)]
+pub struct Payment(Arc<(Person, u32, AtomicBool)>);
+
+impl Payment {
+    pub fn new(who: &Person, cost: u32) -> Self {
+        Payment(Arc::new((who.clone(), cost, AtomicBool::new(false))))
+    }
+
+    fn take(&self) -> Option<(&Person, u32)> {
+        let (who, cost, returned) = &*self.0;
+        (!returned.swap(true, Ordering::Relaxed)).then_some((who, *cost))
+    }
 }
 
 /// Empty until they are turned on.
@@ -80,6 +122,16 @@ pub struct Points {
     people: Option<HashMap<i64, Account>>,
     changed: bool,
     saved: u64,
+    /// Who was answered what, and when.
+    answered: Vec<(i64, &'static str, u64)>,
+}
+
+/// What `points.json` keeps of each one. The last two are missing in the files of 1.0.
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum Saved {
+    Now(i64, Box<str>, i64, Box<str>, bool),
+    Before(i64, Box<str>, i64),
 }
 
 fn path() -> std::path::PathBuf {
@@ -89,22 +141,21 @@ fn path() -> std::path::PathBuf {
 impl Points {
     fn people(&mut self) -> &mut HashMap<i64, Account> {
         self.people.get_or_insert_with(|| {
-            type Saved = Vec<(i64, Box<str>, i64)>;
-            let saved = config::read(&path()).and_then(|d| Ok(d.map_or(Ok(vec![]), |d| serde_json::from_slice::<Saved>(&d))?));
+            let saved = config::read(&path()).and_then(|d| Ok(d.map_or(Ok(vec![]), |d| read(&d))?));
             let saved = saved.unwrap_or_else(|e| {
                 // The next save would erase everyone's.
                 crate::console(&format!("* The points could not be read ({e}). {}", config::set_aside(&path())));
                 vec![]
             });
-            saved.into_iter().map(|(id, nick, total)| (id, Account { nick, total, wrote: None })).collect()
+            saved.into_iter().collect()
         })
     }
 
-    /// `points` can be a fraction. Tests, which come without a person number, earn nothing.
     pub fn has(&mut self, id: i64) -> bool {
         self.people().contains_key(&id)
     }
 
+    /// `points` can be a fraction. Tests, which come without a person number, earn nothing.
     pub fn give(&mut self, id: i64, nick: &str, points: f64) {
         let hundredths = (points * 100.0).round() as i64;
         if id == 0 || hundredths == 0 {
@@ -112,13 +163,14 @@ impl Points {
         }
         let people = self.people();
         if people.len() >= MAX_PEOPLE && !people.contains_key(&id) {
-            let mut totals: Vec<_> = people.values().map(|a| a.total).collect();
-            let half = totals.len() / 2;
-            let middle = *totals.select_nth_unstable(half).1;
-            people.retain(|_, a| a.total > middle);
+            let mut order: Vec<_> = people.iter().map(|(id, a)| (Reverse(a.total), Reverse(a.wrote), *id)).collect();
+            order.select_nth_unstable(MAX_PEOPLE / 2);
+            order.truncate(MAX_PEOPLE / 2);
+            let stay: HashSet<_> = order.into_iter().map(|o| o.2).collect();
+            people.retain(|id, _| stay.contains(id));
             people.shrink_to_fit();
         }
-        let a = people.entry(id).or_insert_with(|| Account { nick: nick.into(), total: 0, wrote: None });
+        let a = people.entry(id).or_insert_with(|| Account { nick: nick.into(), username: "".into(), total: 0, wrote: None, followed: false });
         a.total = a.total.saturating_add(hundredths).max(0);
         if *a.nick != *nick && !nick.is_empty() {
             a.nick = nick.into();
@@ -126,14 +178,56 @@ impl Points {
         self.changed = true;
     }
 
+    /// Like `give`, to who is there: their handle is known.
+    pub fn earn(&mut self, who: &Person, points: f64) {
+        self.give(who.id, &who.nick, points);
+        if !who.username.is_empty()
+            && let Some(a) = self.people().get_mut(&who.id)
+            && *a.username != *who.username
+        {
+            a.username = who.username.as_str().into();
+            self.changed = true;
+        }
+    }
+
+    /// Those for following, only the first time.
+    pub fn follow(&mut self, who: &Person, points: f64) {
+        if self.people().get(&who.id).is_some_and(|a| a.followed) {
+            return;
+        }
+        self.earn(who, points);
+        if points > 0.0
+            && let Some(a) = self.people().get_mut(&who.id)
+        {
+            a.followed = true;
+        }
+    }
+
+    /// Whether to answer that person now. Tests, always.
+    pub fn answers(&mut self, id: i64, what: &'static str, now: u64) -> bool {
+        self.answered.retain(|(_, _, when)| now.saturating_sub(*when) < BETWEEN_ANSWERS_MS);
+        let already = id != 0 && self.answered.iter().any(|(i, w, _)| (*i, *w) == (id, what));
+        if !already && id != 0 {
+            self.answered.push((id, what, now));
+        }
+        !already
+    }
+
     /// Those of a chat message, if enough time has passed since the last one that gave some.
-    pub fn wrote(&mut self, id: i64, nick: &str, points: f64, now: u64) {
-        if points > 0.0 && self.people().get(&id).and_then(|a| a.wrote).is_none_or(|t| now - t >= BETWEEN_MESSAGES_MS) {
-            self.give(id, nick, points);
-            if let Some(a) = self.people().get_mut(&id) {
+    pub fn wrote(&mut self, who: &Person, points: f64, now: u64) {
+        if points > 0.0 && self.people().get(&who.id).and_then(|a| a.wrote).is_none_or(|t| now - t >= BETWEEN_MESSAGES_MS) {
+            self.earn(who, points);
+            if let Some(a) = self.people().get_mut(&who.id) {
                 a.wrote = Some(now);
             }
         }
+    }
+
+    /// Who gets it back and how much. None if they already did.
+    pub fn refund<'a>(&mut self, payment: &'a Payment) -> Option<(&'a Person, u32)> {
+        let (who, cost) = payment.take()?;
+        self.give(who.id, "", cost.into());
+        Some((who, cost))
     }
 
     pub fn of(&mut self, id: i64) -> i64 {
@@ -151,10 +245,11 @@ impl Points {
         Ok(())
     }
 
-    /// Whoever has the most first; `search`, part of the name.
-    pub fn list(&mut self, search: &str, how_many: usize) -> Value {
-        let search = search.trim().to_lowercase();
-        let mut found: Vec<_> = self.people().iter().filter(|(_, a)| search.is_empty() || a.nick.to_lowercase().contains(&search)).collect();
+    /// Whoever has the most first; `search`, part of the name or of the handle, without minding accents or fancy letters.
+    pub fn list(&mut self, search: &str, how_many: usize) -> Vec<Value> {
+        let search = text::to_search(search.trim().trim_start_matches('@'));
+        let matches = |a: &Account| search.is_empty() || a.username.contains(&search) || text::to_search(&a.nick).contains(&search);
+        let mut found: Vec<_> = self.people().iter().filter(|(_, a)| matches(a)).collect();
         let order = |(id, a): &(&i64, &Account)| (Reverse(a.total), **id);
         // The overlay asks more than once per second: only those who are shown are worth sorting, not everyone.
         if how_many < found.len() {
@@ -163,17 +258,33 @@ impl Points {
         }
         found.sort_unstable_by_key(order);
         // As text: the number does not fit in JavaScript's.
-        found.iter().map(|(id, a)| json!({"id": id.to_string(), "nick": a.nick, "value": a.total / 100})).collect()
+        found.iter().map(|(id, a)| json!({"id": id.to_string(), "nick": a.nick, "username": a.username, "value": a.total / 100})).collect()
     }
 
-    /// For the overlay: without the blocked ones.
+    /// For the overlay: without the blocked ones, nor those who have none.
     pub fn on_screen(&mut self, c: &Config) -> Value {
-        let list = self.list("", 50);
-        let visible = |p: &&Value| {
-            let id = p["id"].as_str().and_then(|i| i.parse().ok()).unwrap_or_default();
-            !notices::person_blocked(&Person { id, nick: p["nick"].as_str().unwrap_or_default().into(), ..Default::default() }, c)
-        };
-        list.as_array().into_iter().flatten().filter(visible).take(5).cloned().collect()
+        let list = self.list("", 50).into_iter();
+        let visible = list.filter(|p| p["value"] != 0 && !blocked(p, c)).take(5);
+        visible.map(|p| json!({"id": p["id"], "nick": p["nick"], "value": p["value"]})).collect()
+    }
+
+    /// Everyone, with the fractions, for the backup.
+    pub fn everyone(&mut self) -> Value {
+        let one = |(id, a): (&i64, &Account)| json!({"id": id.to_string(), "nick": a.nick, "username": a.username, "value": a.total as f64 / 100.0, "followed": a.followed});
+        self.people().iter().map(one).collect()
+    }
+
+    /// Those that `everyone` gave, instead of the ones there are.
+    pub fn replace(&mut self, people: &[Value]) {
+        self.forget_everyone();
+        for p in people {
+            let word = |k: &str| p[k].as_str().unwrap_or_default();
+            let id = word("id").parse().unwrap_or(0);
+            self.earn(&Person { id, nick: word("nick").into(), username: word("username").into(), ..Default::default() }, p["value"].as_f64().unwrap_or(0.0));
+            if let Some(a) = self.people().get_mut(&id) {
+                a.followed = p["followed"] == true;
+            }
+        }
     }
 
     pub fn forget_everyone(&mut self) {
@@ -187,13 +298,31 @@ impl Points {
         let due = self.changed && (!enabled || self.saved == 0 || now - self.saved >= SAVE_EVERY_MS);
         let data = due.then(|| {
             (self.changed, self.saved) = (false, now.max(1));
-            serde_json::to_vec(&self.people().iter().map(|(id, a)| (id, &a.nick, a.total)).collect::<Vec<_>>()).unwrap_or_default()
+            let all: Vec<_> = self.people().iter().map(|(id, a)| (id, &a.nick, a.total, &a.username, a.followed)).collect();
+            serde_json::to_vec(&all).unwrap_or_default()
         });
         if !enabled {
             self.people = None;
+            self.answered = vec![];
         }
         data
     }
+}
+
+/// Whether someone of `list` is blocked.
+pub fn blocked(p: &Value, c: &Config) -> bool {
+    let word = |k: &str| p[k].as_str().unwrap_or_default();
+    let id = word("id").parse().unwrap_or(0);
+    notices::person_blocked(&Person { id, nick: word("nick").into(), username: word("username").into(), ..Default::default() }, c)
+}
+
+fn read(data: &[u8]) -> serde_json::Result<Vec<(i64, Account)>> {
+    let all: Vec<Saved> = serde_json::from_slice(data)?;
+    let account = |s| match s {
+        Saved::Now(id, nick, total, username, followed) => (id, Account { nick, username, total, wrote: None, followed }),
+        Saved::Before(id, nick, total) => (id, Account { nick, username: "".into(), total, wrote: None, followed: false }),
+    };
+    Ok(all.into_iter().map(account).collect())
 }
 
 pub fn save(data: &[u8]) -> std::io::Result<()> {
@@ -208,6 +337,72 @@ mod tests {
         Points { people: Some(HashMap::new()), ..Default::default() }
     }
 
+    fn who(id: i64, nick: &str, username: &str) -> Person {
+        Person { id, nick: nick.into(), username: username.into(), ..Default::default() }
+    }
+
+    #[test]
+    fn what_a_single_one_is_called() {
+        let one = |name: &str, one: &str| Settings { name: name.into(), one: one.into(), ..Default::default() }.normalize("puntos", "punto", "!puntos").one;
+        for (name, now, expected) in [
+            ("puntos", "", "punto"),
+            ("puntos", "puntito", "puntito"),
+            ("monedas", "", "moneda"),
+            ("monedas", "punto", "moneda"),
+            ("corazones", "", "corazones"),
+            ("corazones", "corazón", "corazón"),
+            ("XP", "", "XP"),
+            ("s", "", "s"),
+        ] {
+            assert_eq!(one(name, now), expected, "{name}");
+        }
+    }
+
+    #[test]
+    fn found_however_they_write_their_name() {
+        let mut p = empty();
+        for (id, nick, username) in [(1, "Jesúsemi3", "jesus.3"), (2, "🪩𝐞𝐥 𝐜𝐡𝐞𝐫𝐫𝐲 🍒", "elch"), (3, "Ñoño", "pepe_9")] {
+            p.earn(&who(id, nick, username), 5.0);
+        }
+        for (search, id) in [("jesusemi", "1"), ("JESÚS", "1"), ("cherry", "2"), ("🍒", "2"), ("nono", "3"), ("@pepe_9", "3"), ("PEPE", "3")] {
+            let found = p.list(search, 9);
+            assert_eq!(found.iter().map(|f| f["id"].as_str().unwrap()).collect::<Vec<_>>(), [id], "{search}");
+        }
+        assert!(p.list("nobody", 9).is_empty() && p.list("@", 9).len() == 3);
+    }
+
+    #[test]
+    fn following_again_gives_nothing() {
+        let mut p = empty();
+        (0..3).for_each(|_| p.follow(&who(1, "Ana", ""), 10.0));
+        assert_eq!(p.of(1), 10);
+        // Nor after opening the app again.
+        let mut again = Points { people: Some(read(&p.pending(true, 5).unwrap()).unwrap().into_iter().collect()), ..Default::default() };
+        again.follow(&who(1, "Ana", ""), 10.0);
+        assert_eq!(again.of(1), 10);
+    }
+
+    #[test]
+    fn the_same_question_is_answered_once_in_a_while() {
+        let mut p = empty();
+        assert!(p.answers(1, "balance", 0) && !p.answers(1, "balance", 9_999) && p.answers(1, "missing", 9_999) && p.answers(2, "balance", 9_999));
+        assert!(p.answers(1, "balance", 10_000) && p.answers(0, "balance", 0) && p.answers(0, "balance", 0));
+    }
+
+    #[test]
+    fn a_copy_has_everything() {
+        let mut p = empty();
+        p.follow(&who(i64::MAX, "Ana", "ana_1"), 0.15);
+        let mut other = empty();
+        other.give(9, "Gone", 5.0);
+        other.replace(p.everyone().as_array().unwrap());
+        assert_eq!(other.everyone(), p.everyone());
+        assert_eq!(p.everyone(), json!([{"id": i64::MAX.to_string(), "nick": "Ana", "username": "ana_1", "value": 0.15, "followed": true}]));
+        // Those of 1.0 had neither the handle nor who had followed.
+        other.replace(&[json!({"id": "7", "nick": "Beto", "value": 3})]);
+        assert_eq!((other.of(7), read(br#"[[7,"Beto",300]]"#).unwrap()[0].1.total), (3, 300));
+    }
+
     #[test]
     fn earn_and_spend() {
         let mut p = empty();
@@ -218,8 +413,11 @@ mod tests {
         p.give(1, "", -500.0); // it never goes below zero, and keeps the name
         p.give(0, "Test", 100.0);
         p.give(3, "Caro", 7.0);
-        assert_eq!(p.list("", 9), json!([{"id": "3", "nick": "Caro", "value": 7}, {"id": "1", "nick": "Ana B", "value": 0}]));
-        assert_eq!(p.list(" ANA", 9).as_array().unwrap().len(), 1);
+        let list =
+            |p: &mut Points, search: &str| p.list(search, 9).iter().map(|v| format!("{} {}", v["nick"].as_str().unwrap(), v["value"])).collect::<Vec<_>>();
+        assert_eq!(list(&mut p, ""), ["Caro 7", "Ana B 0"]);
+        assert_eq!(list(&mut p, " ANA"), ["Ana B 0"]);
+        assert_eq!(p.on_screen(&Config::default()), json!([{"id": "3", "nick": "Caro", "value": 7}]), "nobody with none");
     }
 
     #[test]
@@ -229,7 +427,7 @@ mod tests {
         (1..=500).for_each(|i| p.give(i, "x", (i * 37 % 60) as f64));
         let everyone = p.list("", usize::MAX);
         for n in [0, 1, 5, 499, 500, 501] {
-            assert_eq!(p.list("", n).as_array().unwrap()[..], everyone.as_array().unwrap()[..n.min(p.people().len())], "{n}");
+            assert_eq!(p.list("", n)[..], everyone[..n.min(p.people().len())], "{n}");
         }
     }
 
@@ -237,7 +435,7 @@ mod tests {
     fn flooding_the_chat_is_no_use() {
         let mut p = empty();
         for t in [0, 10, 59_999, 60_000, 60_001] {
-            p.wrote(1, "Ana", 1.0, t);
+            p.wrote(&who(1, "Ana", ""), 1.0, t);
         }
         assert_eq!(p.of(1), 2);
     }
@@ -249,6 +447,12 @@ mod tests {
             p.give(i, "x", if i <= 100 { 1e6 } else { (i % 50) as f64 + 1.0 });
         }
         assert!(p.people().len() <= MAX_PEOPLE && (1..=100).all(|i| p.people().contains_key(&i)));
+        // Even if almost everyone has the same, only half goes: first, those who are not here now.
+        let mut tied = empty();
+        (1..=MAX_PEOPLE as i64).for_each(|i| tied.give(i, "x", 1.0));
+        tied.wrote(&who(7, "x", ""), 0.01, 5);
+        tied.give(-1, "new", 1.0);
+        assert_eq!((tied.people().len(), tied.of(7)), (MAX_PEOPLE / 2 + 1, 1));
         p.give(1, "x", f64::MAX);
         assert!(p.of(1) > 0);
     }
@@ -258,7 +462,7 @@ mod tests {
         let mut p = empty();
         assert!(p.pending(true, 5).is_none());
         p.give(7, "Ana", 3.0);
-        assert_eq!(p.pending(true, 5).unwrap(), br#"[[7,"Ana",300]]"#);
+        assert_eq!(p.pending(true, 5).unwrap(), br#"[[7,"Ana",300,"",false]]"#);
         p.give(7, "Ana", 1.0);
         assert!(p.pending(true, 30_000).is_none() && p.pending(true, 60_005).is_some());
         p.give(7, "Ana", 1.0);

@@ -320,15 +320,19 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   }
   await p.setViewportSize(usual);
   await p.click('#points-people summary');
-  const first = p.locator('#points-list li').first(), points = async () => Number((await first.innerText()).match(/: ([\d.,]+)/)[1].replace(/\D/g, ''));
+  const first = p.locator('#points-list li').first(), points = async () => Number((await first.locator('.value').innerText()).replace(/\D/g, ''));
   await first.waitFor();
-  await p.fill('#points-search', (await first.innerText()).split(':')[0]);
+  await p.fill('#points-search', await first.locator('b').innerText());
   await pause(500);
   const had = await points();
   await p.fill('#points-amount', '100000');
   await first.locator('button').last().click();
   await pause(300);
   ok('points can be given', await points() >= had + 100000);
+  ok('the button says how many, and the notice how it ended up', /^\+100[.,]?000$/.test(await first.locator('button').last().innerText()) && /→/.test(await p.innerText('#notice span')));
+  await p.click('#notice-button');
+  await pause(300);
+  ok('giving points can be undone', await points() < had + 100000);
 
   // ---- A size for each overlay ----
   await go(p, 'overlays');
@@ -355,6 +359,9 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   await test({ kind: 'gift', gift: 'Lion', count: 3, diamonds: 90000, who: 'Luna' });
   await test({ kind: 'likes', count: 40 });
   await moving[1].waitForFunction(() => /Luna[^]*0,000/.test(document.body.innerText));
+  await p.getByRole('button', { name: 'Try: Fireworks' }).click();
+  await moving[1].waitForFunction(() => /Test[^]*90,000/.test(document.body.innerText));
+  console.log('ok: an effect can be tried');
   await moving[2].waitForSelector('.heart', { state: 'attached' });
   // The live never stops sending gifts: to see it rest, for a moment there are only three.
   await moving[0].evaluate(() => {
@@ -419,6 +426,12 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
     together.on('request', r => r.url().includes('/state?') && asked.add(new URL(r.url()).searchParams.get('m')));
     await pause(1600);
     ok(`one page asks for all of them: ${[...asked]}`, asked.size === 1 && asked.has('scene'));
+    // What is inside grows with its box.
+    const letters = () => together.evaluate(() => parseFloat(frames.viewers.document.documentElement.style.getPropertyValue('--size')));
+    const usual = await letters();
+    await together.evaluate(() => { const f = frameOf('viewers'); f.style.width = '80%'; f.style.height = '30%'; });
+    await together.waitForFunction(s => parseFloat(frames.viewers.document.documentElement.style.getPropertyValue('--size')) > s * 1.4, usual);
+    console.log(`ok: with a larger box the letters grow, from ${usual} to ${await letters()} px`);
     // Whoever has nothing to show is not even loaded. It wakes up for what comes, and goes back to sleep.
     const loaded = m => together.evaluate(m => !!frames[m], m);
     const send = (where, d) => fetch(U + where, { method: 'POST', headers: { 'X-Panel': '1' }, body: JSON.stringify(d ?? {}) });
@@ -700,6 +713,70 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
     await p.unrouteAll({ behavior: 'ignoreErrors' }); // one may be halfway
     await p.close();
   }
+
+  // ---- A newer version ----
+  for (const locale of ['en-US', 'es-MX']) for (const store of [false, true]) {
+    const p = await open(locale, store ? 360 : 1366, 800, '/terms');
+    await answer(p, '/panel', { update: { version: '99.0.0', page: U + '/terms?new', store } });
+    await p.goto(U + '/#read');
+    await p.waitForSelector('#update:not([hidden])');
+    await fits(`${locale} with a newer version`, p);
+    ok(`${locale}: it says which one, and who installs it`, /99\.0\.0/.test(await p.innerText('#update')) && await p.isVisible('#update .note') === store);
+    if (!store) {
+      const [page] = await Promise.all([p.context().waitForEvent('page'), p.click('#update-open')]);
+      ok(`${locale}: the button opens its page`, page.url().endsWith('/terms?new') || (await page.waitForURL('**/terms?new'), true));
+      await page.close();
+    }
+    await p.click('#update-close');
+    await p.reload();
+    await p.waitForFunction(() => panel);
+    ok(`${locale}: closed once, it does not come back`, await p.isHidden('#update'));
+    await p.unrouteAll({ behavior: 'ignoreErrors' });
+    await p.close();
+  }
+
+  // ---- Overlays of any size: what there is to show always fits ----
+  const best = [['Ana', 12500], ['Beto_oficial_mx', 8200], ['Dani', 430], ['Eli', 55], ['Fer', 9]].map(([nick, value], i) => ({ id: `${i}`, nick, value, photo: '' }));
+  const cover = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'/>";
+  const samples = {
+    song: { title: 'Bohemian Rhapsody - Remastered 2011', artist: 'Queen', cover, duration: 354000, t: 90000, nick: 'Beto_oficial_mx', url: 'x' },
+    duel: { open: true, t: 65000, teams: [{ name: 'Reds', total: 12500, gift: 'Rose' }, { name: 'Blues', total: 9800, gift: 'TikTok' }] },
+    auction: { open: true, t: 65000, item: 'A drawing', top: best }, points: best, gifters: best, likes: best,
+    last: ['follow', 'gift', 'biggest'].map(what => ({ what, nick: 'Beto_oficial_mx', photo: '', drawing: '', text: what === 'follow' ? '' : 'Rose x5' })),
+    goals: ['likes', 'followers', 'diamonds'].map(what => ({ what, current: 12000, goal: 50000, helped: ['Ana', 'Beto'] })),
+    quiz: { game: 'questions', text: 'What is the capital of Australia?', answer: null, t: 30000 }, throne: { nick: 'Beto_oficial_mx', photo: '', text: 'Lion', diamonds: 29999 },
+    counters: [{ name: 'Deaths', value: 12 }, { name: 'Wins', value: 3 }], gifts: [{ name: 'Rose', min: 0, cost: '', does: 'Spins the wheel' }, { name: 'Lion', min: 100, cost: '', does: 'Dance' }],
+    viewers: 12345, timer: { running: false, remaining: 5025000 }, raffle: { open: true, word: 'participate', participants: 1234, winner: '' },
+    poll: { question: 'What do we play?', right: null, options: ['Minecraft', 'Fortnite', 'Roblox'].map(text => ({ text, votes: 40 })) },
+    subtitles: { speech: { text: 'Beto says: hello everyone, what a lovely live, greetings from Guadalajara' } }, wheel: { options: ['Dance', 'Sing', 'Nothing'], result: 1, t: 9000, nick: 'Beto_oficial_mx' },
+    alerts: [{ n: 1e9, nick: 'Beto_oficial_mx', text: 'Beto_oficial_mx sent 5 Roses!', image: '', photo: '', drawing: cover, seconds: 60, hidden: false }],
+  };
+  await Promise.all(Object.entries(samples).map(async ([module, sample]) => {
+    const o = await open('en-US', 540, 300, `/overlay?m=${module}`), cut = [];
+    await o.waitForFunction(() => language && style.size);
+    await o.evaluate(() => { receive = async () => {}; }); // the live goes on, and this is about the sample
+    for (const [width, height] of [[540, 300], [270, 210], [160, 300], [300, 90], [180, 120]]) {
+      await o.setViewportSize({ width, height });
+      const left = await o.evaluate(async ([m, d]) => {
+        last = 0;
+        showing = null;
+        paint[m](d);
+        fit();
+        await new Promise(r => setTimeout(r, 450)); // an alert comes in growing
+        const text = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), out = [];
+        while (text.nextNode()) {
+          const around = document.createRange(), cut = text.currentNode.parentElement.closest('.row .nick'); // those end in “…”
+          around.selectNodeContents(text.currentNode);
+          const r = (cut ?? around).getBoundingClientRect();
+          if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) out.push(text.currentNode.data);
+        }
+        return out;
+      }, [module, sample]);
+      if (left.length) cut.push(`${width}x${height}: ${left}`);
+    }
+    ok(`the ${module} overlay fits in any size ${cut.join(' | ')}`, !cut.length);
+    await o.close();
+  }));
 
   // ---- Overlays ----
   const shows = { alerts: /./, feed: /Ana|Beto/, last: /Ana|Beto|Dani|Eli/, gifters: /1\./, likes: /1\./, viewers: /\d/, timer: /\d\d:\d\d:\d\d/, raffle: /yo/i, poll: /Rojo/, wheel: null, duel: /Red[^]*Blue/i, auction: /A drawing/, points: /1\./, goals: null, race: /🥇/, throne: null, quiz: null, jar: null, fireworks: null, hearts: null, subtitles: null, avatar: null, song: null, audio: null };

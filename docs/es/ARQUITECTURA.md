@@ -50,7 +50,7 @@ flowchart LR
   app -->|comandos| mc[Minecraft RCON]
   app -->|acciones| bot[Streamer.bot]
   app -->|cola, qué suena| spotify[API web de Spotify]
-  app -->|voces, solo si se piden| hub[GitHub / Hugging Face]
+  app -->|voces, si se piden; versión nueva, al abrir| hub[GitHub / Hugging Face]
   app <-->|eventos, órdenes, webhooks| other[Otros programas]
 ```
 
@@ -89,7 +89,7 @@ flowchart TB
 | `network.rs`, `connection.rs` | HTTP y WebSocket bloqueantes, latidos y reconexión |
 | `visit.rs` | Muestra la página de TikTok cuando quiere comprobar que hay una persona. En Android, `Panel.java` |
 | `people.rs`, `moderation.rs` | A quién se lee, a quién se bloquea, palabras bloqueadas, comandos de moderadores |
-| `notices.rs`, `gifts.rs`, `text.rs`, `languages.rs` | Qué se dice, y cómo, en cada idioma |
+| `notices.rs`, `gifts.rs`, `text.rs`, `phonetics.rs`, `languages.rs` | Qué se dice, y cómo, en cada idioma |
 | `queue.rs`, `voice.rs`, `neural.rs`, `audio.rs`, `downloads.rs` | En qué orden, con qué voz, y sus archivos |
 | `state.rs`, `ranking.rs`, `games.rs`, `quiz.rs`, `race.rs`, `effects.rs`, `points.rs`, `counters.rs` | Rankings, metas, reglas, temporizador, sorteo, encuesta, ruleta, duelo, subasta, juegos de chat, carrera de canicas, efectos, puntos y contadores |
 | `actions.rs`, `game.rs`, `obs.rs`, `streamerbot.rs` | VTube Studio, webhooks, teclas, Minecraft, OBS y Streamer.bot |
@@ -199,7 +199,8 @@ En Android todo está en la carpeta privada de la app, y en el contenedor, en `/
 |---|---|
 | `config.json` | Todo lo elegido en el panel. Si una parte no se entiende, esa parte toma sus valores de fábrica, queda una copia en `config.json.damaged` y el panel lo dice |
 | `history.jsonl`, `session.json` | Los directos pasados, y el actual por si se corta |
-| `points.json` | Puntos: número, nick y total de cada persona |
+| `live.json` | Cuentas y dinámicas del directo actual, para seguir si la app se vuelve a abrir. Se escribe cada minuto y al cerrar |
+| `points.json` | Puntos: número, nick, total y @usuario de cada persona, y si ya ganó los de seguir |
 | `files/`, `languages/` | Sonidos e imágenes subidos, e idiomas agregados a mano |
 | `secret` | Con contraseña: de él salen la clave de los overlays y las sesiones |
 | `ttwid` | La cookie de visitante de TikTok |

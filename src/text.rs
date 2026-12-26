@@ -1,5 +1,7 @@
 //! Prepares the text for the voice: removes what must not be pronounced and adapts English words.
 
+use crate::moderation::look_alike;
+use crate::phonetics;
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 
 /// Punctuation the voice uses for intonation without pronouncing it.
@@ -20,6 +22,11 @@ fn is_accent(c: char) -> bool {
 /// For comparing: "mála" and "MALA" are "mala". The ñ is a different letter and is respected.
 pub fn without_accents(text: &str) -> String {
     text.to_lowercase().nfd().filter(|c| !is_accent(*c)).nfc().collect()
+}
+
+/// For a search box: "Jesús" and "𝐉𝐞𝐬𝐮𝐬" are "jesus", and here the ñ is an n too. The emojis stay.
+pub fn to_search(text: &str) -> String {
+    text.nfkd().filter(|c| !is_combining_mark(*c) && !is_invisible(*c)).flat_map(char::to_lowercase).collect()
 }
 
 /// "" if there is nothing left to read (only emojis or symbols).
@@ -46,6 +53,109 @@ pub fn clean(text: &str) -> String {
     let text = shorten_repeats(&clean);
     let text = text.trim();
     if text.chars().any(char::is_alphanumeric) { text.to_string() } else { String::new() }
+}
+
+/// The letters of a language besides the Latin ones, which every voice reads: the first and the last of each group. Empty: only
+/// the Latin ones.
+fn alphabet(language: &str) -> &'static [(char, char)] {
+    const HAN: (char, char) = ('\u{3400}', '\u{9FFF}');
+    match language.split(['-', '_']).next().unwrap_or_default() {
+        "ru" | "uk" | "bg" | "sr" | "mk" | "be" | "kk" | "ky" | "mn" | "tg" => &[('\u{400}', '\u{52F}')],
+        "el" => &[('\u{370}', '\u{3FF}'), ('\u{1F00}', '\u{1FFF}')],
+        "ja" => &[('\u{3005}', '\u{3007}'), ('\u{3041}', '\u{30FF}'), HAN],
+        "zh" | "yue" => &[('\u{3005}', '\u{3007}'), HAN],
+        "ko" => &[('\u{1100}', '\u{11FF}'), ('\u{3131}', '\u{318E}'), ('\u{AC00}', '\u{D7A3}')],
+        "ar" | "fa" | "ur" | "ps" => &[('\u{620}', '\u{6FF}'), ('\u{750}', '\u{77F}')],
+        "he" => &[('\u{591}', '\u{5F2}')],
+        "hi" | "ne" | "mr" => &[('\u{900}', '\u{97F}')],
+        "bn" | "as" => &[('\u{980}', '\u{9FF}')],
+        "pa" => &[('\u{A00}', '\u{A7F}')],
+        "gu" => &[('\u{A80}', '\u{AFF}')],
+        "or" => &[('\u{B00}', '\u{B7F}')],
+        "ta" => &[('\u{B80}', '\u{BFF}')],
+        "te" => &[('\u{C00}', '\u{C7F}')],
+        "kn" => &[('\u{C80}', '\u{CFF}')],
+        "ml" => &[('\u{D00}', '\u{D7F}')],
+        "si" => &[('\u{D80}', '\u{DFF}')],
+        "th" => &[('\u{E00}', '\u{E7F}')],
+        "lo" => &[('\u{E80}', '\u{EFF}')],
+        "my" => &[('\u{1000}', '\u{109F}')],
+        "ka" => &[('\u{10A0}', '\u{10FF}')],
+        "am" | "ti" => &[('\u{1200}', '\u{137F}')],
+        "km" => &[('\u{1780}', '\u{17FF}')],
+        "hy" => &[('\u{530}', '\u{58F}')],
+        // The Vietnamese letters with two marks, which the rest of the voices spell.
+        "vi" => &[('\u{300}', '\u{323}'), ('\u{1A0}', '\u{1B0}'), ('\u{1EA0}', '\u{1EF9}')],
+        _ => &[],
+    }
+}
+
+/// The ones used to decorate nicks that Unicode does not relate to the normal ones: "ᴀɴᴀ".
+pub fn undecorated(c: char) -> Option<char> {
+    const SMALL_CAPITALS: &str = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘꞯʀꜱᴛᴜᴠᴡxʏᴢ";
+    if c == 'ƒ' {
+        return Some('f');
+    }
+    SMALL_CAPITALS.chars().zip('a'..='z').find(|(small, _)| *small == c).map(|(_, normal)| normal)
+}
+
+/// Leaves only what a voice of `language` can read, or, `by_sound`, `phonetics::spell` write for it: with any other letter it says
+/// "Japanese letter" once for each one. The words the user taught it (`own`, as in `pronounce`) stay. `text` is already clean.
+/// "" if nothing is left.
+pub fn readable(text: &str, language: &str, own: &[String], by_sound: bool) -> String {
+    if text.is_ascii() {
+        return text.into();
+    }
+    let alphabet = alphabet(language);
+    let read = |c: char| {
+        let ours = c.is_ascii() || "¡¿’".contains(c) || matches!(c, '\u{C0}'..='\u{17F}' | '\u{218}'..='\u{21B}');
+        if ours || alphabet.iter().any(|&(first, last)| (first..=last).contains(&c)) {
+            return Some(c);
+        }
+        // "ạ" is an "a" for whoever does not know it.
+        undecorated(c).or_else(|| std::iter::once(c).nfd().next().filter(char::is_ascii_alphabetic))
+    };
+    let has_ours = |t: &str| t.contains(|c: char| c.is_ascii_alphabetic());
+    let spelled = by_sound && phonetics::reaches(language);
+    let mut output = String::with_capacity(text.len());
+    let (mut i, mut word_end, mut taught, mut mixed) = (0, 0, false, false);
+    while let Some(c) = text[i..].chars().next() {
+        if i >= word_end {
+            word_end = text[i..].find(|c: char| !c.is_alphabetic()).map_or(text.len(), |n| i + n);
+            let word = &text[i..word_end];
+            taught = !word.is_ascii() && is_taught(word, own);
+            // In a word that mixes them, the letters of other alphabets that look like ours are ours: "Саrlоs".
+            mixed = alphabet.is_empty() && !word.is_ascii() && has_ours(word);
+        }
+        let piece = if spelled { phonetics::piece(&text[i..]) } else { "" };
+        if !piece.is_empty() && !taught && !(mixed && phonetics::has_look_alikes(piece)) {
+            i += piece.len();
+            let skip_it = has_ours(text) && phonetics::is_decoration(piece) || phonetics::spell(piece, language).is_empty();
+            if !skip_it {
+                output.push_str(piece);
+            } else if !output.is_empty() && !output.ends_with(' ') {
+                output.push(' ');
+            }
+            continue;
+        }
+        i += c.len_utf8();
+        let ours = if mixed && !c.is_ascii() { read(c).or_else(|| read(look_alike(c.to_lowercase().next().unwrap_or(c)))) } else { read(c) };
+        match ours.or(taught.then_some(c)) {
+            Some(' ') | None if output.is_empty() || output.ends_with(' ') => {}
+            c => output.push(c.unwrap_or(' ')),
+        }
+    }
+    let output = output.trim();
+    if output.contains(char::is_alphanumeric) { output.into() } else { String::new() }
+}
+
+/// How the user said that `word`, in lowercase, has to sound.
+fn own_sound<'a>(word: &str, own: &'a [String]) -> Option<&'a str> {
+    own.iter().filter_map(|p| p.split_once('=')).find(|(p, _)| p.trim() == word).map(|(_, s)| s.trim())
+}
+
+fn is_taught(word: &str, own: &[String]) -> bool {
+    !own.is_empty() && own_sound(&word.to_lowercase(), own).is_some()
 }
 
 /// A letter or syllable (up to 4 letters) repeated more than 3 times is left at 3: "aaaaaa" -> "aaa", "ja ja ja
@@ -113,9 +223,8 @@ pub fn pronounce(text: &str, language: &str, own: &[String]) -> String {
         let end = rest.find(|c: char| c.is_alphabetic() != letter).unwrap_or(rest.len());
         let (stretch, next_id) = rest.split_at(end);
         let key = stretch.to_lowercase();
-        let own_sound = own.iter().filter_map(|p| p.split_once('=')).find(|(p, _)| p.trim() == key).map(|(_, s)| s.trim());
         let common = || SOUNDS_LIKE.binary_search_by_key(&key.as_str(), |p| p.0).ok().filter(|_| language == "es").map(|i| SOUNDS_LIKE[i].1);
-        output.push_str(own_sound.or_else(common).unwrap_or(stretch));
+        output.push_str(own_sound(&key, own).or_else(common).unwrap_or(stretch));
         rest = next_id;
     }
     output
@@ -253,6 +362,40 @@ mod tests {
         ] {
             assert_eq!(clean(input), output, "{input}");
         }
+    }
+
+    #[test]
+    fn only_reads_its_alphabet() {
+        let taught = ["さくら=sákura".to_string()];
+        for (input, language, output) in [
+            ("さくら", "es", "さくら"),
+            ("さくら", "pt", ""),
+            ("ーーー", "en", ""),
+            ("ᄏᄏᄏ ㅠㅠ", "es", "ᄏᄏᄏ"),
+            ("สวัสดี", "es", ""),
+            ("Анна", "pt", ""),
+            ("さくら 22", "pt", "22"),
+            ("Ana さくら", "pt", "Ana"),
+            ("ツAnaツ", "es", "Ana"),
+            ("ツ", "es", "ツ"),
+            ("hola世界mundo, ¿qué tal?", "es", "hola世界mundo, ¿qué tal?"),
+            ("hola世界mundo, ¿qué tal?", "pt", "hola mundo, ¿qué tal?"),
+            ("ᴀɴᴀ ʚSofiaɞ ƒer", "es", "ana Sofia fer"),
+            ("Саrlоs", "es", "carlos"),
+            ("Ñandú Łukasz Şule François", "es", "Ñandú Łukasz Şule François"),
+            ("Nguyệt", "es", "Nguyet"),
+            ("Nguyệt", "vi", "Nguyệt"),
+            ("さくら 愛 Ana", "ja", "さくら 愛 Ana"),
+            ("Анна さくら", "ru", "Анна"),
+            ("हिन्दी", "hi", "हिन्दी"),
+            ("हिन्दी", "en", "हिन्दी"),
+            ("٣ hola", "es", "hola"),
+        ] {
+            assert_eq!(readable(&clean(input), language, &[], true), output, "{input} ({language})");
+        }
+        assert_eq!(readable("さくら 愛", "es", &taught, false), "さくら");
+        assert_eq!(readable("Ana さくら Анна", "es", &[], false), "Ana");
+        assert_eq!(pronounce("さくら", "es", &taught), "sákura");
     }
 
     #[test]
