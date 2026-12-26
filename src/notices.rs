@@ -175,7 +175,7 @@ pub fn reading(e: &Event, c: &Config, rule: Option<&Rule>) -> Option<Reading> {
         return Some(Reading { text: phrase(e, c, Some(&r.phrase), true), key: None });
     }
     let read = match &e.kind {
-        Kind::Chat(_) => c.read_chat && people::is_read(e.who.roles, &c.audience),
+        Kind::Chat(_) => c.read_chat && people::is_heard(&e.who, c),
         Kind::Gift { diamonds, .. } => c.read_gifts && *diamonds >= c.min_diamonds,
         Kind::Likes(_) => c.read_likes,
         Kind::Follow => c.read_follows,

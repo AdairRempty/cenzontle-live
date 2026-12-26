@@ -198,7 +198,7 @@ const BACKGROUND = 'margin:0;height:100vh;font:16px sans-serif;color:#fff;backgr
   await save('first-live.webp', await capture('/#voice', 1280, 860, async p => {
     await p.locator('aside details').evaluate(e => { e.open = true; });
     await sleepFor(300);
-    await mark(p, [[2, 'header [name=username]'], [3, '#try-it'], [4, 'nav a[href="#overlays"]'], [5, '#simulate button:nth-child(2)']]);
+    await mark(p, [[2, '#chosen-accounts'], [3, '#try-it'], [4, 'nav a[href="#overlays"]'], [5, '#simulate button:nth-child(2)']]);
   }));
   const part = (name, page, selector, before, most) => capture('/#' + page, 1280, 1700, before, selector, most).then(png => save(name, png));
   await part('voices.webp', 'voice', '#download-voices', null, 500);
@@ -233,6 +233,14 @@ const BACKGROUND = 'margin:0;height:100vh;font:16px sans-serif;color:#fff;backgr
   await part('spotify.webp', 'songs', '[data-page=songs] .box:has(#spotify-callback)', p => p.evaluate(() => { const c = document.querySelector('#spotify-callback'); c.textContent = c.textContent.replace(/:\d+/, ':8765'); }));
   // What only shows on Windows, where most people see it.
   await part('settings.webp', 'settings', '[data-page=settings]', p => p.evaluate(() => { for (const c of document.querySelectorAll('#window-settings, #in-browser, #windows-hotkeys')) c.hidden = false; }));
+  await part('accounts.webp', 'accounts', '#accounts', async p => {
+    // Only drawn: saved, it would call the real ones.
+    await p.evaluate(() => {
+      for (const own of [config.platforms.twitch, config.platforms.kick]) Object.assign(own, { on: true, channel: config.username });
+      paint();
+    });
+    await p.click('.account[data-platform=twitch] summary');
+  });
   await part('person.webp', 'read', '#robot', p => p.addStyleTag({ content: '#robot[hidden] { display: block !important }' }));
   await b.close();
 })().then(closeIt, e => { closeIt(); console.error(e); process.exit(1); });

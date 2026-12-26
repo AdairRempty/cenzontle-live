@@ -35,6 +35,7 @@ diagrams.
 ## 2. Constraints
 
 - TikTok offers no official way to read a live. The protocol is the one its web page uses, and it may change.
+- Nor do Twitch, YouTube or Kick offer a documented way to read a chat without an account. Each one is read as its page does for a visitor.
 - TikTok LIVE Studio only accepts overlays by link: that is why they are web pages.
 - The voices keep their own licences: they are downloaded, not included.
 
@@ -45,6 +46,8 @@ flowchart LR
   streamer([Streamer]) -->|panel in the browser or phone| app[Cenzontle Live]
   viewers([Viewers]) -->|chat and gifts| tiktok[TikTok LIVE]
   tiktok -->|WebSocket| app
+  viewers -->|chat| others[Twitch / YouTube / Kick]
+  others -->|WebSocket, HTTP| app
   app -->|overlays by link| studio[LIVE Studio / OBS]
   app -->|scenes, clips| obs[OBS WebSocket]
   app -->|hotkeys| vts[VTube Studio]
@@ -55,7 +58,7 @@ flowchart LR
   app <-->|events, commands, webhooks| other[Other programs]
 ```
 
-Only TikTok is needed. The rest is contacted only if the streamer sets it up, except GitHub, once at the start, for the newer version.
+Only where you go live is needed. The rest is contacted only if the streamer sets it up, except GitHub, once at the start, for the newer version.
 
 ## 4. Strategy
 
@@ -88,6 +91,7 @@ flowchart TB
 |---|---|
 | `tiktok.rs`, `protobuf.rs` | Protocol of the live. No signing server: only the anonymous `ttwid` cookie |
 | `network.rs`, `connection.rs` | Blocking HTTP and WebSocket, heartbeats and reconnection |
+| `platforms.rs`, `twitch.rs`, `youtube.rs`, `kick.rs` | The chats of the others, each in its file and in its own thread, which only exists while its account is on. They all give the same events as TikTok, with where they are from |
 | `visit.rs` | Shows TikTok's own page when it wants to check that a person is there. On Android, `Panel.java` |
 | `people.rs`, `moderation.rs` | Who is read, who is blocked, blocked words, moderators' commands |
 | `notices.rs`, `gifts.rs`, `text.rs`, `phonetics.rs`, `languages.rs` | What is said, and how, in each language |
@@ -247,6 +251,7 @@ A natural voice adds 100 to 190 MB in its own process, only while it speaks.
 |---|---|
 | TikTok changes its protocol | It is all in two files, with tests on real bytes. The app says so and keeps trying |
 | TikTok asks for a check that a person has to do | Its own page is shown to the person. It does not always work, and TikTok's rules might not allow it. On a server there is no screen |
+| Twitch, YouTube or Kick change their pages, or do not allow reading them this way | One file each, apart from the rest. The app says who it is, sends no cookies and does not get around their checks: if they say no, it tells the person and waits |
 | TikTok limits servers in data centres | Not checked with each provider: do a test live first |
 | Windows warns about an unknown publisher | It is not signed. Explained in the manual and in the notes of each version. The package for the Microsoft Store is signed by the Store |
-| Automatic tests only use imitations | TikTok, OBS, Streamer.bot and Spotify are imitated in `tests/`. The protocol was also compared with real lives, but LIVE Studio, VTube Studio, Minecraft, Streamer.bot and a physical phone can only be checked by hand |
+| Automatic tests only use imitations | TikTok, Twitch, YouTube, Kick, OBS, Streamer.bot and Spotify are imitated in `tests/`. The chats were also compared with real ones, but LIVE Studio, VTube Studio, Minecraft, Streamer.bot and a physical phone can only be checked by hand |

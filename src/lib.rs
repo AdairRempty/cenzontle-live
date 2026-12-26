@@ -15,6 +15,7 @@ mod game;
 mod games;
 mod gifts;
 mod hotkeys;
+mod kick;
 mod languages;
 mod memory;
 mod moderation;
@@ -25,6 +26,7 @@ mod obs;
 mod paths;
 mod people;
 mod phonetics;
+mod platforms;
 mod points;
 mod profiles;
 mod protobuf;
@@ -44,16 +46,19 @@ mod state;
 mod streamerbot;
 mod text;
 mod tiktok;
+mod twitch;
 mod updates;
 #[cfg(not(target_os = "android"))]
 mod visit;
 mod voice;
 #[cfg(windows)]
 mod window;
+mod youtube;
 
 use access::Access;
 use audio::Audio;
 use config::Config;
+use platforms::Platform;
 use state::State;
 use std::io::{ErrorKind, Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -386,6 +391,7 @@ fn start(o: &Options, on_lan: bool) -> Result<(&'static State, u16), String> {
         state.failure(&lost);
     }
 
+    _ = state.start_reader.set(Box::new(move |platform| _ = std::thread::spawn(move || read_platform(platform, state))));
     std::thread::spawn(move || server::serve(listener, state));
     remote::recover(state);
     std::thread::spawn(move || actions::run(pending, state));
@@ -400,9 +406,18 @@ fn start(o: &Options, on_lan: bool) -> Result<(&'static State, u16), String> {
         std::thread::spawn(|| speak(state));
     }
     if let Some(username) = &o.username {
-        state.connect(Some(username.clone()));
+        state.connect(&state.config().channels_with(username));
     }
     Ok((state, port))
+}
+
+/// The thread of a platform that is not TikTok. It ends when it is turned off.
+fn read_platform(platform: Platform, state: &'static State) {
+    while let Some((channel, mut session)) = state.next_target(platform) {
+        state.notice(&format!("Connecting to {}: {channel}…", platform.name()));
+        let reason = platforms::follow(platform, &channel, &mut session);
+        session.finish(&reason);
+    }
 }
 
 fn follow_lives(state: &'static State) -> ! {
@@ -515,7 +530,8 @@ fn speak(state: &State) {
         let c = state.config();
         // The automatic one also speaks when the voice is that of a device and nobody is listening.
         let automatic = |v: &str| v.is_empty() && c.voice == voice::DEVICE;
-        wait = voices.close(Instant::now(), |v| v == c.voice || automatic(v) || c.person_voices.iter().chain(&c.gift_voices).any(|p| p.voice == v));
+        let own = |v: &str| c.person_voices.iter().chain(&c.gift_voices).chain(Platform::ALL.map(|p| &c.platforms.of(p).voice)).any(|p| p.voice == v);
+        wait = voices.close(Instant::now(), |v| v == c.voice || automatic(v) || own(v));
         let Some((message, hurry)) = message else {
             state.voice_ram(voices.ram());
             continue;

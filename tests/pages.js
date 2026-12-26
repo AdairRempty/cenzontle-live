@@ -23,7 +23,7 @@ async function saved(what, condition) {
 const lost = (sent, kept, path = '') => typeof sent !== 'object' || !sent ? []
   : Object.keys(sent).flatMap(k => kept?.[k] === undefined ? [`${path}.${k}`] : lost(sent[k], kept[k], `${path}.${k}`));
 /** What only comes sometimes. */
-const OPTIONAL = /\.(hidden|id|name|drawing|photo|text|speech)$/;
+const OPTIONAL = /\.(hidden|id|name|drawing|photo|text|speech|platform)$|\.platforms\.\w+$/;
 /** In the page: notes down every piece of data it asks for and the app does not send. */
 function strict() {
   const seen = new Set();
@@ -341,7 +341,10 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   await go(p, 'activities');
   await p.check('[name="points.enabled"]');
   await saved('points', c => c.points.enabled && c.points.per_diamond > 0);
-  await p.fill('header [name=username]', 'test');
+  await go(p, 'settings');
+  await p.fill('[name=username]', 'test');
+  await p.press('[name=username]', 'Tab');
+  await go(p, 'activities');
   await p.click('#connection');
   await p.waitForFunction(() => document.querySelector('#state').className.includes('ok') || /connected/i.test(document.querySelector('#state').textContent));
   console.log('ok: connects from the panel');
@@ -708,6 +711,7 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
       const answer = await r.fetch(), d = await answer.json();
       Object.assign(d, { android: true, no_speakers: true, can_remote: false, can_quit: false });
       d.config.username = '';
+      for (const own of Object.values(d.config.platforms)) own.channel = '';
       return r.fulfill({ response: answer, json: d });
     });
     await m.route('**/computers', r => r.fulfill({ json: [{ name: 'SALA', address: '192.168.1.5:8766' }] }));
@@ -827,12 +831,44 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
 
   // ---- Another username while following a live ----
   {
-    const p = await open('en-US', 1366, 900, '/#read'), button = () => p.textContent('#connection');
+    const p = await open('en-US', 1366, 900, '/#accounts'), button = () => p.textContent('#connection');
     ok('while following, the button disconnects', /Disconnect/.test(await button()));
-    await p.locator('header [name=username]').fill('another');
+    await p.locator('[name=username]').fill('another');
     ok('with another username typed, it connects', /^Connect$/.test(await button()));
-    await p.locator('header [name=username]').fill('test');
+    await p.locator('[name=username]').fill('test');
     ok('and with the same one it disconnects again', /Disconnect/.test(await button()));
+    await p.close();
+  }
+
+  // ---- My accounts: one for each platform, with its voice and who is read ----
+  {
+    await fetch(U + '/config', { method: 'POST', headers: { 'X-Panel': '1' }, body: JSON.stringify({ username: 'test' }) });
+    const p = await open('en-US', 1366, 900, '/#read'), row = key => p.locator(`.account[data-platform=${key}]`);
+    await p.click('#chosen-accounts a');
+    await p.locator('#accounts').waitFor();
+    ok('the account in the header leads to its settings', await p.evaluate(() => document.querySelector('nav a[href="#settings"]').getAttribute('aria-current') === 'page'));
+    ok('what is off shows only its line', !await row('kick').locator('details').isVisible());
+    await row('kick').locator('input[name$=channel]').fill('https://kick.com/Some_Body');
+    await row('kick').locator('input[name$=channel]').blur();
+    await saved('typing a username turns that account on', c => c.platforms.kick.on && c.platforms.kick.channel === 'some_body');
+    await row('kick').locator('summary').click();
+    await row('kick').locator('select[name$=read]').selectOption('subscribers');
+    await saved('who is read there', c => c.platforms.kick.read === 'subscribers' && c.platforms.twitch.read === '');
+    await row('kick').locator('.own select').selectOption('device');
+    await saved('and with which voice', c => c.platforms.kick.voice.voice === 'device' && !c.platforms.tiktok.voice.voice);
+    await p.waitForFunction(() => document.querySelectorAll('#chosen-accounts a').length === 2);
+    ok('both accounts are in the header, with their names for a screen reader', await p.locator('#chosen-accounts svg[aria-label=Kick]').count() === 1);
+    const m = await open('es-MX', 360, 800, '/mobile');
+    await m.waitForFunction(() => /^@test \+1$/.test(document.querySelector('#title span').textContent));
+    await m.click('#title');
+    await m.frameLocator('#sheet').locator('#accounts').waitFor();
+    ok('on the phone, the name at the top opens them', true);
+    await m.close();
+    await row('kick').locator('input[type=checkbox]').uncheck();
+    await saved('turning it off keeps its name', c => !c.platforms.kick.on && c.platforms.kick.channel === 'some_body');
+    await row('twitch').locator('input[type=checkbox]').check();
+    ok('turning one on without a name asks for it', await row('twitch').locator('input[name$=channel]').evaluate(e => e === document.activeElement));
+    await row('twitch').locator('input[type=checkbox]').uncheck();
     await p.close();
   }
 

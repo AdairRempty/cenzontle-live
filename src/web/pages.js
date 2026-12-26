@@ -10,7 +10,8 @@ function fromApp(text) {
     const data = pattern.exec(text);
     // After a colon comes the reason, which is also the app's.
     if (data && pattern.source.endsWith(": (.*)$")) data.push(fromApp(data.pop()));
-    if (data) return other.replaceAll("{}", () => { data.shift(); return data[0]; });
+    // A whole sentence inside another one is the app's too; anything else is somebody's name or a number.
+    if (data) return other.replaceAll("{}", () => { data.shift(); return /^[a-z].* .*\.$/s.test(data[0]) ? fromApp(data[0]) : data[0]; });
   }
   return t(text);
 }

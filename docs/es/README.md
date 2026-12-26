@@ -4,7 +4,7 @@
 
 [English](../../README.md)
 
-Lee en voz alta el chat y los regalos de tu directo de TikTok, y te da overlays, alertas y juegos para tu público.
+Lee en voz alta el chat de tu directo en TikTok, Twitch, YouTube y Kick, y también los regalos de TikTok, y te da overlays, alertas y juegos para tu público.
 Pensado para laptops modestas: **un solo archivo de unos 3.4 MB. Mientras lee, usa cerca de 7 MB de RAM en Linux y de 17 a
 22 en Windows**. En Windows su ventana suma unos 130 MB, solo mientras la tienes abierta.
 
@@ -13,7 +13,7 @@ y tu propio servidor.
 
 ![El panel en la computadora y la vista para celular](cover.webp)
 
-> No es una app de TikTok, ni tiene relación con TikTok, TikTok LIVE ni Spotify.
+> No es una app de TikTok, ni tiene relación con TikTok, TikTok LIVE, Twitch, YouTube, Kick ni Spotify.
 
 ## Hecha con IA
 
@@ -25,7 +25,7 @@ supervisión de quien hizo aquella app, para gastar el mínimo de recursos.
 incluidos. Las imágenes de los regalos son de TikTok, y las voces, de [sus autores](#voces).
 
 Se publica como herramienta para la libertad creativa, no como producto. Por eso depende de lo menos posible: todo corre
-en tu equipo, no recopila datos y solo se conecta a TikTok, a la descarga de las voces que elijas, a los programas que tú
+en tu equipo, no recopila datos y solo se conecta a donde haces directo, a la descarga de las voces que elijas, a los programas que tú
 configures y, una vez al abrirse, a GitHub para saber si hay una versión nueva. Eso se puede apagar.
 
 ## Pruébala
@@ -37,7 +37,7 @@ configures y, una vez al abrirse, a GitHub para saber si hay una versión nueva.
 | Linux | [x64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-arm64.tar.gz) |
 | Tu servidor | [Servicio web](ALOJAR.md) |
 
-Ábrela, escribe tu usuario y pulsa «Conectar». No hay nada que instalar. Si Windows avisa de que el editor es
+Ábrela, escribe tu usuario en **Ajustes** › **Mis cuentas** y pulsa «Conectar». No hay nada que instalar. Si Windows avisa de que el editor es
 desconocido: «Más información» y «Ejecutar de todas formas».
 [Por qué avisa, y cómo comprobar tu archivo](MANUAL.md#avisos-al-instalarla).
 

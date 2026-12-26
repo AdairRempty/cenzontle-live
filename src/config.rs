@@ -2,6 +2,7 @@
 
 use crate::counters::{self, Counter};
 use crate::moderation::{self, Filter};
+use crate::platforms::Platform;
 use crate::sounds::Sounds;
 use crate::{hotkeys, languages, paths, voice};
 use serde::{Deserialize, Serialize};
@@ -22,7 +23,9 @@ const MAX_IN_SCENE: usize = 30;
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default)]
 pub struct Config {
+    /// On TikTok. Those of the other platforms are in `platforms`.
     pub username: String,
+    pub platforms: Platforms,
 
     /// Two-letter code. Decides the automatic voice, the pronunciation and the gift names.
     pub language: String,
@@ -132,6 +135,29 @@ pub struct Config {
     pub check_updates: bool,
     /// Also those that come out to be tried, before each final one.
     pub trial_versions: bool,
+}
+
+/// What each platform has of its own.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(default)]
+pub struct Platforms {
+    pub tiktok: OwnPlatform,
+    pub twitch: OwnPlatform,
+    pub youtube: OwnPlatform,
+    pub kick: OwnPlatform,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(default)]
+pub struct OwnPlatform {
+    pub on: bool,
+    /// Empty in TikTok's: it is `Config::username`.
+    pub channel: String,
+    /// Whose messages are read: "" (everyone), "subscribers", "moderators" or "nobody". On TikTok, `Config::audience` decides:
+    /// there it is known who follows.
+    pub read: String,
+    /// "" = the same as everyone, and then the speed and the pitch too.
+    pub voice: OwnVoice,
 }
 
 /// Whoever meets any of them is read. Without `everyone` or any other, nobody is.
@@ -391,6 +417,45 @@ impl Overlay {
     }
 }
 
+impl Default for Platforms {
+    fn default() -> Self {
+        let off = OwnPlatform { on: false, channel: String::new(), read: String::new(), voice: OwnVoice::default() };
+        Platforms { tiktok: OwnPlatform { on: true, ..off.clone() }, twitch: off.clone(), youtube: off.clone(), kick: off }
+    }
+}
+
+impl Default for OwnPlatform {
+    fn default() -> Self {
+        Platforms::default().twitch
+    }
+}
+
+impl Platforms {
+    pub fn of(&self, platform: Platform) -> &OwnPlatform {
+        match platform {
+            Platform::TikTok => &self.tiktok,
+            Platform::Twitch => &self.twitch,
+            Platform::YouTube => &self.youtube,
+            Platform::Kick => &self.kick,
+        }
+    }
+
+    fn normalize(&mut self) {
+        self.tiktok.channel.clear();
+        self.tiktok.read.clear();
+        for (platform, own) in [(Platform::Twitch, &mut self.twitch), (Platform::YouTube, &mut self.youtube), (Platform::Kick, &mut self.kick)] {
+            own.channel = platform.channel(&own.channel).unwrap_or_default();
+        }
+        for own in [&mut self.tiktok, &mut self.twitch, &mut self.youtube, &mut self.kick] {
+            if !["subscribers", "moderators", "nobody"].contains(&own.read.as_str()) {
+                own.read.clear();
+            }
+            own.voice = std::mem::take(&mut own.voice).normalize();
+            (own.voice.who, own.voice.from) = Default::default();
+        }
+    }
+}
+
 impl Scene {
     fn normalize(&mut self) {
         if self.shape != "wide" {
@@ -447,6 +512,7 @@ impl Default for Config {
     fn default() -> Self {
         Config {
             username: String::new(),
+            platforms: Platforms::default(),
             language: "en".into(),
             voice: String::new(),
             volume: 100,
@@ -655,6 +721,18 @@ impl OwnVoice {
 }
 
 impl Config {
+    /// The channels to follow, one for each platform that is on.
+    pub fn channels(&self) -> Vec<(Platform, String)> {
+        let channel = |p: Platform| if p == Platform::TikTok { &self.username } else { &self.platforms.of(p).channel };
+        Platform::ALL.into_iter().filter(|p| self.platforms.of(*p).on && !channel(*p).is_empty()).map(|p| (p, channel(p).clone())).collect()
+    }
+
+    /// With another TikTok username, only this once.
+    pub fn channels_with(&self, username: &str) -> Vec<(Platform, String)> {
+        let others = self.channels().into_iter().filter(|(p, _)| *p != Platform::TikTok);
+        Platform::TikTok.channel(username).map(|u| (Platform::TikTok, u)).into_iter().chain(others).collect()
+    }
+
     /// With what `json` brings and the rest as it was, so two devices open at once do not wipe each other's
     /// settings.
     pub fn with_changes(&self, json: &[u8]) -> serde_json::Result<Self> {
@@ -675,6 +753,7 @@ impl Config {
         let previous = factory.language.clone();
         let mut new = Config {
             username: self.username.clone(),
+            platforms: self.platforms.clone(),
             language: self.language.clone(),
             ignored_users: self.ignored_users.clone(),
             blocked_words: self.blocked_words.clone(),
@@ -717,9 +796,8 @@ impl Config {
     }
 
     pub fn normalize(mut self) -> Self {
-        // Many people paste the whole link: https://www.tiktok.com/@ana/live?lang=es
-        let username = self.username.rsplit('@').next().unwrap_or_default();
-        self.username = username.split(['/', '?']).next().unwrap_or_default().trim().to_string();
+        self.username = Platform::TikTok.channel(&self.username).unwrap_or_default();
+        self.platforms.normalize();
         self.language = self.language.trim().to_lowercase();
         self.volume = self.volume.min(100);
         self.speed = between_half_and_double(self.speed);

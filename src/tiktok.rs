@@ -12,6 +12,7 @@
 //! - Discarded: 1029 and 1090, which no live brought, and the position in the gifter ranking, which comes
 //!   without a number. In gifts the follow status (22) fails: 32 rules there.
 
+use crate::platforms::Platform;
 use crate::protobuf::{Fields, Writer};
 use flate2::bufread::GzDecoder;
 use serde::{Deserialize, Serialize};
@@ -48,6 +49,7 @@ pub struct Person {
     /// Address of their photo, or empty. See `image`.
     pub photo: String,
     pub roles: Roles,
+    pub platform: Platform,
 }
 
 /// What this person is to whoever is live. What TikTok does not say stays false: it is never assumed.
@@ -108,6 +110,12 @@ pub enum Failure {
     /// TikTok gives no cookie until it checks that a person is there.
     Robot,
     Temporary(String),
+}
+
+/// Many people paste the whole link: `https://www.tiktok.com/@ana/live?lang=es`
+pub fn username(typed: &str) -> Option<String> {
+    let name = typed.rsplit('@').next()?.split(['/', '?']).next()?.trim();
+    (!name.is_empty()).then(|| name.to_string())
 }
 
 pub fn room_path(username: &str) -> String {

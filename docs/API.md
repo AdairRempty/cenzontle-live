@@ -75,13 +75,14 @@ data: {"blocked":false,"count":3,"diamonds":15,"gift":"Rose","gift_id":5655,"gif
 | `prediction` | The right answer of a poll was given | `answer`, `count` |
 | `race` | Someone won the marble race | `nick` |
 
-They all bring `host`, the username of the live. Those made by a person also bring:
+They all bring `host`, the username of the live; with several accounts, that of the first one. Those made by a person also bring:
 
 | Field | |
 |---|---|
 | `id` | Always the same for each person. It is text because it does not fit in a JavaScript number. `"0"` in the panel's tests |
 | `nick` | The name that is seen. They can change it whenever they want |
 | `username` | Their @, without the at sign |
+| `platform` | `tiktok`, `twitch`, `youtube` or `kick`. Only TikTok sends anything but `chat` |
 | `photo` | Address of their picture. It expires: do not store it. It may be empty |
 | `roles` | `follow`, `subscriber`, `moderator`, `host`, `gifter` (already sent a gift in this live) and `club`: their level in the fan club, 0 if they are not in it |
 | `text` | A phrase ready to show, with the panel's phrases and gift names |
@@ -116,7 +117,7 @@ the connection was cut.
 | `/skip`, `/clear` | | Skips the message being read, or all of them |
 | `/block` | `{"id":"100","username":"ana_1","nick":"Ana"}` or `{"word":"spam"}` | Blocks someone or a word. With `"remove":true`, undoes it |
 | `/person-voice` | `{"id":"100","username":"ana_1","nick":"Ana","voice":"robot","speed":1.2,"pitch":1}` | Gives them their own voice. With `"remove":true`, takes it away |
-| `/connect` | `{"username":"ana"}` | Follows that live, without changing the username saved in the panel. Without data, that one |
+| `/connect` | `{"username":"ana"}` | Follows the accounts that are on in the panel. With data, that live on TikTok instead of the saved one, without changing it |
 | `/disconnect` | | |
 | `/quit` | | Closes the app. Only from its own computer |
 | `/reset` | | Saves the live's figures in the history and starts from zero |

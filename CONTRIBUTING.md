@@ -55,7 +55,9 @@ TTS_TEST_SERVER=127.0.0.1:9000 cenzontle-live test
 
 The first line stays open: use another terminal for the second. The live of `apagado` never starts, and that of `short` ends
 after a few seconds. With `python3 tests/fake_tiktok.py 9000 2 demo robot`, TikTok asks for its check first. For Spotify,
-`python3 tests/fake_spotify.py` and `TTS_TEST_SPOTIFY=127.0.0.1:9001`.
+`python3 tests/fake_spotify.py` and `TTS_TEST_SPOTIFY=127.0.0.1:9001`. `fake_twitch.py`, `fake_youtube.py` and `fake_kick.py` go with
+`TTS_TEST_TWITCH`, `TTS_TEST_YOUTUBE` and `TTS_TEST_KICK`. To try a real chat for 40 seconds:
+`TRY=twitch:channel cargo test --lib try_a_real_one -- --ignored --nocapture`.
 
 In PowerShell: `$env:TTS_TEST_SERVER="127.0.0.1:9000"` before opening the app.
 
@@ -67,6 +69,7 @@ In PowerShell: `$env:TTS_TEST_SERVER="127.0.0.1:9000"` before opening the app.
 | `python3 tests/smoke.py <program>` | The whole app against the pretend live, its RAM, and that the documented API exists |
 | `python3 tests/security.py <program>` | Passwords, injections, foreign pages, internal addresses, and Streamer.bot against `fake_streamerbot.py` |
 | `python3 tests/songs.py <program>` | Songs, against a pretend TikTok and Spotify |
+| `python3 tests/platforms.py <program>` | The chats of Twitch, YouTube and Kick together with a live on TikTok, all pretend, and that what is off leaves nothing running |
 | `python3 tests/obs.py <program>` | Control of OBS, against `fake_obs.py` |
 | `python3 tests/visit.py [program]` | TikTok wants to check that a person is there: its window opens, gives the cookie and leaves nothing. On Linux it needs Chrome |
 | `python3 tests/load.py <program>` | A huge live: 300,000 events in 30 seconds from 200,000 people, with limits for RAM and CPU. Only on Linux |

@@ -75,13 +75,14 @@ data: {"blocked":false,"count":3,"diamonds":15,"gift":"Rose","gift_id":5655,"gif
 | `prediction` | Se dio la respuesta correcta de una encuesta | `answer`, `count` |
 | `race` | Alguien ganó la carrera de canicas | `nick` |
 
-Todos traen `host`, el usuario del directo. Los que hace una persona traen además:
+Todos traen `host`, el usuario del directo; con varias cuentas, el de la primera. Los que hace una persona traen además:
 
 | Campo | |
 |---|---|
 | `id` | Siempre el mismo para cada persona. Es texto porque no cabe en un número de JavaScript. `"0"` en las pruebas del panel |
 | `nick` | El nombre que se ve. Lo puede cambiar cuando quiera |
 | `username` | Su @, sin la arroba |
+| `platform` | `tiktok`, `twitch`, `youtube` o `kick`. Solo TikTok manda algo más que `chat` |
 | `photo` | Dirección de su foto. Caduca: no la guardes. Puede venir vacía |
 | `roles` | `follow`, `subscriber`, `moderator`, `host`, `gifter` (ya regaló en este directo) y `club`: su nivel en el club de fans, 0 si no está |
 | `text` | Frase lista para mostrar, con las frases y nombres de regalo del panel |
@@ -115,7 +116,7 @@ es que la conexión se cortó.
 | `/skip`, `/clear` | | Salta el mensaje que suena, o todos |
 | `/block` | `{"id":"100","username":"ana_1","nick":"Ana"}` o `{"word":"spam"}` | Bloquea a alguien o una palabra. Con `"remove":true`, lo deshace |
 | `/person-voice` | `{"id":"100","username":"ana_1","nick":"Ana","voice":"robot","speed":1.2,"pitch":1}` | Le da una voz propia. Con `"remove":true`, se la quita |
-| `/connect` | `{"username":"ana"}` | Sigue ese directo, sin cambiar el usuario guardado en el panel. Sin datos, ese |
+| `/connect` | `{"username":"ana"}` | Sigue las cuentas encendidas en el panel. Con datos, ese directo de TikTok en vez del guardado, sin cambiarlo |
 | `/disconnect` | | Deja de seguirlo |
 | `/quit` | | Cierra la app. Solo desde su propia computadora |
 | `/reset` | | Guarda las cuentas del directo en el historial y empieza de cero |

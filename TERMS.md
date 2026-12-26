@@ -44,6 +44,9 @@ partner, agency or representative, and they have not reviewed or approved it.
 - You must follow TikTok's [Terms of Service](https://www.tiktok.com/legal/terms-of-service), its Community
   Guidelines and its LIVE and music rules. Decisions about your account, your live or your earnings are TikTok's:
   ask TikTok.
+- If you turn on Twitch, YouTube or Kick, the app reads their public chat the same way, as a visitor without an account. It is not from
+  them either and has no relation with them. This way of reading is not official and their rules might not allow it: check them and
+  decide whether to turn it on. All of the above applies to them too.
 - If you run games, raffles, polls or challenges in your live, you are the organiser and answer for their rules,
   prizes and permits.
 
@@ -77,7 +80,7 @@ or stream any music. The sound comes from the Spotify app, not from this one.
 - The app stores its data where it runs: your settings, the files you upload, the voices you download, a summary of
   each live, and the session keys of the services you connect. The summary may include the public names of people
   who took part.
-- It connects to TikTok to read your live; to GitHub and Hugging Face when you download voices; to GitHub, once when it
+- It connects to TikTok, and to Twitch, YouTube or Kick if you turn them on, to read your live; to GitHub and Hugging Face when you download voices; to GitHub, once when it
   opens, to know whether there is a newer version, which you can turn off in Settings; and, only if you set them up, to Spotify, OBS, VTube Studio, Streamer.bot and the webhooks you write. Each one has its own privacy policy.
 - From Spotify it uses only song search, what is playing, your queue and the control of playback. The permission is
   stored on the computer running the app and shared with nobody. **Disconnect Spotify** deletes it from there; you
@@ -91,7 +94,7 @@ you must tell them these terms and your own privacy policy.
 
 ## 7. Third-party names
 
-This is an independent project. It is not affiliated with, endorsed by or sponsored by TikTok, Spotify, OBS, VTube
+This is an independent project. It is not affiliated with, endorsed by or sponsored by TikTok, Twitch, YouTube, Kick, Spotify, OBS, VTube
 Studio or any other company mentioned. Their names, logos and content belong to their owners and are used only to
 say what the app works with.
 

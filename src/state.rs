@@ -10,6 +10,7 @@ use crate::effects::{self, Effects};
 use crate::games::{self, Auction, Duel, Poll, Raffle, Timer, Wheel};
 use crate::notices::{self, Joins, Streaks};
 use crate::people::{self, Command};
+use crate::platforms::{self, Platform};
 use crate::points::{self, Payment, Points};
 use crate::queue::{Message, Queue};
 use crate::quiz::{News, Quiz};
@@ -28,7 +29,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::{self, Write};
 use std::sync::mpsc::{Receiver, SyncSender, TrySendError, sync_channel};
-use std::sync::{Arc, Condvar, Mutex};
+use std::sync::{Arc, Condvar, Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// Only goes up if something stops working as API.md says.
@@ -137,6 +138,18 @@ struct Stats {
     last_followers: VecDeque<i64>,
 }
 
+/// What is followed on one platform.
+#[derive(Default)]
+struct Link {
+    /// The channel we want to follow; None = disconnected.
+    target: Option<String>,
+    /// Changes with every connect or disconnect command, to cut the previous connection.
+    command: u64,
+    phase: Phase,
+    /// It has a thread. TikTok's is there from the start.
+    running: bool,
+}
+
 #[derive(Default)]
 struct Inner {
     config: Config,
@@ -148,17 +161,13 @@ struct Inner {
     unsaved: bool,
     /// The disk was full, or an antivirus had the file. Apart, so that it is tried again every minute and not all the time.
     save_failed: bool,
-    /// Live we want to follow; None = disconnected.
-    target: Option<String>,
-    /// Changes with every connect or disconnect command, to cut the previous connection.
-    command: u64,
+    links: [Link; Platform::ALL.len()],
     /// Which live the stats belong to.
     stats_of: String,
     stats: Stats,
     room: u64,
     saved: u64,
     streaks_checked: u64,
-    phase: Phase,
     /// TikTok wants to check that a person is there.
     robot: bool,
     /// The version that came out after this one. See `updates`.
@@ -185,8 +194,8 @@ struct Inner {
     /// Which one of several came out the last time, for each rule or moment.
     last_sounds: HashMap<String, usize>,
     points: Points,
-    /// Usernames of the moderators who wrote: they can't be blocked from the chat.
-    bosses: Vec<String>,
+    /// The moderators who wrote: they can't be blocked from the chat.
+    bosses: Vec<(Platform, String)>,
     /// When each reminder was last said.
     reminded: Vec<u64>,
     /// Something new has to be looked at on time: see `State::watch`.
@@ -236,6 +245,8 @@ pub struct State {
     pub obs: obs::Link,
     pub songs: Songs,
     start: Instant,
+    /// Opens the thread of a platform other than TikTok.
+    pub start_reader: OnceLock<Box<dyn Fn(Platform) + Send + Sync>>,
 }
 
 /// The data almost every `Inner` method needs.
@@ -458,16 +469,65 @@ impl Inner {
         self.subscribers.retain(|(_, s)| !matches!(s.try_send(text.clone()), Err(TrySendError::Disconnected(_))));
     }
 
+    /// On any platform.
+    fn is_live(&self) -> bool {
+        self.links.iter().any(|l| l.phase == Phase::Live)
+    }
+
+    /// The first one that is followed: TikTok's, if it is.
+    fn host(&self) -> Option<&String> {
+        self.links.iter().find_map(|l| l.target.as_ref())
+    }
+
     /// Tells the API when it goes live or stops.
-    fn set_phase(&mut self, phase: Phase, x: &Context) {
-        let changes = (self.phase == Phase::Live) != (phase == Phase::Live);
-        self.phase = phase;
-        self.robot = false;
-        if phase == Phase::Waiting {
-            self.stats.viewers = 0; // nobody is watching a live that ended
+    fn set_phase(&mut self, platform: Platform, phase: Phase, x: &Context) {
+        let before = self.is_live();
+        self.links[platform as usize].phase = phase;
+        if platform == Platform::TikTok {
+            self.robot = false;
+            if phase == Phase::Waiting {
+                self.stats.viewers = 0; // nobody is watching a live that ended
+            }
         }
-        if changes {
-            self.publish("connection", |_| json!({"live": phase == Phase::Live}), x);
+        let live = self.is_live();
+        if before != live {
+            self.publish("connection", |_| json!({"live": live}), x);
+        }
+    }
+
+    /// None disconnects that platform.
+    fn follow(&mut self, platform: Platform, channel: Option<String>, x: &Context) {
+        self.links[platform as usize].command += 1;
+        self.set_phase(platform, Phase::Connecting, x);
+        self.links[platform as usize].target = channel;
+    }
+
+    /// Each platform that is followed, with its channel and how it is going.
+    fn followed(&self) -> Value {
+        let phase = |l: &Link| match l.phase {
+            Phase::Connecting => "connecting",
+            Phase::Live => "live",
+            Phase::Waiting => "waiting",
+        };
+        let one = |(p, l): (Platform, &Link)| Some((p.key(), json!({"channel": l.target.as_ref()?, "phase": phase(l)})));
+        Platform::ALL.into_iter().zip(&self.links).filter_map(one).collect::<serde_json::Map<_, _>>().into()
+    }
+
+    /// The accounts changed in the middle of a live: what was turned on or off, or another channel. TikTok's username waits for
+    /// the button, since another live starts with the stats at zero.
+    fn follow_changes(&mut self, before: &Config, x: &Context) {
+        if self.host().is_none() {
+            return;
+        }
+        let (before, now) = (before.channels(), self.config.channels());
+        for p in Platform::ALL {
+            let channel = |of: &[(Platform, String)]| of.iter().find(|(platform, _)| *platform == p).map(|(_, c)| c.clone());
+            let (old, new) = (channel(&before), channel(&now));
+            let changed = if p == Platform::TikTok { old.is_some() != new.is_some() } else { old != new };
+            // It may be followed already, without having been saved.
+            if changed && self.links[p as usize].target != new {
+                self.follow(p, new, x);
+            }
         }
     }
 
@@ -549,8 +609,9 @@ impl Inner {
                 if notices::blocked(&e, &self.config) {
                     return; // they can't win a raffle and appear on screen either
                 }
-                if e.who.roles.is_boss() && self.bosses.len() < MAX_BOSSES && !self.bosses.contains(&e.who.username) {
-                    self.bosses.push(e.who.username.clone());
+                let who = (e.who.platform, e.who.username.clone());
+                if e.who.roles.is_boss() && self.bosses.len() < MAX_BOSSES && !self.bosses.contains(&who) {
+                    self.bosses.push(who);
                 }
                 self.welcome(&e, x);
                 if self.obeyed(&e, t, x) {
@@ -593,7 +654,7 @@ impl Inner {
             return true;
         }
         // During a live, a test, which comes without a person number, must not vote or win a giveaway.
-        if self.phase != Phase::Live || e.who.id != 0 {
+        if !self.is_live() || e.who.id != 0 {
             let vote = self.poll.vote(&e.who, t);
             if self.raffle.join(&e.who, t) || vote || self.duel.join(e.who.id, t) || self.race.join(&e.who, t) {
                 return true;
@@ -793,7 +854,7 @@ impl Inner {
 
     /// Only during the live. They start counting when it does.
     fn remind(&mut self, x: &Context) {
-        if self.phase != Phase::Live || self.reminded.len() != self.config.reminders.len() {
+        if !self.is_live() || self.reminded.len() != self.config.reminders.len() {
             self.reminded = vec![x.now; self.config.reminders.len()];
             return;
         }
@@ -905,7 +966,8 @@ impl Inner {
         let c = &self.config;
         let blocks_changed = c.ignored_users != new.ignored_users || c.blocked_words != new.blocked_words || c.filter != new.filter;
         self.stats.effects.forget(&new.effects);
-        self.config = new;
+        let before = std::mem::replace(&mut self.config, new);
+        self.follow_changes(&before, x);
         self.config_version += 1;
         self.version += 1;
         self.unsaved = true;
@@ -931,9 +993,9 @@ impl Inner {
             Command::Skip => x.queue.skip(),
             Command::Mute => x.queue.toggle_mute(),
             Command::Block(username) => {
-                let known = self.feed.iter().rev().filter_map(|l| Some(&l.from.as_ref()?.who)).find(|q| q.username == username);
+                let known = self.feed.iter().rev().filter_map(|l| Some(&l.from.as_ref()?.who)).find(|q| q.username == username && q.platform == who.platform);
                 // Whoever is live may not have written anything.
-                if username == self.stats_of || self.bosses.contains(&username) {
+                if self.links[who.platform as usize].target.as_ref() == Some(&username) || self.bosses.contains(&(who.platform, username.clone())) {
                     return self.log_command(who, text, " ✗");
                 }
                 let entry = known.map_or(format!("@{username}"), people::entry);
@@ -1060,7 +1122,7 @@ fn data_of(e: &Event, c: &Config) -> Value {
     let q = &e.who;
     let mut v = json!({
         // As text: it does not fit in JavaScript's numbers.
-        "id": q.id.to_string(), "nick": q.nick, "username": q.username, "photo": q.photo, "roles": q.roles,
+        "platform": q.platform, "id": q.id.to_string(), "nick": q.nick, "username": q.username, "photo": q.photo, "roles": q.roles,
         "text": notices::phrase(e, c, None, false), "blocked": notices::blocked(e, c),
     });
     match &e.kind {
@@ -1167,6 +1229,7 @@ impl State {
             obs: Default::default(),
             songs: Default::default(),
             start: Instant::now(),
+            start_reader: OnceLock::new(),
         }
     }
 
@@ -1225,6 +1288,8 @@ impl State {
     pub fn change_config<E>(&self, f: impl FnOnce(&Config) -> Result<Config, E>) -> Result<(), E> {
         let r = self.change(|i, x| f(&i.config).map(|new| i.set_config(new.normalize(), x)));
         self.voice_changed.notify_all();
+        self.target_changed.notify_all();
+        self.start_readers();
         r
     }
 
@@ -1312,20 +1377,36 @@ impl State {
         }
     }
 
-    /// None disconnects. A different live starts with the stats at zero.
-    pub fn connect(&self, username: Option<String>) {
+    /// The rest are disconnected. A different live starts with the stats at zero.
+    pub fn connect(&self, channels: &[(Platform, String)]) {
         self.change(|i, x| {
-            i.command += 1;
-            i.set_phase(Phase::Connecting, x);
-            if let Some(u) = &username
-                && *u != i.stats_of
+            if let Some((_, first)) = channels.first()
+                && *first != i.stats_of
             {
                 i.close_stats();
-                i.stats_of.clone_from(u);
+                i.stats_of.clone_from(first);
             }
-            i.target = username;
+            for p in Platform::ALL {
+                i.follow(p, channels.iter().find(|(platform, _)| *platform == p).map(|(_, c)| c.clone()), x);
+            }
         });
         self.target_changed.notify_all();
+        self.start_readers();
+    }
+
+    fn start_readers(&self) {
+        let Some(start) = self.start_reader.get() else { return };
+        for p in Platform::ALL {
+            let missing = self.with(|i, _| {
+                let link = &mut i.links[p as usize];
+                let missing = p != Platform::TikTok && link.target.is_some() && !link.running;
+                link.running |= missing;
+                missing
+            });
+            if missing {
+                start(p);
+            }
+        }
     }
 
     /// Commands without data: from the panel, the hotkeys or --command. false if it does not exist.
@@ -1335,7 +1416,7 @@ impl State {
             "mute" => self.queue.toggle_mute(),
             "skip" => self.queue.skip(),
             "clear" => self.queue.clear_queue(),
-            "disconnect" => self.connect(None),
+            "disconnect" => self.connect(&[]),
             "reset" => self.with(|i, _| i.close_stats()),
             "timer" => self.with(|i, x| i.timer.toggle(x.now, u64::from(i.config.timer.minutes) * 60_000)),
             "timer-reset" => self.with(|i, _| i.timer.reset(u64::from(i.config.timer.minutes) * 60_000)),
@@ -1524,14 +1605,14 @@ impl State {
 
     #[cfg(any(windows, target_os = "linux"))]
     pub fn is_live(&self) -> bool {
-        self.with(|i, _| i.phase == Phase::Live)
+        self.with(|i, _| i.is_live())
     }
 
     /// Puts the newer version in place and opens it. Never in the middle of a live.
     #[cfg(any(windows, target_os = "linux"))]
     pub fn update(&'static self) -> Result<(), &'static str> {
         let release = self.change(|i, _| {
-            if i.phase == Phase::Live {
+            if i.is_live() {
                 return Err("You are live: update when it ends.");
             }
             if i.updating {
@@ -1581,7 +1662,7 @@ impl State {
             }
             i.publish(notices::class(&e.kind), |c| data_of(&e, c), x);
             // During a live, only commands: the rest is to hear how it is read.
-            if command.is_some_and(|t| (i.phase != Phase::Live || t.starts_with('!')) && i.obeyed(&e, &t, x)) {
+            if command.is_some_and(|t| (!i.is_live() || t.starts_with('!')) && i.obeyed(&e, &t, x)) {
                 return;
             }
             if let Kind::Likes(n) = &e.kind {
@@ -1601,7 +1682,7 @@ impl State {
             i.subscribers.push((number, sender));
             let missed = i.recent.iter().filter(|(n, _)| seen.is_some_and(|v| *n > v)).map(|(_, text)| &**text);
             // Nobody should have to guess whether there is a live right now.
-            let connection = i.complete("connection", json!({"live": i.phase == Phase::Live}));
+            let connection = i.complete("connection", json!({"live": i.is_live()}));
             (number, missed.collect::<String>() + &format!("id: {}\ndata: {connection}\n\n", i.events))
         });
         (number, start, receiver)
@@ -1628,8 +1709,9 @@ impl State {
                 "program": env!("CARGO_PKG_NAME"),
                 "version": env!("CARGO_PKG_VERSION"),
                 "api": API_VERSION,
-                "host": i.target,
-                "live": i.target.is_some() && i.phase == Phase::Live,
+                "host": i.host(),
+                "live": i.is_live(),
+                "platforms": i.followed(),
                 "paused": paused,
                 "muted": muted,
                 "pending": pending,
@@ -1820,11 +1902,21 @@ impl State {
     pub fn wait_for_target(&self) -> (String, Session<'_>) {
         let mut i = self.inner.lock().unwrap();
         loop {
-            if let Some(username) = i.target.clone() {
-                return (username, Session { state: self, command: i.command });
+            let link = &i.links[Platform::TikTok as usize];
+            if let Some(username) = link.target.clone() {
+                return (username, Session { state: self, platform: Platform::TikTok, command: link.command });
             }
             i = self.target_changed.wait(i).unwrap();
         }
+    }
+
+    /// The same for any other platform, but without waiting: with None, its thread is no longer needed.
+    pub fn next_target(&self, platform: Platform) -> Option<(String, Session<'_>)> {
+        self.with(|i, _| {
+            let link = &mut i.links[platform as usize];
+            link.running = link.target.is_some();
+            Some((link.target.clone()?, Session { state: self, platform, command: link.command }))
+        })
     }
 
     /// What an overlay sees. Only what that module needs is computed.
@@ -1836,7 +1928,8 @@ impl State {
                 "feed" => {
                     let recent = |l: &&Line| own.seconds == 0 || x.now - l.at < u64::from(own.seconds) * 1000;
                     let visible = |l: &&Line| !["system", "failure"].contains(&l.kind) && !l.hidden && own.shows(l.kind);
-                    i.feed.iter().filter(visible).filter(recent).map(|l| i.with_photos(l.json(), l.from.as_ref())).collect()
+                    let several = i.config.channels().len() > 1;
+                    i.feed.iter().filter(visible).filter(recent).map(|l| i.with_photos(l.json(several), l.from.as_ref())).collect()
                 }
                 "alerts" => i
                     .alerts
@@ -1923,11 +2016,13 @@ impl State {
         #[cfg(not(windows))]
         let window_ram = None::<u64>;
         self.with(|i, x| {
+            let several = i.config.channels().len() > 1;
             json!({
                 "v": i.changes,
-                "username": i.target,
-                "connected": i.phase == Phase::Live,
-                "waiting": i.phase == Phase::Waiting,
+                "username": i.host(),
+                "platforms": i.followed(),
+                "connected": i.is_live(),
+                "waiting": !i.is_live() && i.links.iter().any(|l| l.phase == Phase::Waiting),
                 "robot": i.robot,
                 "update": i.new_version.as_ref().filter(|_| i.config.check_updates).map(|r| json!({"version": r.version, "page": updates::page(&r.version), "store": updates::from_store(), "here": r.hash.is_some(), "updating": i.updating})),
                 "app": env!("CARGO_PKG_VERSION"),
@@ -1938,7 +2033,7 @@ impl State {
                 "voice_ram": i.voice_ram,
                 "window_ram": window_ram,
                 // If the app restarted, the numbers start over.
-                "feed": i.feed.iter().filter(|l| l.n > from || from > i.counter || from < i.hidden_at).map(Line::for_the_panel).collect::<Vec<_>>(),
+                "feed": i.feed.iter().filter(|l| l.n > from || from > i.counter || from < i.hidden_at).map(|l| l.for_the_panel(several)).collect::<Vec<_>>(),
                 // Brings all the lines again, because some were hidden or came back.
                 "review": from < i.hidden_at,
                 "counter": i.counter,
@@ -2021,13 +2116,18 @@ impl Speech {
 }
 
 impl Line {
-    fn json(&self) -> Value {
-        json!({"n": self.n, "kind": self.kind, "nick": self.nick, "text": self.text})
+    /// `several`: there are messages from more than one platform, so each one says where it is from.
+    fn json(&self, several: bool) -> Value {
+        let mut v = json!({"n": self.n, "kind": self.kind, "nick": self.nick, "text": self.text});
+        if let Some(e) = self.from.as_ref().filter(|e| several && e.who.id != 0) {
+            v["platform"] = json!(e.who.platform);
+        }
+        v
     }
 
     /// Also who it is: the menu of each message needs it.
-    fn for_the_panel(&self) -> Value {
-        let mut v = if self.hidden { json!({"n": self.n, "hidden": true}) } else { self.json() };
+    fn for_the_panel(&self, several: bool) -> Value {
+        let mut v = if self.hidden { json!({"n": self.n, "hidden": true}) } else { self.json(several) };
         if let Some(e) = &self.from {
             v["id"] = e.who.id.to_string().into();
             v["username"] = e.who.username.as_str().into();
@@ -2040,6 +2140,7 @@ impl Line {
 /// One specific connection command; it stops being current when another arrives.
 pub struct Session<'a> {
     state: &'a State,
+    platform: Platform,
     command: u64,
 }
 
@@ -2047,15 +2148,15 @@ impl Session<'_> {
     pub fn finish(self, reason: &str) {
         self.state.notice(reason);
         self.if_current(|i, x| {
-            i.set_phase(Phase::Connecting, x);
-            i.target = None;
+            i.set_phase(self.platform, Phase::Connecting, x);
+            i.links[self.platform as usize].target = None;
         });
     }
 
     /// What arrives late from the previous live must not count in the new one.
     fn if_current(&self, f: impl FnOnce(&mut Inner, &Context)) {
         self.state.change(|i, x| {
-            if i.command == self.command {
+            if i.links[self.platform as usize].command == self.command {
                 f(i, x);
             }
         });
@@ -2075,7 +2176,7 @@ impl Listener for Session<'_> {
     fn follow(&mut self) -> bool {
         self.state.check(|i, x| {
             i.close_streaks(x);
-            i.command == self.command
+            i.links[self.platform as usize].command == self.command
         })
     }
 
@@ -2101,7 +2202,7 @@ impl Listener for Session<'_> {
     }
 
     fn phase(&mut self, phase: Phase) {
-        self.if_current(|i, x| i.set_phase(phase, x));
+        self.if_current(|i, x| i.set_phase(self.platform, phase, x));
         if phase == Phase::Live {
             self.notice("Connected to the live.");
         }
@@ -2109,6 +2210,32 @@ impl Listener for Session<'_> {
 
     fn robot(&mut self) {
         self.if_current(|i, _| i.robot = true);
+    }
+
+    fn notice(&mut self, text: &str) {
+        self.state.notice(text);
+    }
+}
+
+impl platforms::Listener for Session<'_> {
+    fn event(&mut self, mut e: Event) {
+        e.who.platform = self.platform;
+        Listener::event(self, e);
+    }
+
+    fn follow(&mut self) -> bool {
+        Listener::follow(self)
+    }
+
+    fn phase(&mut self, phase: Phase) {
+        let mut new = false;
+        self.if_current(|i, x| {
+            new = i.links[self.platform as usize].phase != phase;
+            i.set_phase(self.platform, phase, x);
+        });
+        if new && phase == Phase::Live {
+            self.state.notice(&format!("Connected to {}.", self.platform.name()));
+        }
     }
 
     fn notice(&mut self, text: &str) {
@@ -2343,7 +2470,7 @@ mod tests {
         });
         let received = read_events(&channel.try_iter().map(|t| t.to_string()).collect::<String>());
         let ana = json!({
-            "id": i64::MAX.to_string(), "nick": "Ana", "username": "ana_1", "photo": "https://x/1", "kind": "gift", "host": "", "blocked": false,
+            "platform": "tiktok", "id": i64::MAX.to_string(), "nick": "Ana", "username": "ana_1", "photo": "https://x/1", "kind": "gift", "host": "", "blocked": false,
             "gift": "Pegasus", "gift_id": 1, "gift_text": "un Pegaso", "count": 1, "diamonds": 5, "text": "¡Ana te envió un Pegaso!",
             "roles": Roles::default(), "gift_image": "https://x/pegaso",
         });
@@ -2381,9 +2508,66 @@ mod tests {
     }
 
     #[test]
+    fn several_platforms_at_once() {
+        let mut c = Config { username: "ana".into(), ..Config::for_language("en") };
+        (c.platforms.twitch.on, c.platforms.twitch.channel) = (true, "ana_tv".into());
+        let (e, _rx) = state(c.clone());
+        let started = Arc::new(Mutex::new(Vec::new()));
+        let seen = started.clone();
+        _ = e.start_reader.set(Box::new(move |p| seen.lock().unwrap().push(p)));
+        e.connect(&[(Platform::TikTok, "ana".into()), (Platform::Twitch, "ana_tv".into())]);
+        assert_eq!(*started.lock().unwrap(), [Platform::Twitch]);
+        let (channel, mut twitch) = e.next_target(Platform::Twitch).unwrap();
+        assert_eq!(channel, "ana_tv");
+        // Being live on one of them is being live.
+        platforms::Listener::phase(&mut twitch, Phase::Live);
+        assert!(e.is_live());
+        assert_eq!(e.panel(0)["platforms"], json!({"tiktok": {"channel": "ana", "phase": "connecting"}, "twitch": {"channel": "ana_tv", "phase": "live"}}));
+        // The same name on two platforms is two people.
+        platforms::Listener::event(&mut twitch, ev(-7, Kind::Chat("hello".into())));
+        e.with(|i, x| i.event(ev(7, Kind::Chat("hello there".into())), x));
+        let lines = e.public("feed")["data"].clone();
+        assert_eq!((&lines[0]["platform"], &lines[1]["platform"]), (&json!("twitch"), &json!("tiktok")));
+        // Turning one off does not touch the other, nor what was counted.
+        let mut off = c.clone();
+        off.platforms.twitch.on = false;
+        put(&e, off);
+        assert!(!platforms::Listener::follow(&mut twitch) && !e.is_live() && e.next_target(Platform::Twitch).is_none());
+        e.with(|i, _| assert_eq!((i.host().unwrap().as_str(), i.stats.messages), ("ana", 2)));
+        // And with nothing connected, the settings connect nothing.
+        e.connect(&[]);
+        put(&e, c);
+        assert!(e.panel(0)["username"].is_null() && started.lock().unwrap().len() == 1);
+        // Saving for the first time the username that is already followed does not cut it.
+        let (e, _rx) = state(Config::for_language("en"));
+        e.connect(&[(Platform::TikTok, "ana".into())]);
+        let mut session = e.wait_for_target().1;
+        put(&e, Config { username: "ana".into(), ..Config::for_language("en") });
+        assert!(session.follow());
+    }
+
+    #[test]
+    fn each_platform_has_its_voice_and_who_is_read() {
+        let mut c = Config::for_language("en");
+        c.audience.everyone = false;
+        c.platforms.kick.voice.voice = "piper:en_US-x".into();
+        c.platforms.twitch.read = "subscribers".into();
+        c.platforms.youtube.read = "anything".into();
+        let c = c.normalize();
+        let from =
+            |platform, roles| Event { who: Person { id: -1, nick: "u".into(), platform, roles, ..Default::default() }, kind: Kind::Chat("hello".into()) };
+        let read = |p, r| notices::reading(&from(p, r), &c, None).is_some();
+        let (nobody, subscriber) = (Roles::default(), Roles { subscriber: true, ..Default::default() });
+        assert!(!read(Platform::TikTok, nobody) && read(Platform::Kick, nobody) && read(Platform::YouTube, nobody));
+        assert!(!read(Platform::Twitch, nobody) && read(Platform::Twitch, subscriber));
+        assert_eq!(people::voice_for(&from(Platform::Kick, nobody), &c).unwrap().voice, "piper:en_US-x");
+        assert!(people::voice_for(&from(Platform::Twitch, nobody), &c).is_none());
+    }
+
+    #[test]
     fn the_api_tells_when_it_starts_and_ends() {
         let (e, _rx) = state(Config::for_language("es"));
-        e.with(|i, _| (i.stats_of, i.target) = ("ana".into(), Some("ana".into())));
+        e.with(|i, _| (i.stats_of, i.links[0].target) = ("ana".into(), Some("ana".into())));
         let (_, _, channel) = e.subscribe(None);
         let live = || channel.try_iter().flat_map(|t| read_events(&t)).map(|(_, v)| (v["live"] == true, v["host"].to_string())).collect::<Vec<_>>();
         let mut session = e.wait_for_target().1;
@@ -2394,7 +2578,7 @@ mod tests {
         assert_eq!((&e.api_summary()["host"], &e.api_summary()["live"]), (&json!("ana"), &json!(true)));
 
         // Whatever still arrives from the live we just left does not count.
-        e.connect(None);
+        e.connect(&[]);
         session.event(ev(1, gift(5)));
         session.phase(Phase::Live);
         assert_eq!(live(), [(false, "\"ana\"".into())]);
@@ -2475,7 +2659,7 @@ mod tests {
         let e: &'static State = Box::leak(Box::new(e));
         assert_eq!(e.update(), Err("There is no newer version."));
         e.new_version(Some(updates::Release { version: "99.0.0".into(), hash: None }));
-        e.with(|i, x| i.set_phase(Phase::Live, x));
+        e.with(|i, x| i.set_phase(Platform::TikTok, Phase::Live, x));
         assert!(e.is_live());
         assert_eq!(e.update(), Err("You are live: update when it ends."));
     }
@@ -2490,7 +2674,7 @@ mod tests {
         chat("yo");
         assert_eq!(e.with(|i, _| i.raffle.json()["participants"].clone()), 1);
         // With the live on, a test stays out of what is at stake.
-        e.with(|i, x| i.set_phase(Phase::Live, x));
+        e.with(|i, x| i.set_phase(Platform::TikTok, Phase::Live, x));
         e.open_raffle("va").unwrap();
         chat("va");
         assert_eq!(e.with(|i, _| i.raffle.json()["participants"].clone()), 0);
@@ -2913,7 +3097,7 @@ mod tests {
         at(0);
         at(500_000);
         assert_eq!(said(), 0);
-        e.with(|i, x| i.set_phase(Phase::Live, x));
+        e.with(|i, x| i.set_phase(Platform::TikTok, Phase::Live, x));
         at(500_001);
         at(560_000);
         assert_eq!(said(), 0);

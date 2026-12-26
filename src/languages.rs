@@ -281,6 +281,23 @@ mod tests {
         }
     }
 
+    /// What the readers of each platform tell, which starts in lower case because the name of the platform goes before.
+    #[test]
+    fn what_the_platforms_tell_is_translated() {
+        let es = group("es", "texts");
+        for source in [include_str!("twitch.rs"), include_str!("youtube.rs"), include_str!("kick.rs")] {
+            let code = source.split("#[cfg(test)]").next().unwrap();
+            let sentence = |t: &&str| t.starts_with(|c: char| c.is_ascii_lowercase()) && t.contains(' ') && t.ends_with('.');
+            let told: Vec<_> =
+                code.lines().filter(|l| !l.trim_start().starts_with("//")).flat_map(|l| l.split('"').skip(1).step_by(2)).filter(sentence).collect();
+            assert!(told.len() > 5);
+            for text in told {
+                let key = text.replace("{channel}", "{}");
+                assert!(es.contains_key(&key), "not translated: {text}");
+            }
+        }
+    }
+
     #[test]
     fn pages_are_translated() {
         let es = group("es", "texts");

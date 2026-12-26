@@ -2,6 +2,7 @@
 //! command.
 
 use crate::config::{Audience, Config, OwnVoice};
+use crate::platforms::Platform;
 use crate::tiktok::{Event, Kind, Person, Roles};
 use crate::{languages, text};
 
@@ -33,6 +34,19 @@ pub fn is_read(r: Roles, a: &Audience) -> bool {
         || a.club && r.club >= a.club_level.max(1)
 }
 
+/// Whether their messages are read. Outside TikTok nothing says who follows, so each platform has its own choice.
+pub fn is_heard(q: &Person, c: &Config) -> bool {
+    if q.platform == Platform::TikTok {
+        return is_read(q.roles, &c.audience);
+    }
+    match c.platforms.of(q.platform).read.as_str() {
+        "subscribers" => q.roles.subscriber || q.roles.is_boss(),
+        "moderators" => q.roles.is_boss(),
+        "nobody" => false,
+        _ => true,
+    }
+}
+
 /// Whether a rule for that group applies. What is not known does not fire for everyone.
 pub fn is_in(r: Roles, group: &str) -> bool {
     match group {
@@ -46,12 +60,16 @@ pub fn is_in(r: Roles, group: &str) -> bool {
     }
 }
 
-/// The voice chosen for that person or, if they have none, for a gift of that size.
+/// The voice chosen for that person or, if they have none, for a gift of that size or for their platform.
 pub fn voice_for<'a>(e: &Event, c: &'a Config) -> Option<&'a OwnVoice> {
-    c.person_voices.iter().find(|v| is(&e.who, &v.who)).or_else(|| {
-        let Kind::Gift { diamonds, .. } = &e.kind else { return None };
-        c.gift_voices.iter().filter(|v| *diamonds >= v.from).max_by_key(|v| v.from)
-    })
+    c.person_voices
+        .iter()
+        .find(|v| is(&e.who, &v.who))
+        .or_else(|| {
+            let Kind::Gift { diamonds, .. } = &e.kind else { return None };
+            c.gift_voices.iter().filter(|v| *diamonds >= v.from).max_by_key(|v| v.from)
+        })
+        .or_else(|| Some(&c.platforms.of(e.who.platform).voice).filter(|v| **v != OwnVoice::default()))
 }
 
 /// What a moderator can ask for from the chat.

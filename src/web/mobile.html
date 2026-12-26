@@ -61,6 +61,7 @@
   #feed:empty::before { content: attr(data-empty); color: var(--soft); }
   #feed > div { padding: 3px 0; animation: login .18s ease-out; content-visibility: auto; contain-intrinsic-height: auto 30px; }
   #feed b { color: #7fe9e4; font-weight: 600; unicode-bidi: isolate; }
+  #feed .platform { width: 17px; height: 17px; vertical-align: -2px; }
   #feed .system { color: var(--soft); font-size: 14px; }
   #feed .failure { color: var(--bad); }
   #feed .gift, #feed .goal { color: var(--highlight); font-weight: 600; }
@@ -160,7 +161,7 @@
   @media (min-width: 721px) and (min-height: 521px) { body { max-width: 640px; margin: auto; border-inline: 1px solid var(--line); } }
 </style>
 <header>
-  <div><h1><button id="title" title="Change username"><img src="/icon.svg" alt="" width="24" height="24"><span>Cenzontle Live</span></button></h1><span id="state" role="status"></span></div>
+  <div><h1><button id="title" title="My accounts"><img src="/icon.svg" alt="" width="24" height="24"><span>Cenzontle Live</span></button></h1><span id="state" role="status"></span></div>
   <button id="connection" class="primary">Connect</button>
 </header>
 <main tabindex="-1">
@@ -168,7 +169,8 @@
     <dl id="stats"></dl>
     <div id="live-alerts">
       <form id="start" class="box" hidden>
-        <label>Your TikTok username <input name="username" placeholder="without @" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" required></label>
+        <label>Where you go live <select name="where"></select></label>
+        <label>Your username there <input name="username" placeholder="without @" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" required></label>
         <button class="primary">Connect</button>
       </form>
       <div id="or-remote" class="box links" hidden><a href="/#remote" data-icon="phone">Control my computer from here</a></div>
@@ -349,6 +351,7 @@ function addToChat(lines) {
   if (!lines.length) return;
   feed.append(...lines.map(l => {
     const e = fromSomeone(el("div", { className: l.kind }), l);
+    if (l.platform) e.append(platformIcon(l.platform), " ");
     if (l.kind === "chat") e.append(el("b", { textContent: l.nick }), " ");
     e.append(["system", "failure"].includes(l.kind) ? fromApp(l.text) : l.text);
     return e;
@@ -371,10 +374,10 @@ function receive(d) {
   if (down) { down = false; notify(""); setListening(); }
   const enabled = d.username !== null;
   reportErrors(d);
-  write($("#title span"), d.username || config?.username ? "@" + (d.username || config.username) : "Cenzontle Live");
+  showName();
   write($("#connection"), t(!enabled ? "Connect" : d.waiting ? "Stop waiting" : "Disconnect"));
   $("#connection").className = enabled ? "" : "primary";
-  write($("#state"), t(d.connected ? "Live now" : d.waiting ? "Not live" : enabled ? "Connecting…" : "Disconnected"));
+  write($("#state"), t(d.connected ? d.platforms.tiktok?.phase === "live" ? "Live now" : "Connected" : d.waiting ? "Not live" : enabled ? "Connecting…" : "Disconnected"));
   $("#state").dataset.phase = d.connected ? "now" : d.waiting ? "off" : enabled ? "wait" : "";
   $("#robot").hidden = !d.robot || !environment.can_visit;
   $("[data-command=pause]").setAttribute("aria-pressed", d.paused);
@@ -441,23 +444,33 @@ document.addEventListener("click", e => {
 });
 const onSend = (f, job) => f.addEventListener("submit", e => { e.preventDefault(); document.activeElement?.blur(); attempt(job).then(() => now.hurry()); });
 $("#connection").onclick = () => {
-  if (!panel?.username && !config?.username) return askUsername(true);
+  if (!panel?.username && !accounts().length) return askUsername(true);
   attempt(() => send(panel?.username != null ? "/disconnect" : "/connect")).then(() => now.hurry());
 };
 onSend($("#start"), async () => {
-  await save({ username: onlyUsername($("#start input").value) });
+  const key = $("#start select").value, typed = $("#start input").value, platforms = structuredClone(config.platforms);
+  Object.assign(platforms[key], { on: true }, key === "tiktok" ? {} : { channel: typed });
+  // Whoever is only on another one does not need TikTok's.
+  await save(key === "tiktok" ? { username: onlyUsername(typed), platforms } : { platforms });
   await load();
   await send("/connect");
 });
+$("#start select").append(...Object.entries(PLATFORMS).map(([key, { name }]) => new Option(name, key)));
+/** The channels that are on, as in the panel. */
+const accounts = () => !config ? [] : Object.keys(PLATFORMS).filter(key => config.platforms[key].on).map(key => key === "tiktok" ? config.username : config.platforms[key].channel).filter(Boolean);
+function showName() {
+  const names = panel?.username != null ? Object.keys(PLATFORMS).flatMap(key => panel.platforms[key]?.channel ?? []) : accounts();
+  write($("#title span"), names.length ? `@${names[0]}${names.length > 1 ? ` +${names.length - 1}` : ""}` : "Cenzontle Live");
+}
 /** While typing, the other connect button is not needed. */
 function askUsername(yes) {
   $("#start").hidden = !yes;
-  $("#connection").hidden = yes && !config.username;
+  $("#connection").hidden = yes && !accounts().length;
   if (!yes) return;
   location.replace("#live");
   $("#start input").focus();
 }
-$("#title").onclick = () => askUsername($("#start").hidden);
+$("#title").onclick = () => accounts().length ? openSheet("/#accounts", t("My accounts"), $("#title")) : askUsername($("#start").hidden);
 onSend($("#say"), async () => { const c = $("#say input"); if (c.value.trim()) await send("/say", { text: c.value }); c.value = ""; });
 onSend($("#raffle"), () => send("/raffle", { word: $("#raffle input").value }));
 onSend($("#poll"), () => send("/poll", { question: $("[name=question]").value, options: [...document.querySelectorAll("#options input")].map(c => c.value) }));
@@ -511,12 +524,11 @@ async function load() {
   for (const c of settings) { const [place, key] = within(c); if (c.type === "checkbox") c.checked = place[key]; else c.value = place[key]; showValue(c); }
   document.body.classList.toggle("on-phone", environment.android); // hides what the audience could only follow in an overlay
   onlySpokenGames(environment.android);
-  $("#start").hidden = !!config.username;
-  $("#or-remote").hidden = !environment.android || !!config.username;
+  $("#start").hidden = !!accounts().length;
+  $("#or-remote").hidden = !environment.android || !!accounts().length;
   $("#stop-remote").hidden = !controlling();
-  $("#connection").hidden = !config.username;
-  $("#start input").value = config.username;
-  if (panel) write($("#title span"), config.username ? "@" + (panel.username || config.username) : "Cenzontle Live");
+  $("#connection").hidden = !accounts().length;
+  if (panel) showName();
   setLinks();
   setListening();
 }
@@ -535,12 +547,15 @@ document.addEventListener("click", e => {
   const a = e.target.closest(".links a");
   if (!a || e.ctrlKey || e.metaKey) return;
   e.preventDefault();
-  history.pushState({ sheet: true }, "");
-  openSince = a;
-  for (const other of document.body.children) other.inert = true;
-  sheet = el("iframe", { id: "sheet", src: a.href, title: a.textContent, onload() { sheet.contentWindow.focus(); } });
-  document.body.append(sheet);
+  openSheet(a.href, a.textContent, a);
 });
+function openSheet(src, title, since) {
+  history.pushState({ sheet: true }, "");
+  openSince = since;
+  for (const other of document.body.children) other.inert = true;
+  sheet = el("iframe", { id: "sheet", src, title, onload() { sheet.contentWindow.focus(); } });
+  document.body.append(sheet);
+}
 addEventListener("popstate", () => {
   if (!sheet || history.state?.sheet) return;
   sheet.remove();

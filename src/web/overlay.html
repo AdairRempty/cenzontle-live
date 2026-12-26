@@ -33,6 +33,7 @@
   .gift, .goal { color: #cbb5ff; }
   .follow, .subscription { color: #ff9db8; }
   h2 { margin: 0 0 .27em; font-size: .95em; }
+  .platform { width: 1.05em; height: 1.05em; margin-right: .3em; vertical-align: -.15em; fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); }
   .photo { width: 1.5em; height: 1.5em; margin-right: .35em; border-radius: 50%; object-fit: cover; vertical-align: middle; }
   .drawing { width: 1.5em; height: 1.5em; margin-left: .3em; object-fit: contain; vertical-align: middle; }
   .row { display: flex; gap: .5em; margin-top: .2em; align-items: center; text-align: left; }
@@ -450,7 +451,7 @@ const paint = {
       if (spot?.dataset.n === String(l.n)) { spot = spot.nextSibling; continue; }
       const nick = el("nick", l.nick + ": ");
       nick.style.display = "inline";
-      const e = el("line " + l.kind, "", ...fromTikTok("photo", l.photo), ...(l.kind === "chat" ? [nick, l.text] : withNick(l.nick, l.text)), ...fromTikTok("drawing", l.drawing));
+      const e = el("line " + l.kind, "", ...l.platform ? [platformIcon(l.platform)] : [], ...fromTikTok("photo", l.photo), ...(l.kind === "chat" ? [nick, l.text] : withNick(l.nick, l.text)), ...fromTikTok("drawing", l.drawing));
       e.dataset.n = l.n;
       box.insertBefore(e, spot);
     }

@@ -13,7 +13,7 @@ significa cada opción está en la **Ayuda** de la app, al final del menú.
 ## Qué necesitas
 
 - Windows 10 u 11, Linux de 64 bits (Ubuntu 22.04, Debian 12 o posterior) o Android 6 o posterior.
-- Una cuenta de TikTok que pueda transmitir. Ni contraseña ni clave de transmisión.
+- Una cuenta que pueda transmitir en TikTok, Twitch, YouTube o Kick. Ni contraseña ni clave de transmisión.
 - Para mostrar overlays: TikTok LIVE Studio, OBS o cualquier programa que acepte enlaces.
 
 ## Tu primer directo
@@ -21,7 +21,7 @@ significa cada opción está en la **Ayuda** de la app, al final del menú.
 ![El panel, con el usuario, la prueba de la voz, los overlays y el regalo de mentira marcados](first-live.webp)
 
 1. Abre el programa. Se abre el panel. Si Windows muestra un aviso, [lee esto antes](#windows-dice-que-protegió-tu-pc).
-2. Escribe tu usuario y pulsa **Conectar**. Puedes hacerlo antes de empezar: te espera.
+2. Pulsa **Agrega tu cuenta**, escribe tu usuario de donde haces directo y pulsa **Conectar**. Puedes hacerlo antes de empezar: te espera.
 3. En **Voz**, pulsa **Probar voz**. Si quieres una más natural, descárgala ahí mismo.
 4. En **Overlays**, copia el enlace del que quieras y agrégalo a tu programa:
    - TikTok LIVE Studio: fuente «Enlace» ([con imágenes](#poner-overlays-en-tu-directo)). No acepta enlaces con una IP; el panel los copia ya listos.
@@ -36,6 +36,33 @@ queda su icono junto al reloj: su menú abre el panel, lo pasa a tu navegador, s
 pestaña de tu navegador, y cerrarla no detiene la app. **Cerrar la app**, en el panel, sirve en cualquier computadora.
 
 ## Cómo…
+
+### Hacer directo en Twitch, YouTube o Kick
+
+![Mis cuentas: una línea por plataforma, con el usuario y lo que se puede cambiar en cada una](accounts.webp)
+
+En **Ajustes** › **Mis cuentas** hay una línea por plataforma. Escribe tu usuario y se enciende sola. Si transmites en varias a la vez,
+enciéndelas todas: sus chats se leen juntos y cada mensaje lleva el dibujo de su plataforma, en el panel y en el overlay del chat.
+Puedes encenderlas y apagarlas en pleno directo. Lo que está apagado no gasta nada.
+
+- **YouTube:** tu @canal. Si el directo no está listado, pega mejor su enlace.
+- **Su voz y a quién leer:** otra voz para esa plataforma, o solo sus suscriptores o moderadores. La voz propia de una persona va
+  primero, y lo que bloqueas también.
+
+No todas cuentan lo mismo:
+
+| | TikTok | Twitch | YouTube | Kick |
+|---|---|---|---|---|
+| Chat, con moderadores y suscriptores | Sí | Sí | Sí | Sí |
+| Overlays, juegos de chat, sorteos, encuestas y canciones desde el chat | Sí | Sí | Sí | Sí |
+| Regalos, me gusta, seguidores, quién entra y cuántos miran | Sí | No | No | No |
+| El chat se lee antes de empezar el directo | No | Sí | No | Sí |
+
+Un mensaje pagado de YouTube se lee como los demás, sin decir cuánto.
+
+**No es oficial.** Ninguna de estas plataformas ofrece una forma documentada de leer el chat de un directo sin cuenta, así que la app lee
+lo que ve cualquier visitante. Si una lo cambia, esa se detiene hasta actualizar la app y las demás siguen. La app dice quién es y no
+finge ser una persona: si una plataforma no la deja entrar, te lo dice y lo intenta más tarde.
 
 ### Usarla desde el celular
 
@@ -507,9 +534,9 @@ Busca lo que ves. Lo que va entre comillas son las palabras que muestra la app, 
 
 | Ves | Significa | Qué hacer |
 |---|---|---|
-| «En vivo» | Está conectada y lee tu directo | Nada |
+| «En vivo» o «Conectado» | Está conectada y lee tu chat | Nada |
 | «No está en vivo» | El usuario es correcto, pero esa cuenta aún no transmite | Nada. Mira cada 45 segundos y se conecta sola |
-| «Conectando…» | Está llamando a TikTok, o lo intenta otra vez tras un corte | Espera. Reintenta sola, como mucho cada minuto |
+| «Conectando…» | Está llamando a la plataforma, o lo intenta otra vez tras un corte | Espera. Reintenta sola, como mucho cada minuto |
 | «Desconectado» | No sigue ningún directo | Pulsa **Conectar** |
 
 #### «Ese usuario no existe en TikTok.»
@@ -518,6 +545,18 @@ Busca lo que ves. Lo que va entre comillas son las palabras que muestra la app, 
 
 **Qué hacer:** escribe el que va después de la @ en tu perfil de TikTok. No es el nombre en letras grandes: ese puede llevar
 espacios y emojis. Luego pulsa **Conectar** otra vez.
+
+#### «Twitch: …», «YouTube: …» o «Kick: …»
+
+Tras el nombre va lo que pasó con esa plataforma. Las demás siguen.
+
+| Dice | Qué hacer |
+|---|---|
+| «ese canal no existe» o «no encuentra el canal» | Escríbelo como en la dirección de tu canal |
+| «quiere comprobar que hay una persona» | YouTube no confía en tu red. Prueba desde otra, como los datos de tu celular, y sin VPN. En un servidor es lo normal |
+| «no dejó entrar a la app» | Kick no confía en tu red o en la app. Espera: lo intenta otra vez sola |
+| «en tu país no muestra nada hasta aceptar sus cookies» | Por ahora no se puede leer desde ahí |
+| «su página cambió» o «cambió cómo funciona su chat» | Mira si hay una versión nueva en **Ajustes** › **Actualizaciones** |
 
 #### Dice «No está en vivo», pero sí estás transmitiendo
 

@@ -13,7 +13,7 @@ steps. What each option means is in the app's own **Help**, at the bottom of the
 ## What you need
 
 - Windows 10 or 11, 64-bit Linux (Ubuntu 22.04, Debian 12 or later), or Android 6 or later.
-- A TikTok account that can go live. No password and no stream key.
+- An account that can go live on TikTok, Twitch, YouTube or Kick. No password and no stream key.
 - To show overlays: TikTok LIVE Studio, OBS or any program that accepts links.
 
 ## Your first live
@@ -21,7 +21,7 @@ steps. What each option means is in the app's own **Help**, at the bottom of the
 ![The panel, with the username, the test of the voice, the overlays and the pretend gift marked](first-live.webp)
 
 1. Open the program. The panel opens. If Windows shows a warning, [read this first](#windows-says-it-protected-your-pc).
-2. Type your username and press **Connect**. You can do it before going live: it waits for you.
+2. Press **Add your account**, type your username where you go live and press **Connect**. You can do it before going live: it waits for you.
 3. In **Voice**, press **Test voice**. If you want a more natural one, download it right there.
 4. In **Overlays**, copy the link of the one you want and add it to your program:
    - TikTok LIVE Studio: a “Link” source ([with pictures](#put-overlays-in-your-live)). It does not accept links with an IP; the panel copies them ready for it.
@@ -36,6 +36,33 @@ its icon stays by the clock: its menu opens the panel, moves it to your browser,
 of your browser, and closing it does not stop the app. **Quit the app**, in the panel, does it on any computer.
 
 ## How to…
+
+### Go live on Twitch, YouTube or Kick
+
+![My accounts: a line for each platform, with the username and what can be changed for each one](accounts.webp)
+
+In **Settings** › **My accounts** there is a line for each platform. Type your username and it turns on by itself. If you go live on
+several at once, turn them all on: their chats are read together, and each message carries the drawing of its platform, in the panel
+and in the chat overlay. You can turn them on and off in the middle of a live. What is off uses nothing.
+
+- **YouTube:** your @channel. If the live is unlisted, paste its link instead.
+- **Its voice and who is read:** another voice for that platform, or only its subscribers or moderators. A person's own voice comes
+  first, and so does what you block.
+
+They do not all tell the same:
+
+| | TikTok | Twitch | YouTube | Kick |
+|---|---|---|---|---|
+| Chat, with moderators and subscribers | Yes | Yes | Yes | Yes |
+| Overlays, chat games, giveaways, polls and songs from the chat | Yes | Yes | Yes | Yes |
+| Gifts, likes, followers, joins and viewers | Yes | No | No | No |
+| The chat is read before going live | No | Yes | No | Yes |
+
+A paid YouTube message is read like the others, without its amount.
+
+**It is not official.** None of these platforms offers a documented way to read a live's chat without an account, so the app reads what
+any visitor sees. If one changes it, that one stops until the app is updated, and the others go on. The app says who it is and does not
+pretend to be a person: if a platform turns it away, it tells you and tries again later.
 
 ### Use it from your phone
 
@@ -502,9 +529,9 @@ Find what you see. The words between quotes are the ones the app shows, in the p
 
 | You see | It means | What to do |
 |---|---|---|
-| “Live now” | It is connected and reading your live | Nothing |
+| “Live now” or “Connected” | It is connected and reading your chat | Nothing |
 | “Not live” | The username is right, but that account is not live yet | Nothing. It looks every 45 seconds and connects by itself |
-| “Connecting…” | It is calling TikTok, or trying again after a cut | Wait. It tries again by itself, at most a minute apart |
+| “Connecting…” | It is calling the platform, or trying again after a cut | Wait. It tries again by itself, at most a minute apart |
 | “Disconnected” | It follows no live | Press **Connect** |
 
 #### “That user does not exist on TikTok.”
@@ -513,6 +540,18 @@ Find what you see. The words between quotes are the ones the app shows, in the p
 
 **What to do:** type the one that comes after the @ in your TikTok profile. It is not the name in large letters: that one
 can have spaces and emojis. Then press **Connect** again.
+
+#### “Twitch: …”, “YouTube: …” or “Kick: …”
+
+After the name comes what happened with that platform. The others go on.
+
+| It says | What to do |
+|---|---|
+| “that channel does not exist” or “it can't find the channel” | Type it as in the address of your channel |
+| “it wants to check that a person is there” | YouTube does not trust your network. Try from another one, such as your phone's data, and without a VPN. On a server it is usual |
+| “it did not let the app in” | Kick does not trust your network or the app. Wait: it tries again by itself |
+| “in your country it shows nothing until you accept its cookies” | It can't be read from there for now |
+| “its page has changed” or “it changed how its chat works” | See if there is a new version in **Settings** › **Updates** |
 
 #### It says “Not live”, but you are live
 

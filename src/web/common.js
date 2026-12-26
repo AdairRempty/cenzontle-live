@@ -110,6 +110,24 @@ const ICONS = {
   spotify: "M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z",
   overlays: "M12 3l9 5-9 5-9-5zM3 13l9 5 9-5", vtuber: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8.5 14a4 4 0 0 0 7 0M9 9.5v.5M15 9.5v.5", "history-page": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
 };
+/** Where people can be watching. Its drawing is our own: a sign to tell them apart, not their logo. */
+const PLATFORMS = {
+  tiktok: { name: "TikTok", colour: "#ff5c7f", drawing: "M10 17.5a3 3 0 1 1-3-3M10 17.5V3.5c1 3 3.5 5 7 5.5" },
+  twitch: { name: "Twitch", colour: "#b48cff", drawing: "M4 4h16v10l-5 5h-3l-3 3v-3H4zM10 8.5v4M15 8.5v4" },
+  youtube: { name: "YouTube", colour: "#ff6b6b", drawing: "M5 5.5h14a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3zM10 9l5 3-5 3z" },
+  kick: { name: "Kick", colour: "#6ee75a", drawing: "M6 4v16M18 4l-9 8 9 8" },
+};
+for (const [key, p] of Object.entries(PLATFORMS)) ICONS[key] = p.drawing;
+/** Its colour helps, but its shape is enough. */
+function platformIcon(key) {
+  const svg = icon(key);
+  svg.classList.add("platform");
+  svg.style.stroke = PLATFORMS[key].colour;
+  svg.removeAttribute("aria-hidden");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", PLATFORMS[key].name);
+  return svg;
+}
 function icon(name) {
   const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"), stroke = document.createElementNS(NS, "path");
   svg.setAttribute("viewBox", "0 0 24 24");

@@ -9,11 +9,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- **Twitch, YouTube and Kick**: their chats are read too, alone or together with TikTok's. All it takes is your username in the new
+  **Settings** › **My accounts**. Each platform can have its own voice and who is read, and with several each message carries the
+  drawing of its own, in the panel and in the overlay. They are not official ways of reading: they may stop until the app is updated.
 - **Settings** › **Remote control**: control the app of your computer from any phone on the same wifi. Point the camera at the
   drawing, or let the Android app find the computer. It is off until you turn it on.
 
 ### Changed
 
+- The username is now in **Settings** › **My accounts**. At the top you see which accounts are on and how each one is going.
+- API: events made by a person bring `platform`, and `/panel` brings `platforms`.
 - The Android app on its own no longer shows what needs an overlay: timer, poll, marble race, counters, wheel, duel, auction and the
   chat games that are not said aloud.
 

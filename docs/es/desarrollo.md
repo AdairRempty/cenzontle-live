@@ -57,7 +57,9 @@ TTS_TEST_SERVER=127.0.0.1:9000 cenzontle-live prueba
 
 La primera línea se queda abierta: usa otra terminal para la segunda. El directo de `apagado` nunca empieza, y el de `short`
 termina a los pocos segundos. Con `python3 tests/fake_tiktok.py 9000 2 demo robot`, TikTok pide antes su comprobación. Para
-Spotify, `python3 tests/fake_spotify.py` y `TTS_TEST_SPOTIFY=127.0.0.1:9001`.
+Spotify, `python3 tests/fake_spotify.py` y `TTS_TEST_SPOTIFY=127.0.0.1:9001`. `fake_twitch.py`, `fake_youtube.py` y `fake_kick.py` van
+con `TTS_TEST_TWITCH`, `TTS_TEST_YOUTUBE` y `TTS_TEST_KICK`. Para probar 40 segundos un chat de verdad:
+`TRY=twitch:canal cargo test --lib try_a_real_one -- --ignored --nocapture`.
 
 En PowerShell: `$env:TTS_TEST_SERVER="127.0.0.1:9000"` antes de abrir la app.
 
@@ -69,6 +71,7 @@ En PowerShell: `$env:TTS_TEST_SERVER="127.0.0.1:9000"` antes de abrir la app.
 | `python3 tests/smoke.py <programa>` | La app entera contra el directo de mentira, su RAM, y que exista la API documentada |
 | `python3 tests/security.py <programa>` | Contraseñas, inyecciones, páginas ajenas, direcciones internas, y Streamer.bot contra `fake_streamerbot.py` |
 | `python3 tests/songs.py <programa>` | Las canciones, contra un TikTok y un Spotify de mentira |
+| `python3 tests/platforms.py <programa>` | Los chats de Twitch, YouTube y Kick junto a un directo de TikTok, todos de mentira, y que lo apagado no deje nada en marcha |
 | `python3 tests/obs.py <programa>` | El control de OBS, contra `fake_obs.py` |
 | `python3 tests/visit.py [programa]` | TikTok quiere comprobar que hay una persona: su ventana se abre, da la cookie y no deja nada. En Linux necesita Chrome |
 | `python3 tests/load.py <programa>` | Un directo enorme: 300,000 eventos en 30 segundos de 200,000 personas, con límites de RAM y CPU. Solo en Linux |

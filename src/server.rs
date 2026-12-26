@@ -729,11 +729,12 @@ fn run_command(p: &Request, state: &'static State) -> Result<(), (u16, String)> 
         "/connect" => {
             // With another user, only this once: it does not change the saved one.
             let requested = if p.body.is_empty() { String::new() } else { text(&data()?, "username") };
-            let username = Some(requested.trim().trim_start_matches('@').to_string()).filter(|u| !u.is_empty()).unwrap_or_else(|| state.config().username);
-            if username.is_empty() {
-                return Err(bad("Type the TikTok username first."));
+            let c = state.config();
+            let channels = if requested.trim().is_empty() { c.channels() } else { c.channels_with(&requested) };
+            if channels.is_empty() {
+                return Err(bad("Type your username first, in Settings › My accounts."));
             }
-            state.connect(Some(username));
+            state.connect(&channels);
             Ok(())
         }
         "/say" => {

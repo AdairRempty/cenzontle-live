@@ -16,6 +16,8 @@ use ureq::unversioned::transport::{DefaultConnector, NextTimeout};
 const NETWORK_TIMEOUT: Duration = Duration::from_secs(10);
 /// How often `Socket::receive` stops waiting for data so something else can be done.
 const READ_WAIT: Duration = Duration::from_secs(1);
+/// Cap of a page, once decompressed. YouTube's take 1 or 2 MB.
+const MAX_PAGE: u64 = 8 * 1024 * 1024;
 
 #[derive(Clone)]
 pub struct Server {
@@ -141,6 +143,14 @@ pub struct Reply {
     pub body: Vec<u8>,
 }
 
+impl Reply {
+    fn read(mut r: ureq::http::Response<ureq::Body>) -> Result<Self, String> {
+        let wait = r.headers().get("retry-after").and_then(|v| v.to_str().ok()).and_then(|v| v.trim().parse().ok());
+        let body = r.body_mut().with_config().limit(1024 * 1024).read_to_vec().map_err(|e| e.to_string())?;
+        Ok(Reply { state: r.status().as_u16(), wait, body })
+    }
+}
+
 impl Api {
     pub fn new() -> Self {
         let config = ureq::Agent::config_builder()
@@ -163,10 +173,27 @@ impl Api {
             let p = self.0.get(url);
             if let Some(b) = bearer { p.header("Authorization", b) } else { p }.call()
         };
+        Reply::read(r.map_err(|e| e.to_string())?)
+    }
+
+    /// A public page or, with `json`, what that page asks for. Also returns where it sends to, without going there.
+    pub fn visit(&self, url: &str, user_agent: &str, json: Option<&serde_json::Value>) -> Result<(Reply, Option<String>), String> {
+        let r = if let Some(json) = json {
+            let p = self.0.post(url).header("User-Agent", user_agent).header("Accept-Encoding", "gzip");
+            p.header("Content-Type", "application/json").send(json.to_string().as_bytes())
+        } else {
+            self.0.get(url).header("User-Agent", user_agent).header("Accept-Encoding", "gzip").call()
+        };
         let mut r = r.map_err(|e| e.to_string())?;
-        let wait = r.headers().get("retry-after").and_then(|v| v.to_str().ok()).and_then(|v| v.trim().parse().ok());
-        let body = r.body_mut().with_config().limit(1024 * 1024).read_to_vec().map_err(|e| e.to_string())?;
-        Ok(Reply { state: r.status().as_u16(), wait, body })
+        let header = |name| r.headers().get(name).and_then(|v| v.to_str().ok()).map(|v| v.trim().to_string());
+        let (wait, to, compressed) =
+            (header("retry-after").and_then(|v| v.parse().ok()), header("location"), header("content-encoding").is_some_and(|e| e == "gzip"));
+        let mut body = vec![];
+        let reader = r.body_mut().with_config().limit(MAX_PAGE).reader();
+        let read =
+            if compressed { flate2::read::GzDecoder::new(reader).take(MAX_PAGE).read_to_end(&mut body) } else { reader.take(MAX_PAGE).read_to_end(&mut body) };
+        read.map_err(|e| e.to_string())?;
+        Ok((Reply { state: r.status().as_u16(), wait, body }, to))
     }
 }
 

@@ -9,11 +9,16 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y las 
 
 ### Agregado
 
+- **Twitch, YouTube y Kick**: también se leen sus chats, solos o junto al de TikTok. Basta tu usuario en los nuevos
+  **Ajustes** › **Mis cuentas**. Cada plataforma puede tener su voz y a quién leer, y con varias cada mensaje lleva el dibujo de la
+  suya, en el panel y en el overlay. No son formas oficiales de leer: pueden dejar de funcionar hasta actualizar la app.
 - **Ajustes** › **Control remoto**: controla la app de tu computadora desde cualquier celular en el mismo wifi. Apunta la cámara al
   dibujo, o deja que la app de Android encuentre la computadora. Está apagado hasta que lo activas.
 
 ### Cambiado
 
+- El usuario está ahora en **Ajustes** › **Mis cuentas**. Arriba se ve qué cuentas están encendidas y cómo va cada una.
+- API: los eventos de una persona traen `platform`, y `/panel` trae `platforms`.
 - La app de Android por sí sola ya no muestra lo que necesita un overlay: temporizador, encuesta, carrera de canicas, contadores,
   ruleta, duelo, subasta y los juegos de chat que no se dicen en voz alta.
 

@@ -45,6 +45,9 @@ socia, agencia o representante, y ellos no la han revisado ni aprobado.
 - Debes cumplir los [términos de servicio de TikTok](https://www.tiktok.com/legal/terms-of-service), sus normas de
   la comunidad y sus reglas de LIVE y de música. Lo que pase con tu cuenta, tu directo o tus ganancias lo decide
   TikTok: pregúntale a TikTok.
+- Si enciendes Twitch, YouTube o Kick, la app lee su chat público de la misma forma, como un visitante sin cuenta. Tampoco es de ellos
+  ni tiene relación con ellos. Esta forma de leer no es oficial y puede que sus reglas no la permitan: revísalas y decide si la
+  enciendes. Todo lo anterior vale también para ellos.
 - Si haces juegos, sorteos, encuestas o retos en tu directo, tú los organizas y respondes de sus reglas, premios y
   permisos.
 
@@ -79,7 +82,7 @@ mezcla, captura ni transmite música. El sonido sale de la app de Spotify, no de
 - La app guarda sus datos donde corre: tu configuración, los archivos que subes, las voces que descargas, un
   resumen de cada directo y las llaves de sesión de los servicios que conectas. El resumen puede incluir los
   nombres públicos de quienes participaron.
-- Se conecta a TikTok para leer tu directo; a GitHub y Hugging Face cuando descargas voces; a GitHub, una vez al
+- Se conecta a TikTok, y a Twitch, YouTube o Kick si los enciendes, para leer tu directo; a GitHub y Hugging Face cuando descargas voces; a GitHub, una vez al
   abrirse, para saber si hay una versión nueva, lo que puedes apagar en Ajustes; y, solo si los configuras, a Spotify, OBS, VTube Studio, Streamer.bot y los webhooks que escribas. Cada uno tiene su propia política de
   privacidad.
 - De Spotify usa solo la búsqueda de canciones, lo que está sonando, tu cola y el control de la reproducción. El
@@ -94,7 +97,7 @@ personas, debes darles a conocer estas condiciones y tu propia política de priv
 
 ## 7. Nombres de terceros
 
-Este es un proyecto independiente. No está afiliado, respaldado ni patrocinado por TikTok, Spotify, OBS, VTube
+Este es un proyecto independiente. No está afiliado, respaldado ni patrocinado por TikTok, Twitch, YouTube, Kick, Spotify, OBS, VTube
 Studio ni ninguna otra empresa mencionada. Sus nombres, logotipos y contenido son de sus dueños y se usan solo para
 decir con qué funciona la app.
 

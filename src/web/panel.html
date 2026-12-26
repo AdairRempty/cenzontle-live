@@ -64,7 +64,18 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   .skip:focus { left: 8px; top: 8px; z-index: 5; background: var(--background); padding: 8px; }
 
   header { grid-area: head; position: sticky; top: 0; z-index: 3; min-height: 61px; padding: 8px 16px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; background: var(--background); border-bottom: 1px solid var(--line); }
-  header input { width: 11em !important; }
+  #chosen-accounts a { display: flex; gap: 6px; align-items: center; min-height: 32px; padding: 2px 10px; border: 1px solid var(--border); border-radius: 16px; color: inherit; text-decoration: none; }
+  #chosen-accounts a:hover { background: var(--box); }
+  #chosen-accounts span { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .account-state::before { content: "●"; margin-right: 6px; color: var(--soft); }
+  .account-state[data-phase=live]::before { color: var(--ok); }
+  .account-state[data-phase=connecting]::before { color: var(--highlight); }
+  .account-state[data-phase=waiting]::before { content: "○"; }
+  .account { border-top: 1px solid var(--line); padding-top: 12px; }
+  .account > .row > label { flex: 0 0 8.5em; display: flex; gap: 8px; align-items: center; }
+  .account > .row > input { flex: 1 1 11em; min-width: 0; width: auto; }
+  .account details { margin-top: 10px; }
+  .account details > div { display: grid; gap: 12px; margin-top: 10px; }
   header .right { margin-left: auto; }
   #state::before { content: "●"; margin-right: 6px; color: var(--soft); }
   #state[data-phase=now]::before { color: var(--ok); }
@@ -120,6 +131,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   #feed { flex: 1; min-height: 160px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; overflow-wrap: anywhere; }
   #feed:empty::before { content: attr(data-empty); color: var(--soft); }
   #feed b { color: #7fe9e4; font-weight: 600; unicode-bidi: isolate; }
+  #feed .platform { width: 15px; height: 15px; vertical-align: -2px; }
   #feed .system { color: var(--soft); }
   #feed .failure { color: var(--bad); }
   #feed .gift, #feed .goal { color: var(--highlight); }
@@ -236,7 +248,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   <a class="skip" href="#content">Skip to settings</a>
   <a id="back" href="/mobile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Back</span></a>
   <h1><img src="/icon.svg" alt="" width="28" height="28">Cenzontle Live</h1>
-  <label class="row">Username <input name="username" form="config" placeholder="without @" autocomplete="off" spellcheck="false"></label>
+  <div id="chosen-accounts" class="row"></div>
   <button id="connection" class="primary">Connect</button>
   <span id="state" role="status"></span>
   <span id="brief" class="ok" role="status"></span>
@@ -280,7 +292,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
       <div class="box" id="first-steps" hidden>
         <div class="row"><h3 class="grows">Getting started</h3><button type="button" id="start-close" class="icon" data-icon="remove" title="Close" aria-label="Close"></button></div>
         <ol>
-          <li>Type your TikTok username above and connect.</li>
+          <li><a href="#accounts">Add your account</a> and press “Connect”.</li>
           <li><a href="#voice">Pick your voice</a></li>
           <li><a href="#overlays">Copy the links for LIVE Studio or OBS</a></li>
         </ol>
@@ -655,6 +667,10 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
 
     <div data-page="settings">
       <h2>Settings</h2>
+      <div class="box" id="accounts">
+        <h3 data-help="accounts">My accounts</h3>
+        <p class="note">Only your username: no passwords. With several, their chats are read together.</p>
+      </div>
       <div class="box">
         <h3>Languages</h3>
         <div class="fields two-columns">
@@ -770,6 +786,20 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
 <script>
 const form = $("#config");
 let config = {}, catalog = [], files = [], panel = null, last = 0, version;
+
+// ---- My accounts: one for each platform ----
+const usernameOf = key => key === "tiktok" ? "username" : `platforms.${key}.channel`;
+for (const [key, { name }] of Object.entries(PLATFORMS)) {
+  $("#accounts").append(el("div", { className: "account", role: "group", "aria-label": name, "data-platform": key },
+    el("div", { className: "row" }, el("label", {}, el("input", { type: "checkbox", name: `platforms.${key}.on` }), platformIcon(key), name),
+      el("input", { name: usernameOf(key), "aria-label": t("Your username on {}").replace("{}", name), placeholder: key === "youtube" ? "@channel or link" : "without @", autocomplete: "off", autocapitalize: "off", spellcheck: false }),
+      el("span", { className: "account-state note" })),
+    el("details", {}, el("summary", {}, "Its voice and who is read"), el("div", {},
+      key === "tiktok" ? "" : el("label", {}, "Read the chat of ", el("select", { name: `platforms.${key}.read` },
+        ...[["", "Everyone"], ["subscribers", "Subscribers and moderators"], ["moderators", "Moderators"], ["nobody", "Nobody"]].map(([v, n]) => new Option(n, v)))),
+      el("div", { className: "own" })))));
+}
+$("#accounts").append(el("p", { id: "as-visitor", className: "note", hidden: true, textContent: "Twitch, YouTube and Kick are read as a visitor, without an account. If they change their page, that one may stop until we update the app." }));
 /** Saves started and not answered: what arrives meanwhile may be older than them. */
 let savedOnes = 0, saving = 0, unsaved = false;
 
@@ -850,13 +880,13 @@ const onEnter = (field, b) => field.addEventListener("keydown", e => { if (e.key
 // ---- Sections: normal links, so the keyboard, the Back button and bookmarks work. ----
 const pages = [...document.querySelectorAll("[data-page]")];
 function openIt() {
-  const written = location.hash.slice(1) || "read", asked = written === "remote" ? "settings" : written, now = asked === "now";
+  const written = location.hash.slice(1) || "read", asked = Object.hasOwn(INSIDE_SETTINGS, written) ? "settings" : written, now = asked === "now";
   document.body.classList.toggle("now", now);
   const available = pages.some(p => p.dataset.page === asked);
   if (available || pages.every(p => !p.hidden)) for (const p of pages) p.hidden = p.dataset.page !== (available ? asked : "read");
   for (const a of document.querySelectorAll("nav a")) a.getAttribute("href") === "#" + asked ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   scrollTo(0, 0);
-  if (written === "remote") seeRemote();
+  if (asked !== written) INSIDE_SETTINGS[written]();
   if (asked !== "overlays" && openRow === "scene") editOverlay("scene"); // its picture is one more page at work
   if (asked === "history-page") attempt(showHistory);
   if (asked === "settings") attempt(showProfiles);
@@ -936,7 +966,7 @@ async function load(if_free) {
   if ($("#remote").hidden && $("#remote-from-here").hidden) {
     $("#remote").hidden = !d.can_remote;
     $("#remote-from-here").hidden = !d.android;
-    if (location.hash === "#remote") seeRemote();
+    INSIDE_SETTINGS[location.hash.slice(1)]?.();
     if (d.can_remote) attempt(showRemote);
   }
   setCallback();
@@ -961,7 +991,7 @@ async function load(if_free) {
   form.elements.voice.replaceChildren(new Option(t("Automatic"), ""), ...voices);
   factory = await request("/phrases?l=" + config.language);
   buildModeration();
-  if (!config.username) localStorage.starting = 1;
+  if (!myAccounts().length) localStorage.starting = 1;
   $("#first-steps").hidden = !localStorage.starting;
   $("#obs-password").placeholder = d.obs_password ? "•••••••• " + t("saved") : "";
   $("#minecraft-password").placeholder = d.minecraft_password ? "•••••••• " + t("saved") : "";
@@ -1040,6 +1070,7 @@ function paint() {
   }
   setLists();
   setVoices();
+  setAccounts();
   setPronunciation();
   setRules();
   setReminders();
@@ -1070,6 +1101,11 @@ function updatePreviews() {
   setVoiceUse();
   showPhrases();
   checkLimits();
+  for (const row of document.querySelectorAll(".account")) {
+    const on = form.elements[`platforms.${row.dataset.platform}.on`].checked;
+    row.querySelector("details").hidden = !on;
+  }
+  $("#as-visitor").hidden = !document.querySelector(".account:not([data-platform=tiktok]) input[type=checkbox]:checked");
 }
 form.addEventListener("input", updatePreviews);
 
@@ -1112,7 +1148,7 @@ async function save() {
 }
 document.addEventListener("change", e => {
   if (e.target.form !== form || !e.target.name && !e.target.closest("#rules, #sounds, #reminders, #gift-goals, #questions, .limit")) return;
-  if (e.target.name === "username") e.target.value = onlyUsername(e.target.value);
+  accountChanged(e.target);
   updatePreviews();
   attempt(async () => {
     await save();
@@ -1148,11 +1184,50 @@ async function connect() {
   await send("/connect");
   typedOther = false;
 }
-/** Another username was typed here while following a live: the button goes to that one. */
+/** Another TikTok username was typed here while following a live: the button goes to that one. */
 let typedOther = false;
 function other() {
-  const wanted = onlyUsername(form.elements.username.value).toLowerCase();
-  return typedOther && panel?.username != null && !!wanted && wanted !== panel.username.toLowerCase();
+  const wanted = onlyUsername(form.elements.username.value).toLowerCase(), current = panel?.platforms.tiktok?.channel;
+  return typedOther && current != null && !!wanted && wanted !== current.toLowerCase();
+}
+const accountOf = target => target.closest?.(".account")?.dataset.platform;
+/** Whoever types a username wants to use it, and without one there is nothing to turn on. */
+function accountChanged(field) {
+  const key = accountOf(field);
+  if (!key) return;
+  const username = form.elements[usernameOf(key)], on = form.elements[`platforms.${key}.on`];
+  if (field === username) {
+    if (key === "tiktok") username.value = onlyUsername(username.value);
+    on.checked = !!username.value.trim();
+  }
+  if (field === on && on.checked && !username.value.trim()) username.focus();
+}
+const myAccounts = () => Object.keys(PLATFORMS).filter(key => read(`platforms.${key}.on`) && read(usernameOf(key)));
+/** TikTok's chat only exists during a live; the others can be open without one. */
+const phaseOf = (key, phase) => t({ live: key === "tiktok" ? "Live now" : "Connected", connecting: "Connecting…", waiting: "Not live" }[phase] ?? "Disconnected");
+function showAccounts() {
+  if (!panel || !config.platforms) return;
+  const followed = panel.platforms, accounts = myAccounts(), mine = Object.keys(PLATFORMS).filter(key => followed[key] || accounts.includes(key));
+  const chips = mine.map(key => [key, followed[key]?.channel ?? read(usernameOf(key)), followed[key]?.phase ?? ""]), box = $("#chosen-accounts"), drawn = JSON.stringify(chips);
+  if (box.dataset.drawn !== drawn) {
+    box.dataset.drawn = drawn;
+    box.replaceChildren(...chips.length ? chips.map(([key, channel, phase]) => el("a", { href: "#accounts", className: "account-state", "data-phase": phase, title: `${PLATFORMS[key].name}: ${phaseOf(key, phase)}` }, platformIcon(key), el("span", { textContent: channel })))
+      : [el("a", { href: "#accounts" }, icon("add"), t("Add your account"))]);
+  }
+  for (const row of document.querySelectorAll(".account")) {
+    const phase = followed[row.dataset.platform]?.phase ?? "", state = row.querySelector(".account-state");
+    state.dataset.phase = phase;
+    state.hidden = !phase;
+    write(state, phaseOf(row.dataset.platform, phase));
+  }
+}
+/** The voice of each platform, which is chosen the same as a person's. */
+function setAccounts() {
+  for (const row of document.querySelectorAll(".account")) {
+    const voice = config.platforms[row.dataset.platform].voice;
+    row.querySelector(".own").replaceChildren(el("div", {}, t("Voice"), voiceControls(voice, () => attempt(save))), buttonWith("listen", "Test", () => testVoice(voice)));
+  }
+  showAccounts();
 }
 function showConnection() {
   const following = panel?.username != null && !other();
@@ -1160,12 +1235,20 @@ function showConnection() {
   $("#connection").className = following ? "" : "primary";
 }
 form.elements.username.addEventListener("input", () => { typedOther = true; showConnection(); });
-$("#connection").addEventListener("click", () => attempt(() => panel?.username != null && !other() ? send("/disconnect") : connect()).then(() => now.hurry()));
-form.elements.username.addEventListener("keydown", e => {
-  if (e.key !== "Enter") return;
+$("#connection").addEventListener("click", () => {
+  if (panel?.username == null && !myAccounts().length) {
+    location.hash = "accounts";
+    return void setTimeout(() => form.elements.username.focus());
+  }
+  attempt(() => panel?.username != null && !other() ? send("/disconnect") : connect()).then(() => now.hurry());
+});
+/** With Enter, it goes there. */
+form.addEventListener("keydown", e => {
+  if (e.key !== "Enter" || !accountOf(e.target) || e.target.type === "checkbox" || e.target.name !== usernameOf(accountOf(e.target))) return;
   e.preventDefault();
-  e.target.value = onlyUsername(e.target.value);
-  if (e.target.value !== panel?.username) attempt(connect).then(() => now.hurry());
+  accountChanged(e.target);
+  if (e.target.value.trim() && (panel?.username == null || other())) attempt(connect).then(() => now.hurry());
+  else attempt(save);
 });
 function begun() {
   delete localStorage.starting;
@@ -1632,6 +1715,8 @@ const KEYS = {
 };
 // ---- Remote control ----
 const seeRemote = () => document.querySelector("#remote:not([hidden]), #remote-from-here:not([hidden])")?.scrollIntoView();
+/** Boxes inside Settings with an address of their own. */
+const INSIDE_SETTINGS = { remote: seeRemote, accounts() { $("#accounts").scrollIntoView(); } };
 /** How to connect is only seen when asked for: the panel may be on screen during the live. */
 function openRemote(yes) {
   $("#remote-way").hidden = !yes;
@@ -2344,8 +2429,8 @@ async function showHistory() {
 
 // ---- Live state ----
 /** Only touches the page if something changed: that way it does not bother screen readers every second. */
-function write(selector, text) {
-  const e = $(selector);
+function write(place, text) {
+  const e = typeof place === "string" ? $(place) : place;
   if (e.textContent !== text) e.textContent = text;
 }
 async function refresh(d) {
@@ -2357,7 +2442,8 @@ async function refresh(d) {
   panel.arrived = performance.now();
   const following = d.username !== null;
   showConnection();
-  write("#state", d.connected ? `${t("Live now")}: @${d.username}` : d.waiting ? `${t("Not live")}: @${d.username}` : t(following ? "Connecting…" : "Disconnected"));
+  showAccounts();
+  write("#state", t(d.connected ? d.platforms.tiktok?.phase === "live" ? "Live now" : "Connected" : d.waiting ? "Not live" : following ? "Connecting…" : "Disconnected"));
   $("#state").dataset.phase = d.connected ? "now" : d.waiting ? "off" : following ? "wait" : "";
   $("#state").title = d.waiting ? t("It connects by itself when the live starts") : "";
   $("#robot").hidden = !d.robot || !environment.can_visit;
@@ -2420,6 +2506,7 @@ async function refresh(d) {
   const feed = $("#feed");
   for (const l of sync(feed, d)) {
     const e = fromSomeone(el("div", { className: l.kind }), l);
+    if (l.platform) e.append(platformIcon(l.platform), " ");
     if (l.kind === "chat") e.append(el("b", { textContent: l.nick }), ": ");
     e.append(["system", "failure"].includes(l.kind) ? fromApp(l.text) : l.text);
     feed.append(e);

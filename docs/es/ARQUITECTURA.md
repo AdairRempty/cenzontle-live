@@ -34,6 +34,7 @@ Sigue las secciones de [arc42](https://arc42.org) que aquí aportan algo, con di
 ## 2. Restricciones
 
 - TikTok no ofrece ninguna forma oficial de leer un directo. El protocolo es el que usa su página web, y puede cambiar.
+- Tampoco Twitch, YouTube ni Kick ofrecen una forma documentada de leer un chat sin cuenta. Cada una se lee como hace su página con un visitante.
 - TikTok LIVE Studio solo acepta overlays por enlace: por eso son páginas web.
 - Las voces conservan su propia licencia: se descargan, no van incluidas.
 
@@ -44,6 +45,8 @@ flowchart LR
   streamer([Quien transmite]) -->|panel en el navegador o celular| app[Cenzontle Live]
   viewers([Público]) -->|chat y regalos| tiktok[TikTok LIVE]
   tiktok -->|WebSocket| app
+  viewers -->|chat| others[Twitch / YouTube / Kick]
+  others -->|WebSocket, HTTP| app
   app -->|overlays por enlace| studio[LIVE Studio / OBS]
   app -->|escenas, clips| obs[OBS WebSocket]
   app -->|atajos| vts[VTube Studio]
@@ -54,7 +57,7 @@ flowchart LR
   app <-->|eventos, órdenes, webhooks| other[Otros programas]
 ```
 
-Solo hace falta TikTok. Con los demás se habla únicamente si quien transmite los configura.
+Solo hace falta donde se transmite. Con los demás se habla únicamente si quien transmite los configura.
 
 ## 4. Estrategia
 
@@ -87,6 +90,7 @@ flowchart TB
 |---|---|
 | `tiktok.rs`, `protobuf.rs` | Protocolo del directo. Sin servidor de firmas: solo la cookie anónima `ttwid` |
 | `network.rs`, `connection.rs` | HTTP y WebSocket bloqueantes, latidos y reconexión |
+| `platforms.rs`, `twitch.rs`, `youtube.rs`, `kick.rs` | Los chats de las demás, cada uno en su archivo y en su propio hilo, que solo existe mientras su cuenta está encendida. Todos dan los mismos eventos que TikTok, con su procedencia |
 | `visit.rs` | Muestra la página de TikTok cuando quiere comprobar que hay una persona. En Android, `Panel.java` |
 | `people.rs`, `moderation.rs` | A quién se lee, a quién se bloquea, palabras bloqueadas, comandos de moderadores |
 | `notices.rs`, `gifts.rs`, `text.rs`, `phonetics.rs`, `languages.rs` | Qué se dice, y cómo, en cada idioma |
@@ -246,6 +250,7 @@ Una voz natural suma de 100 a 190 MB en su propio proceso, solo mientras habla.
 |---|---|
 | TikTok cambia su protocolo | Está todo en dos archivos, con pruebas sobre bytes reales. La app lo dice y sigue intentando |
 | TikTok pide una comprobación que tiene que hacer una persona | Se le muestra a la persona su propia página. No funciona siempre, y puede que las reglas de TikTok no lo permitan. En un servidor no hay pantalla |
+| Twitch, YouTube o Kick cambian sus páginas, o no permiten leerlas así | Un archivo cada una, aparte del resto. La app dice quién es, no manda cookies y no rodea sus comprobaciones: si dicen que no, se lo cuenta a la persona y espera |
 | TikTok limita a los servidores de centros de datos | No está comprobado con cada proveedor: haz antes un directo de prueba |
 | Windows avisa de un editor desconocido | No está firmado. Se explica en el manual y en las notas de cada versión. El paquete para Microsoft Store lo firma la tienda |
-| Las pruebas automáticas solo usan imitaciones | TikTok, OBS, Streamer.bot y Spotify se imitan en `tests/`. El protocolo se comparó además con directos reales, pero LIVE Studio, VTube Studio, Minecraft, Streamer.bot y un celular físico solo se pueden comprobar a mano |
+| Las pruebas automáticas solo usan imitaciones | TikTok, Twitch, YouTube, Kick, OBS, Streamer.bot y Spotify se imitan en `tests/`. Los chats se compararon además con otros reales, pero LIVE Studio, VTube Studio, Minecraft, Streamer.bot y un celular físico solo se pueden comprobar a mano |

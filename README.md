@@ -4,7 +4,7 @@
 
 [Español](docs/es/README.md)
 
-Reads your TikTok live's chat and gifts aloud, and gives you overlays, alerts and games for your viewers.
+Reads your live's chat aloud, on TikTok, Twitch, YouTube and Kick, and TikTok's gifts too, and gives you overlays, alerts and games for your viewers.
 Made for modest laptops: **a single file of about 3.4 MB. While it reads, it uses around 7 MB of RAM on Linux and 17 to
 22 on Windows**. On Windows its window adds about 130 MB, only while you have it open.
 
@@ -13,7 +13,7 @@ and your own server.
 
 ![The panel on a computer and the phone view](docs/cover.webp)
 
-> Not a TikTok app, nor related to TikTok, TikTok LIVE or Spotify.
+> Not a TikTok app, nor related to TikTok, TikTok LIVE, Twitch, YouTube, Kick or Spotify.
 
 ## Made with AI
 
@@ -25,7 +25,7 @@ that app's author, to use the least resources possible.
 built-in sounds. The gift pictures are TikTok's, and the voices belong to [their authors](#voices).
 
 It is published as a tool for creative freedom, not as a product. That is why it depends on as little as possible:
-everything runs on your own device, it collects no data, and it only connects to TikTok, to the download of the voices
+everything runs on your own device, it collects no data, and it only connects to where you go live, to the download of the voices
 you choose, to the programs you set up and, once when it opens, to GitHub to know whether there is a newer version. You can
 turn that off.
 
@@ -38,7 +38,7 @@ turn that off.
 | Linux | [x64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-arm64.tar.gz) |
 | Your server | [Web service](docs/HOSTING.md) |
 
-Open it, type your username and press “Connect”. There is nothing to install. If Windows warns about an unknown publisher:
+Open it, type your username in **Settings** › **My accounts** and press “Connect”. There is nothing to install. If Windows warns about an unknown publisher:
 “More info” and “Run anyway”. [Why it warns, and how to check your file](docs/MANUAL.md#warnings-when-installing-it).
 
 On Windows the panel has its own window, which takes about 130 MB while open. Close it and that memory comes back: the app
