@@ -5,6 +5,12 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions
 [Semantic Versioning](https://semver.org).
 
+## [1.2.0] - 2026-12-26
+
+The same as its trial version, explained below. The main things since 1.1.1: the chats of Twitch, YouTube and Kick, control from any phone,
+ready-made looks, a guide for the first time, credits at the end, a battle scoreboard, how to take care of your account, and a new
+licence: the GNU GPL.
+
 ## [1.2.0-rc.1] - 2026-12-26
 
 ### Added

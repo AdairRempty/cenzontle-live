@@ -30,15 +30,12 @@ configures y, una vez al abrirse, a GitHub para saber si hay una versión nueva.
 
 ## Pruébala
 
-| Sistema | Versión estable | Versión de prueba 1.2.0-rc.1 |
-|---|---|---|
-| Windows 10 y 11 | [cenzontle-live.exe](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-windows-x64.exe) | [cenzontle-live.exe](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.2.0-rc.1/cenzontle-live-windows-x64.exe) |
-| Android 6 o posterior | [cenzontle-live.apk](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-android.apk) | [cenzontle-live.apk](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.2.0-rc.1/cenzontle-live-android.apk) |
-| Linux | [x64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-arm64.tar.gz) | [x64](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.2.0-rc.1/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/download/v1.2.0-rc.1/cenzontle-live-linux-arm64.tar.gz) |
-| Tu servidor | [Servicio web](ALOJAR.md) | Lo mismo, con la imagen `:1.2.0-rc.1` |
-
-La **estable** es la indicada para transmitir. La **de prueba** trae antes [lo nuevo](CAMBIOS.md), para probarlo, y puede
-fallar; esta página ya la describe. Antes de cambiar, guarda una copia de tus ajustes.
+| Sistema | Descarga |
+|---|---|
+| Windows 10 y 11 | [cenzontle-live.exe](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-windows-x64.exe) |
+| Android 6 o posterior | [cenzontle-live.apk](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-android.apk) |
+| Linux | [x64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-arm64.tar.gz) |
+| Tu servidor | [Servicio web](ALOJAR.md) |
 
 Ábrela, escribe tu usuario en **Ajustes** › **Mis cuentas** y pulsa «Conectar». No hay nada que instalar. Si Windows avisa de que el editor es
 desconocido: «Más información» y «Ejecutar de todas formas».

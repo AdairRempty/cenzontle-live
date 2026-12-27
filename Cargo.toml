@@ -1,6 +1,6 @@
 [package]
 name = "cenzontle-live"
-version = "1.2.0-rc.1"
+version = "1.2.0"
 license = "GPL-3.0-or-later"
 description = "Voice, alerts and overlays for TikTok lives with the least resources"
 edition = "2024"

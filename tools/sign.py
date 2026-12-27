@@ -76,6 +76,8 @@ def main():
     sums = find_sums(version, DOWNLOADS, ".")
     if not sums:
         raise SystemExit(f"Download SHA256SUMS.txt from the draft of {version} first, and leave it in {DOWNLOADS}:\n{REPOSITORY}/releases")
+    if not KEY.exists():
+        raise SystemExit(f"The key is not in {KEY}. If it is on a USB stick, copy it there and run this again. It must keep its name.")
     print(f"{sums}\n\n{sums.read_text()}")
     sign(sums, KEY, getpass.getpass("Password of the key: "), "SHA256SUMS.sig")
     print(f"\nReady: {Path('SHA256SUMS.sig').resolve()}\nAdd it to the files of the draft, and then publish it: {REPOSITORY}/releases")
