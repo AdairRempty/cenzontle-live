@@ -113,6 +113,10 @@ pub fn mix(profile: &Value, current: &Config) -> Result<Config, String> {
     for (key, value) in profile.as_object().into_iter().flatten().filter(|(k, _)| !NOT_IN_A_PROFILE.contains(&k.as_str())) {
         everything[key] = value.clone();
     }
+    // One saved up to 1.2.0, when the sounds followed the voice.
+    if profile.get("volume").is_some() && profile.get("sounds_volume").is_none() {
+        everything["sounds_volume"] = Value::Null;
+    }
     serde_json::from_value(everything).map(Config::normalize).map_err(|e| format!("Invalid settings: {e}"))
 }
 
@@ -152,6 +156,8 @@ mod tests {
         let mixed = mix(&saved, &now).unwrap();
         assert_eq!((mixed.volume, mixed.language.as_str(), mixed.username.as_str()), (40, "es", "ana"));
         assert_eq!((mixed.ignored_users, mixed.blocked_words), (now.ignored_users.clone(), now.blocked_words.clone()));
+        // One of up to 1.2.0 sounds as it did then.
+        assert_eq!(mix(&serde_json::json!({"volume": 40}), &now).unwrap().sounds_volume, Some(40));
         // Not even one edited by hand, or made by another version.
         let mut tampered = saved.clone();
         tampered["ignored_users"] = serde_json::json!([]);

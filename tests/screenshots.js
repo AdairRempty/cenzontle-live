@@ -110,7 +110,7 @@ const BACKGROUND = 'margin:0;height:100vh;font:16px sans-serif;color:#fff;backgr
     step('links', 'overlays', box('#urls'), ['#program', '#overlay-feed button[data-copy], #overlay-feed button:last-of-type', '#overlay-feed [aria-expanded]'], { most: 420 }),
     step('obs', 'overlays', box('#obs-connect'), ['[name=obs_address]', '#obs-password', '#obs-connect']),
     step('look', 'overlays', box('[name="style.size"]'), ['#looks [data-look=sea]', '[name="style.size"]', '[name="style.background"]', '[name="style.text_color"]']),
-    step('avatar', 'vtuber', box('[name=avatar_closed]'), ['[data-page=vtuber] .link', '[name=avatar_closed]', '[name=avatar_open]']),
+    step('avatar', 'vtuber', box('[name=avatar_closed]'), ['[data-upload=avatar_closed]', '[data-upload=avatar_open]']),
     step('vtube-studio', 'vtuber', box('[name=vts_address]'), ['[data-command=vts]']),
     step('updates', 'settings', box('[name=check_updates]'), ['label:has([name=check_updates])', '#trial-versions']),
     // With an example address, the same as in its test.

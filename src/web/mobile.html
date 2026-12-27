@@ -195,6 +195,7 @@
     <div class="box list-inner" id="aqui"><label class="switchBox"><span>Voice on this phone</span><input type="checkbox" id="voice-here"></label></div>
     <div class="box">
       <label><span>Volume: <output></output></span> <input type="range" name="volume" aria-label="Volume" min="0" max="100"></label>
+      <label><span>Volume of the sounds: <output></output></span> <input type="range" name="sounds_volume" aria-label="Volume of the sounds" min="0" max="100"></label>
       <label><span>Speed: <output></output></span> <input type="range" name="speed" aria-label="Speed" min="0.5" max="2" step="0.05"></label>
       <label id="choose-voice">This phone's voice <select id="voice-local"></select></label>
       <label>Stream language <select name="language"></select></label>
@@ -507,7 +508,7 @@ $("#club-level select").replaceChildren(...Array.from({ length: 50 }, (_, i) => 
 const settings = document.querySelectorAll("#voice [name]");
 /** Where a setting is: "audience.everyone" is inside `audience`. */
 const within = c => { const [from, sub] = c.name.split("."); return sub ? [config[from], sub] : [config, from]; };
-const showValue = c => { if (c.type === "range") c.closest("label").querySelector("output").textContent = c.name === "volume" ? c.value + " %" : Number(c.value) + "×"; };
+const showValue = c => { if (c.type === "range") c.closest("label").querySelector("output").textContent = c.name.endsWith("volume") ? c.value + " %" : Number(c.value) + "×"; };
 let soon, pending = {};
 for (const c of settings) c.addEventListener("input", () => {
   const [from, sub] = c.name.split("."), value = c.type === "checkbox" ? c.checked : typeof within(c)[0][sub ?? from] === "number" ? Number(c.value) : c.value;

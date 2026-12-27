@@ -134,6 +134,12 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   .person .blocked { color: var(--bad); }
   #with-points > * + *, #with-points details > * + * { margin-top: 12px; }
   .action { display: flex; gap: 8px; align-items: end; }
+  .with-upload { align-items: end; }
+  @media (pointer: coarse) { .with-mouse { display: none; } }
+  #my-files h4 { margin: 14px 0 4px; }
+  #my-files.dragged { outline: 2px dashed var(--accent); outline-offset: -2px; }
+  #my-files li > :first-child { display: flex; gap: 10px; align-items: center; }
+  #my-files :is(img, video) { width: 44px; height: 44px; object-fit: contain; border-radius: 6px; background: var(--background); flex: none; }
   .action > .fields { flex: 1; }
   details.box > summary { margin: -6px 0; padding: 6px 0; }
 
@@ -499,6 +505,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
     <div data-page="alerts">
       <h2>Alerts</h2>
       <label><input type="checkbox" name="basic_alerts">Also alert for anything without a rule</label>
+      <div class="fields two-columns"><label>Volume of the sounds: <output></output> <input type="range" name="sounds_volume" min="0" max="100"></label></div>
       <div class="box">
         <h3>Rules</h3>
         <div id="rules"></div>
@@ -509,6 +516,14 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
         <div id="sounds"></div>
         <label>Add a sound to <select id="new-sound"></select></label>
       </div>
+      <div class="box" id="my-files">
+        <h3>My files</h3>
+        <p class="note">Everything you uploaded. <span class="with-mouse">You can also drag files here.</span><br>⚠ Only with permission: copyrighted music can get your stream cut.</p>
+        <button type="button" id="upload-button" data-icon="upload">Upload files</button>
+        <input type="file" id="upload" hidden>
+        <div data-of="sounds" hidden><h4>Sounds</h4><ul class="list"></ul></div>
+        <div data-of="images" hidden><h4>Images and videos</h4><ul class="list"></ul></div>
+      </div>
       <div class="box" data-desktop-only>
         <h3>Streamer.bot</h3>
         <div class="fields">
@@ -518,13 +533,6 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
         <p class="note" id="streamerbot-optional">Only if you turned on its authentication</p>
         <button type="button" id="streamerbot-connect" data-icon="connect">Connect and read actions</button>
         <div id="streamerbot-actions" class="note" role="status"></div>
-      </div>
-      <div class="box">
-        <h3>Sounds and images</h3>
-        <p class="note">⚠ Only with permission: copyrighted music can get your stream cut.</p>
-        <button type="button" id="upload-button" data-icon="upload">Upload files</button>
-        <input type="file" id="upload" hidden multiple accept="audio/*,image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm">
-        <ul id="files" class="list"></ul>
       </div>
     </div>
 
@@ -738,10 +746,9 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
       <div class="box">
         <h3>Simple avatar</h3>
         <div class="fields">
-          <label>Mouth closed <select name="avatar_closed" data-files="image" data-empty="Included mascot"></select></label>
-          <label>Mouth open <select name="avatar_open" data-files="image" data-empty="Included mascot"></select></label>
+          <div class="row with-upload"><label class="grows">Mouth closed <select name="avatar_closed" data-files="image" data-empty="Included mascot"></select></label><button type="button" data-upload="avatar_closed" data-icon="upload">Upload mine</button></div>
+          <div class="row with-upload"><label class="grows">Mouth open <select name="avatar_open" data-files="image" data-empty="Included mascot"></select></label><button type="button" data-upload="avatar_open" data-icon="upload">Upload mine</button></div>
         </div>
-        <a href="#alerts" class="link">Upload images</a>
       </div>
       <div class="box" data-desktop-only>
         <h3>VTube Studio</h3>
@@ -758,6 +765,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
 
     <div data-page="settings">
       <h2>Settings</h2>
+      <a href="#start" class="link" id="guide-again">See the welcome guide again</a>
       <div class="box" id="accounts">
         <h3 data-help="accounts">My accounts</h3>
         <p class="note">Only your username: no passwords. With several, their chats are read together.</p>
@@ -1771,27 +1779,72 @@ async function toWav(file) {
   data.forEach((m, i) => v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, m)) * 32767, true));
   return new Blob([v]);
 }
-$("#upload-button").onclick = () => $("#upload").click();
-$("#upload").onchange = e => attempt(async () => {
-  const chosenOnes = [...e.target.files];
-  e.target.value = ""; // if something fails, let the same one be chosen again
+const ACCEPTED = { sound: "audio/*", image: "image/png,image/jpeg,image/gif,image/webp" };
+ACCEPTED.screen = ACCEPTED.image + ",video/mp4,video/webm";
+ACCEPTED.any = ACCEPTED.sound + "," + ACCEPTED.screen;
+/** Uploads them and gives them to `use`, with the names the app kept. */
+async function upload(chosenOnes, kind, use) {
+  const names = [];
   for (const a of chosenOnes) {
     const audio = a.type.startsWith("audio/");
-    // Without accents or spaces: the app only accepts plain letters, numbers and hyphens.
-    const base = a.name.replace(/\.[^.]*$/, "").normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/gi, "-");
-    const ready = audio ? await toWav(a) : a;
+    if (!ACCEPTED[kind].split(",").includes(audio ? "audio/*" : a.type)) throw new Error(`${a.name}: ${t(kind === "sound" ? "is not a sound." : "is not a file that can be used here.")}`);
+    flash(t("Uploading…"));
+    // As `safe_name` does: without accents or spaces. Of a name in another alphabet nothing would be left.
+    const base = a.name.replace(/\.[^.]*$/, "").normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase().slice(0, 50) || Date.now().toString(36);
+    const ready = audio ? await toWav(a) : a, name = `${base}.${audio ? "wav" : a.type.slice(6)}`;
     if (ready.size > 20 * 1024 * 1024) throw new Error(`${a.name}: ${t("is over 20 MB.")}`);
-    await send(`/file?name=${base}.${audio ? "wav" : a.type.slice(6)}`, ready);
+    await send("/file?name=" + name, ready);
+    names.push("a-" + name);
   }
+  if (!names.length) return;
   await load();
+  files = [...new Set([...files, ...names])].sort(); // if something was being saved, it did not load
+  setFiles();
+  await use?.(names);
+  flash(t("Uploaded ✓"));
+}
+/** Opens the file chooser. */
+function choose(kind, use, multiple = kind !== "image" && kind !== "screen") {
+  const chooser = $("#upload");
+  Object.assign(chooser, { accept: ACCEPTED[kind], multiple });
+  chooser.onchange = () => {
+    const chosenOnes = [...chooser.files];
+    chooser.value = ""; // if something fails, let the same one be chosen again
+    attempt(() => upload(chosenOnes, kind, use));
+  };
+  chooser.click();
+}
+const uploadHere = (kind, use) => buttonWith("upload", "Upload mine", () => choose(kind, use), { style: "align-self: end" });
+$("#upload-button").onclick = () => choose("any");
+for (const b of document.querySelectorAll("[data-upload]")) {
+  const select = form.elements[b.dataset.upload];
+  b.setAttribute("aria-label", `${t("Upload mine")}: ${select.closest("label").firstChild.textContent.trim()}`);
+  b.onclick = () => choose("image", ([name]) => { select.value = name; return save(); });
+}
+// A file dropped outside its box would replace the panel.
+for (const type of ["dragover", "dragleave", "drop"]) addEventListener(type, e => {
+  if (!e.dataTransfer?.types.includes("Files")) return;
+  e.preventDefault();
+  const box = $("#my-files"), inside = box.contains(e.target);
+  box.classList.toggle("dragged", inside && type === "dragover");
+  if (inside && type === "drop") { const dropped = [...e.dataTransfer.files]; attempt(() => upload(dropped, "any")); }
 });
 function setFiles() {
-  $("#files").replaceChildren(...files.map(a => el("li", {}, el("span", { textContent: fileName(a) }),
-    isSound(a) ? buttonFor("Listen", fileName(a), () => new Audio("/files/" + a).play()) : buttonFor("View", fileName(a), () => open("/files/" + a, "_blank")),
-    buttonFor("Delete", fileName(a), () => {
-      const used = [config.avatar_closed, config.avatar_open, ...config.rules.flatMap(r => [...r.sounds.files, r.image]), ...Object.values(config.sounds).flatMap(s => s.files)].includes(a);
-      if (confirm(`${t("Delete from this computer?")} ${fileName(a)}${used ? "\n" + t("⚠ It is being used.") : ""}`)) attempt(async () => { await send("/file-delete", { name: a }); await load(); });
-    }))));
+  const usedOnes = new Set([config.avatar_closed, config.avatar_open, ...config.rules.flatMap(r => [...r.sounds.files, r.image]), ...Object.values(config.sounds).flatMap(s => s.files)]);
+  const row = a => {
+    const name = fileName(a), src = "/files/" + a;
+    const picture = isSound(a) ? [] : [isVideo(a) ? el("video", { src, preload: "metadata", muted: true }) : el("img", { src, alt: "", loading: "lazy" })];
+    return el("li", {}, el("span", {}, ...picture, name), ...usedOnes.has(a) ? [el("span", { className: "note", textContent: t("In use") })] : [],
+      isSound(a) ? buttonFor("Listen", name, () => new Audio(src).play()) : buttonFor("View", name, () => open(src, "_blank")),
+      buttonFor("Delete", name, () => {
+        if (confirm(`${t("Delete from this computer?")} ${name}${usedOnes.has(a) ? "\n" + t("⚠ It is being used.") : ""}`)) attempt(async () => { await send("/file-delete", { name: a }); await load(); });
+      }));
+  };
+  for (const [of, which] of [["sounds", files.filter(isSound)], ["images", files.filter(a => !isSound(a))]]) {
+    const part = $(`#my-files [data-of=${of}]`);
+    part.hidden = !which.length;
+    part.querySelector("ul").replaceChildren(...which.map(row));
+  }
   for (const s of document.querySelectorAll("select[data-files]")) fillFiles(s, t(s.dataset.empty));
 }
 function fillFiles(selector, empty, value = selector.value) {
@@ -1809,15 +1862,22 @@ const MOMENTS = {
   goal_diamonds: ["Diamond goal", "fanfare"], goal_likes: ["Like goal", "fanfare"], goal_followers: ["Follower goal", "fanfare"], goal_gift: ["Goal of a gift", "fanfare"], end: ["End of the timer", "bell"],
   raffle: ["Giveaway winner", "applause"], prediction: ["Right answer of a poll", "applause"], race: ["End of the marble race", "fanfare"], wheel: ["Wheel result", "chime"], duel: ["End of the duel", "drums"], auction: ["End of the auction", "bell"], quiz: ["Someone gets it right", "applause"], quiz_nobody: ["Nobody gets it right", "sad"],
 };
-/** `redraw(where)`: draws them again and puts the focus there. */
-function soundFields(s, redraw) {
+/** `redraw(where)`: draws them again and puts the focus there. `current()`: `s` as it is after uploading, when the settings are new. */
+function soundFields(s, redraw, current) {
   const list = el("select"), group = (label, names) => names.length ? [el("optgroup", { label: t(label) }, ...names.map(n => new Option(fileName(n), n)))] : [];
   const free = names => names.filter(n => !s.files.includes(n));
   list.append(new Option(t(s.files.length ? "Add another" : "Choose"), ""), ...group("From the app", free(Object.keys(SOUNDS).map(n => ":" + n))), ...group("Yours", free(files.filter(isSound))));
   const change = (action, focus) => { action(); redraw(focus); attempt(save); };
   list.onchange = () => list.value && change(() => s.files.push(list.value), "select");
   const chips = el("ul", { className: "chips wide" }, ...s.files.map((f, i) => el("li", {}, fileName(f), buttonFor("Remove", fileName(f), () => change(() => s.files.splice(i, 1), "select")))));
-  if (!s.files.length) return [el("label", {}, t("Sound") + " ", list)];
+  const mine = uploadHere("sound", names => {
+    const now = current();
+    if (!now) return; // deleted meanwhile
+    now.files.push(...names.filter(n => !now.files.includes(n)));
+    redraw("select");
+    return save();
+  });
+  if (!s.files.length) return [el("label", {}, t("Sound") + " ", list), mine];
   const choice = (key, text, options) => {
     const control = el("select", {}, ...options.map((o, i) => new Option(t(o), i)));
     control.value = Number(s[key]);
@@ -1827,7 +1887,7 @@ function soundFields(s, redraw) {
   const volume = el("input", { type: "range", min: 0, max: 100, step: 5, value: s.volume }), only = el("input", { type: "checkbox", checked: s.only });
   volume.addEventListener("change", () => { s.volume = Number(volume.value); });
   only.addEventListener("change", () => { s.only = only.checked; });
-  return [chips, el("label", {}, t("Sound") + " ", list), ...s.files.length > 1 ? [choice("in_order", "Order", ["Random", "One after another"])] : [],
+  return [chips, el("label", {}, t("Sound") + " ", list), mine, ...s.files.length > 1 ? [choice("in_order", "Order", ["Random", "One after another"])] : [],
     choice("vary", "Tone", ["Always the same", "Varies a little", "Varies a lot"]), el("label", {}, t("Volume") + " ", volume), el("label", {}, only, t("Without the voice")),
     buttonWith("listen", "Listen", () => attempt(() => send("/try-sound", s)), { style: "align-self: end" })];
 }
@@ -1840,7 +1900,7 @@ function setSounds() {
       el("div", { className: "fields" }, ...soundFields(s, focus => {
         if (!s.files.length) delete config.sounds[m];
         setTimeout(() => { setSounds(); ($(`#sound-${m} ${focus}`) ?? $("#new-sound")).focus(); });
-      })),
+      }, () => config.sounds[m])),
       buttonWith("erase", "Delete", () => remove(`${t("Sound")}: ${name}`, () => { delete config.sounds[m]; })));
     box.ontoggle = () => openSounds[box.open ? "add" : "delete"](m);
     return box;
@@ -2039,8 +2099,13 @@ function setRules() {
     const redraw = where => setTimeout(() => { setRules(); $(`#rules > :nth-child(${i + 1}) ${where}`)?.focus(); });
     const wide = label => Object.assign(label, { className: "wide" });
     const draw = {
-      sound: () => soundFields(r.sounds, focus => redraw(`[data-action=sound] ${focus}`)),
-      screen: () => [fromFile("image", "Image or video", "screen", "No image"), field("seconds", "Seconds on screen", undefined, { ...numeric, max: 60 })],
+      sound: () => soundFields(r.sounds, focus => redraw(`[data-action=sound] ${focus}`), () => config.rules[i]?.sounds),
+      screen: () => [fromFile("image", "Image or video", "screen", "No image"), uploadHere("screen", ([name]) => {
+        if (!config.rules[i]) return;
+        config.rules[i].image = name;
+        redraw("[data-action=screen] select");
+        return save();
+      }), field("seconds", "Seconds on screen", undefined, { ...numeric, max: 60 })],
       phrase: () => [wide(field("phrase", "Phrase", undefined, { placeholder: t("empty = the usual one") }))],
       wheel: () => [el("span", { textContent: t("Spin the wheel") })],
       obs() {

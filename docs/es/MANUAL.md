@@ -20,7 +20,7 @@ significa cada opción está en la **Ayuda** de la app, al final del menú.
 
 La primera vez, una guía configura contigo lo más importante: tu usuario, la voz, qué lee y qué no debe leer nunca, cómo se ve en tu
 directo, el chat, una alerta para los regalos y una meta. **Omitir este paso** deja ese como estaba, y **Saltar todo** cierra la
-guía. Puedes volver a abrirla desde **Ayuda**.
+guía. Puedes volver a abrirla desde **Ajustes** o **Ayuda**.
 
 ![La guía: dónde transmites y tu usuario ahí](guide.webp)
 
@@ -105,7 +105,7 @@ solo en un wifi de confianza. Desactivado, como viene, la app no escucha nada de
 ![La sección Voz: la voz, el volumen, la velocidad, el botón de probar y la casilla del overlay Audio](voice.webp)
 
 1. En **Voz**, elige una. **Automática** usa la de tu computadora; **Robótica** es la que menos memoria gasta.
-2. Ajusta el volumen.
+2. Ajusta el volumen de la voz. El de las alertas va aparte, en **Alertas** › **Volumen de los sonidos**.
 3. Ajusta la velocidad.
 4. Pulsa **Probar voz** para oírla.
 5. Marca esto solo si agregaste el overlay «Audio» a tu programa de transmisión: la voz suena ahí y ya no en tus altavoces.
@@ -218,7 +218,11 @@ Puede sonar junto con la voz o en su lugar, con **Sin la voz**. Si eliges varios
 puede variar un poco para que el mismo no canse. La app trae ocho sonidos propios, que puedes usar en tu directo sin dar
 crédito a nadie.
 
-Tus sonidos e imágenes se suben en la misma sección: sonidos, como MP3 o WAV, e imágenes PNG, JPG, GIF o WebP, de hasta 20 MB cada uno. Una alerta también puede mostrar un video MP4 o WebM.
+**Para usar un sonido o una imagen tuya**, pulsa **Subir uno mío**, junto a la lista donde se elige: queda elegido de una vez. Todo lo que
+subes se guarda en **Mis archivos**, en la misma sección, para usarlo de nuevo o borrarlo. Puede ser un sonido, como MP3 o WAV, o una imagen
+PNG, JPG, GIF o WebP, de hasta 20 MB cada uno. Una alerta también puede mostrar un video MP4 o WebM.
+
+**Volumen de los sonidos**, arriba, los sube o baja todos sin tocar la voz.
 
 Para pulsar teclas (solo en Windows), escribe sus nombres unidos con `+`, como `w`, `space` o `ctrl+f5`. Las que tienen
 nombre son `space` (espacio), `enter`, `esc`, `tab`, `backspace` (retroceso), `delete` (suprimir), `insert`, `home`
@@ -447,9 +451,8 @@ Esta app nunca pide tu clave de transmisión: esa va solo en OBS.
 
 ![Avatar sencillo: subir imágenes, boca cerrada y boca abierta](avatar.webp)
 
-1. Sube dos imágenes de tu personaje, una con la boca cerrada y otra abierta.
-2. Elige la de la boca cerrada.
-3. Elige la de la boca abierta. Después agrega el overlay «Avatar»: mueve la boca con la voz.
+1. En **VTuber**, pulsa **Subir uno mío** debajo de **Boca cerrada** y elige esa imagen de tu personaje.
+2. Haz lo mismo con la de la boca abierta. Después agrega el overlay «Avatar»: mueve la boca con la voz.
 
 **Con VTube Studio:** en él, activa **Ajustes** › **Start API**. En **VTuber**, pulsa **Conectar y leer atajos** (1) y acepta en su
 ventana. Desde ahí, una regla puede usar los atajos de tu modelo.

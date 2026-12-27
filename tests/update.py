@@ -202,7 +202,8 @@ try:
         app.wait(30)
     until("it opens by itself, without anyone's help", lambda: request("/panel")["counter"] is not None)
     if not WINDOWS:
-        ok("in the same process", app.poll() is None and os.readlink(f"/proc/{app.pid}/exe") == str(program))
+        # The previous one may still have answered, just before giving way.
+        until("in the same process", lambda: app.poll() is None and os.readlink(f"/proc/{app.pid}/exe") == str(program))
     until("and only the new one is left, so nobody opens the other by mistake", lambda: sorted(folder.iterdir()) == [program])
     ok("the settings are still there", request("/config")["config"]["username"] == "ana")
     ok("with the same password", request("/config")["overlay_key"])

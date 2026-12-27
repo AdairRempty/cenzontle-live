@@ -70,6 +70,8 @@ jobs:
         run: python tests/security.py "$EXE"
       - name: Songs
         run: python tests/songs.py "$EXE"
+      - name: The voice and the sounds have a volume each
+        run: python tests/sounds.py "$EXE"
       - name: Twitch, YouTube and Kick
         run: python tests/platforms.py "$EXE"
       - name: TikTok's page, when it wants to check
@@ -156,6 +158,8 @@ jobs:
         run: python3 tests/security.py out/cenzontle-live
       - name: Songs
         run: python3 tests/songs.py out/cenzontle-live
+      - name: The voice and the sounds have a volume each
+        run: python3 tests/sounds.py out/cenzontle-live
       - name: Twitch, YouTube and Kick
         run: python3 tests/platforms.py out/cenzontle-live
       - name: OBS

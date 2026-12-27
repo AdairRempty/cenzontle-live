@@ -5,6 +5,19 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions
 [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Changed
+
+- **Your own sounds and images** are uploaded right where you choose them, with **Upload mine**, and are chosen by themselves. **My files**
+  keeps them apart, with a small picture of each and which ones are in use. Files can also be dragged there.
+- The welcome guide can be opened again from **Settings**.
+
+### Fixed
+
+- The volume of the voice also turned the alerts down. Now the sounds have their own, in **Alerts** and on the phone. After updating,
+  everything is as loud as it was until you move it.
+
 ## [1.2.0] - 2026-12-26
 
 The same as its trial version, explained below. The main things since 1.1.1: the chats of Twitch, YouTube and Kick, control from any phone,

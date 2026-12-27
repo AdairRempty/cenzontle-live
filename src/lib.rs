@@ -546,7 +546,7 @@ fn speak(state: &State) {
         };
         let in_overlay = plays_in_overlay(state, &c);
         if let Some(sound) = &message.sound {
-            let volume = u16::from(c.volume) * u16::from(sound.volume) / 100;
+            let volume = u16::from(c.sounds_volume.unwrap_or(c.volume)) * u16::from(sound.volume) / 100;
             match sound.read().and_then(|w| Audio::new(w, volume as u8, sound.pitch)) {
                 Some(a) => play_out(state, "", a, in_overlay),
                 None => state.failure(&format!("Could not open the sound {}.", sound.file)),

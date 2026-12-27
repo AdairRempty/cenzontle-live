@@ -32,6 +32,9 @@ pub struct Config {
     /// "" = the best one available in that language. See `Voice::new`.
     pub voice: String,
     pub volume: u8,
+    /// That of every sound, apart from the voice. Up to 1.2.0 they followed `volume`: without it, they still do until it is touched.
+    #[serde(default)]
+    pub sounds_volume: Option<u8>,
     /// 1.0 = normal.
     pub speed: f64,
     /// The audio plays in the m=audio overlay and not on this computer.
@@ -535,6 +538,7 @@ impl Default for Config {
             language: "en".into(),
             voice: String::new(),
             volume: 100,
+            sounds_volume: Some(100),
             speed: 1.0,
             audio_in_overlay: false,
             pronunciation: vec![],
@@ -821,6 +825,7 @@ impl Config {
         self.platforms.normalize();
         self.language = self.language.trim().to_lowercase();
         self.volume = self.volume.min(100);
+        self.sounds_volume = Some(self.sounds_volume.unwrap_or(self.volume).min(100));
         self.speed = between_half_and_double(self.speed);
         for voices in [&mut self.person_voices, &mut self.gift_voices] {
             *voices = std::mem::take(voices).into_iter().map(OwnVoice::normalize).collect();
@@ -948,6 +953,16 @@ pub fn exists() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_sounds_have_their_own_volume() {
+        let both = |c: &Config| (c.volume, c.sounds_volume);
+        let old = Config::understand(br#"{"volume":30}"#).0;
+        assert_eq!(both(&old), (30, Some(30)), "after updating, everything is heard as before");
+        assert_eq!(both(&old.with_changes(br#"{"volume":80}"#).unwrap()), (80, Some(30)));
+        assert_eq!(both(&old.with_changes(br#"{"sounds_volume":250}"#).unwrap()), (30, Some(100)));
+        assert_eq!(both(&Config::default().with_changes(br#"{"volume":10}"#).unwrap()), (10, Some(100)));
+    }
 
     #[test]
     fn a_leftover_filter_of_1_0_does_not_silence_a_rule() {

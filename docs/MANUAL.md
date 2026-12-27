@@ -20,7 +20,7 @@ steps. What each option means is in the app's own **Help**, at the bottom of the
 
 The first time, a guide sets up the most important things with you: your username, the voice, what it reads and what it never does, how
 it looks on your live, the chat, an alert for gifts and a goal. **Skip this step** leaves that one as it was, and **Skip all** closes
-the guide. You can open it again from **Help**.
+the guide. You can open it again from **Settings** or **Help**.
 
 ![The guide: where you go live and your username there](guide.webp)
 
@@ -105,7 +105,7 @@ on a wifi you trust. Turned off, as it comes, the app does not listen to the net
 ![The Voice section: the voice, the volume, the speed, the test button and the box for the Audio overlay](voice.webp)
 
 1. In **Voice**, choose one. **Automatic** uses the one of your computer; **Robotic** takes the least memory.
-2. Set the volume.
+2. Set the volume of the voice. That of the alerts is apart, in **Alerts** › **Volume of the sounds**.
 3. Set the speed.
 4. Press **Test voice** to hear it.
 5. Tick this only if you added the “Audio” overlay to your streaming program: the voice plays there and no longer on your speakers.
@@ -215,7 +215,11 @@ It can sound along with the voice or instead of it, with **Without the voice**. 
 random or in order, and the tone can vary a little so that the same one does not get tiring. The app brings eight sounds of
 its own, which you can use in your live without crediting anyone.
 
-Your sounds and images are uploaded in the same section: sounds, such as MP3 or WAV, and PNG, JPG, GIF or WebP images, up to 20 MB each. An alert can also show an MP4 or WebM video.
+**To use a sound or an image of yours**, press **Upload mine** next to the list where you choose it: it is chosen right away. Everything you
+upload stays in **My files**, in the same section, to use it again or delete it. It can be a sound, such as MP3 or WAV, or a PNG, JPG, GIF
+or WebP image, up to 20 MB each. An alert can also show an MP4 or WebM video.
+
+**Volume of the sounds**, at the top, turns all of them up or down without touching the voice.
 
 To press keys (Windows only), write their names joined with `+`, such as `w`, `space` or `ctrl+f5`. The ones with a name
 are `space`, `enter`, `esc`, `tab`, `backspace`, `delete`, `insert`, `home`, `end`, `pageup`, `pagedown`, `left`, `up`,
@@ -442,9 +446,8 @@ This app never asks for your stream key: that goes only in OBS.
 
 ![Simple avatar: uploading images, mouth closed and mouth open](avatar.webp)
 
-1. Upload two images of your character, one with the mouth closed and one open.
-2. Choose the one with the mouth closed.
-3. Choose the one with the mouth open. Then add the “Avatar” overlay: it moves its mouth with the voice.
+1. In **VTuber**, press **Upload mine** under **Mouth closed** and choose that image of your character.
+2. Do the same with the one with the mouth open. Then add the “Avatar” overlay: it moves its mouth with the voice.
 
 **With VTube Studio:** there, turn on **Settings** › **Start API**. In **VTuber**, press **Connect and read hotkeys** (1) and accept in
 its window. From then on, a rule can use the hotkeys of your model.

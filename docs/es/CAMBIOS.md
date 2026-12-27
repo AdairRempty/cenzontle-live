@@ -5,6 +5,19 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y las versiones, el
 [versionado semántico](https://semver.org).
 
+## [Sin publicar]
+
+### Cambiado
+
+- **Tus propios sonidos e imágenes** se suben justo donde los eliges, con **Subir uno mío**, y quedan elegidos solos. **Mis archivos** los
+  guarda aparte, con una miniatura de cada uno y cuáles se están usando. También puedes arrastrarlos ahí.
+- La guía de inicio se puede abrir otra vez desde **Ajustes**.
+
+### Corregido
+
+- El volumen de la voz también bajaba las alertas. Ahora los sonidos tienen el suyo, en **Alertas** y en el celular. Al actualizar, todo
+  suena igual de fuerte que antes hasta que lo muevas.
+
 ## [1.2.0] - 2026-12-26
 
 Lo mismo que su versión de prueba, explicada abajo. Lo principal desde la 1.1.1: los chats de Twitch, YouTube y Kick, el control desde

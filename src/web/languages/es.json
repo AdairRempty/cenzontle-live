@@ -517,10 +517,8 @@
     "Only those that allow making money": "Solo las que permiten ganar dinero",
     "Personal use only (RHVoice)": "Solo uso personal (RHVoice)",
     "Sound": "Sonido",
-    "Sounds and images": "Sonidos e imágenes",
     "Giveaway": "Sorteo",
     "Upload files": "Subir archivos",
-    "Upload images": "Subir imágenes",
     "Captions": "Subtítulos",
     "Subscriptions": "Suscripciones",
     "Subscription": "Suscripción",
@@ -1099,6 +1097,19 @@
     "An avatar that moves its mouth with the voice.": "Un avatar que mueve la boca con la voz.",
     "Control the app from your phone or with the keyboard.": "Controla la app desde tu celular o con el teclado.",
     "Battle scoreboard": "Marcador de batallas",
-    "For fun and dares, not for gambling.": "Para divertirse y poner retos, no para apostar."
+    "For fun and dares, not for gambling.": "Para divertirse y poner retos, no para apostar.",
+    "Volume of the sounds": "Volumen de los sonidos",
+    "Volume of the sounds:": "Volumen de los sonidos:",
+    "My files": "Mis archivos",
+    "Everything you uploaded.": "Todo lo que has subido.",
+    "You can also drag files here.": "También puedes arrastrar archivos aquí.",
+    "Sounds": "Sonidos",
+    "Images and videos": "Imágenes y videos",
+    "Upload mine": "Subir uno mío",
+    "See the welcome guide again": "Ver otra vez la guía de inicio",
+    "Uploading…": "Subiendo…",
+    "Uploaded ✓": "Subido ✓",
+    "is not a sound.": "no es un sonido.",
+    "is not a file that can be used here.": "no es un archivo que se pueda usar aquí."
   }
 }

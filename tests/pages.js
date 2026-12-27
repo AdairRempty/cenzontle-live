@@ -253,6 +253,46 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   for (const m of moments) { await p.click(`#sound-${m} .chips button >> nth=0`); if (m === 'goal_likes') await p.click(`#sound-${m} .chips button >> nth=0`); }
   await pause(300);
   ok('without any sound, the moment goes away', !Object.keys(await soundsOf()).length && !await p.locator('#sounds > *').count());
+  // Whatever is uploaded is chosen where it was asked for.
+  const upload = async (button, name, mimeType, buffer) => {
+    const [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.click(button)]);
+    await chooser.setFiles({ name, mimeType, buffer });
+  };
+  const sound = Buffer.alloc(44 + 1600), image = await p.screenshot({ clip: { x: 0, y: 0, width: 40, height: 40 } });
+  sound.write('RIFF'); sound.writeUInt32LE(36 + 1600, 4); sound.write('WAVEfmt ', 8); sound.write('data', 36); sound.writeUInt32LE(1600, 40);
+  [[16, 4, 16], [20, 2, 1], [22, 2, 1], [24, 4, 8000], [28, 4, 16000], [32, 2, 2], [34, 2, 16]].forEach(([at, size, n]) => sound.writeUIntLE(n, at, size));
+  const FILES = ['a-mi-risa.wav', 'a-star.png', 'a-mouth.png'];
+  await p.selectOption('#new-sound', 'wheel');
+  await upload('#sound-wheel button:has-text("Upload mine")', 'Mi Risá!.wav', 'audio/wav', sound);
+  await saved('a sound of yours is uploaded and chosen at once', c => c.sounds.wheel?.files.join() === ':chime,' + FILES[0]);
+  await upload('#sound-wheel button:has-text("Upload mine")', 'star.png', 'image/png', image);
+  await p.waitForSelector('#notice.error');
+  ok('a picture is not a sound, and it says so', /star\.png/.test(await p.textContent('#notice')) && (await config()).sounds.wheel.files.length === 2);
+  await upload('#upload-button', 'star.png', 'image/png', image);
+  await p.waitForSelector('#my-files [data-of=images] li');
+  ok('they are kept apart, saying which ones are in use', /In use/.test(await p.textContent('#my-files [data-of=sounds] li')) && !/In use/.test(await p.textContent('#my-files [data-of=images] li')));
+  await go(p, 'vtuber');
+  await upload('[data-upload=avatar_open]', 'mouth.png', 'image/png', image);
+  await saved('and the pictures of the avatar', c => c.avatar_open === FILES[2] && !c.avatar_closed);
+  await p.selectOption('[name=avatar_open]', '');
+  await saved('which can go back to the one of the app', c => !c.avatar_open);
+  await go(p, 'alerts');
+  for (const name of FILES) {
+    await p.click(`#my-files [aria-label="Delete: ${name.slice(2)}"]`);
+    await p.waitForSelector(`#my-files [aria-label="Delete: ${name.slice(2)}"]`, { state: 'detached' });
+  }
+  await p.locator('#sound-wheel button', { hasText: 'Delete' }).click();
+  await saved('and deleted', c => !c.sounds.wheel);
+  await p.fill('[name=sounds_volume]', '40');
+  await saved('the sounds have a volume of their own', c => c.sounds_volume === 40 && c.volume === 100);
+  await p.fill('[name=sounds_volume]', '100');
+  await saved('and it goes back', c => c.sounds_volume === 100);
+  await go(p, 'settings');
+  await p.click('#guide-again');
+  await p.locator('#first-steps [data-step=account]').waitFor();
+  console.log('ok: the welcome guide can be seen again from the settings');
+  await p.click('#start-close');
+  await go(p, 'alerts');
   await p.click('#new-rule');
   await saved('a new rule', c => c.rules.length === 1);
   const when = p.locator('#rules [data-key=when]');

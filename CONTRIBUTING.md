@@ -71,6 +71,7 @@ In PowerShell: `$env:TTS_TEST_SERVER="127.0.0.1:9000"` before opening the app.
 | `python3 tests/smoke.py <program>` | The whole app against the pretend live, its RAM, and that the documented API exists |
 | `python3 tests/security.py <program>` | Passwords, injections, foreign pages, internal addresses, and Streamer.bot against `fake_streamerbot.py` |
 | `python3 tests/songs.py <program>` | Songs, against a pretend TikTok and Spotify |
+| `python3 tests/sounds.py <program>` | How loud the alerts are, apart from the voice |
 | `python3 tests/platforms.py <program>` | The chats of Twitch, YouTube and Kick together with a live on TikTok, all pretend, and that what is off leaves nothing running |
 | `python3 tests/obs.py <program>` | Control of OBS, against `fake_obs.py` |
 | `python3 tests/visit.py [program]` | TikTok wants to check that a person is there: its window opens, gives the cookie and leaves nothing. On Linux it needs Chrome |
