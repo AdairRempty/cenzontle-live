@@ -89,9 +89,8 @@
   #song .bar div { transform-origin: left; transition: none; }
   /* All the height that the two lines below leave free; it is 1.04 times as tall as it is wide. */
   #credits { position: fixed; inset: 0; padding: 0; overflow: hidden; text-align: center; font-size: 1.35em; }
-  .roll { position: relative; padding-inline: 12px; }
+  .roll { position: relative; padding-inline: 12px; overflow-wrap: anywhere; }
   .roll > * + * { margin-top: 1.4em; }
-  .roll .big { overflow-wrap: anywhere; }
   .names { display: flex; flex-wrap: wrap; justify-content: center; gap: .15em 1.1em; }
   .wheel { display: block; margin: auto; width: min(100%, max(45vh, (100vh - 24px - 4.2em) / 1.04)); }
   .wheel text { font-weight: 700; text-shadow: none; }
@@ -377,7 +376,8 @@ function resting() {
 function rest() {
   if (options.has("view")) return;
   for (const m in tell) {
-    if (!frames[m]?.resting?.()) delete quiet[m];
+    // Not `frames[m]`: “song”, “wheel” and “credits” are also functions of this page, and they would never sleep.
+    if (!frameOf(m)?.contentWindow.resting?.()) delete quiet[m];
     else if (performance.now() - (quiet[m] ??= performance.now()) > SLEEP_MS) {
       asleep[m] = seen[m];
       removeFrame(m);
@@ -405,7 +405,9 @@ const tellAll = () => {
     else if (asleep[m] && !frameOf(m) && without(asleep[m]) !== without(seen[m])) loadFrame(m);
   }
 };
-addEventListener("resize", () => { fitScene(); tellAll(); fit(); });
+addEventListener("resize", () => { fitScene(); tellAll(); fit(); again?.(); });
+/** For those that measure their box when they are drawn. */
+let again = null;
 let places = {}, order = [];
 function loadFrame(m) {
   const f = document.createElement("iframe");
@@ -436,7 +438,10 @@ function scene(d) {
 
 /** Like those of a film. The goodbye stops in the middle, and rests there until the app takes them away. */
 function credits(d) {
+  again = null;
   if (!d) return box.replaceChildren();
+  const began = performance.now() - d.t;
+  again = () => credits({ ...d, t: performance.now() - began });
   const goodbye = el("box big", d.message || t("credits_thanks"));
   const roll = el("roll", "", ...d.parts.map(p => el("box", "", el("what", t("credits_" + p.what)), el("names", "", ...p.names.map(n => el("nick", n))))), goodbye);
   box.replaceChildren(roll);
@@ -547,13 +552,20 @@ const paint = {
 };
 
 /** These fill whatever they are given, or, like the chat, let go of the oldest. */
-const FILLS = ["scene", "audio", "avatar", "feed", "jar", "fireworks", "hearts", "race", "credits"];
-/** The letters are as large as chosen if everything fits, and smaller if not: nothing is cut because its box is small. In a scene they
-    also grow with their box. */
+const FILLS = ["scene", "audio", "avatar", "feed", "jar", "fireworks", "hearts", "credits"];
+/** Of those, the ones with letters, and the room in which these can be as large as chosen. The rest are measured. */
+const LEAST = { feed: [150, 100], credits: [270, 200], fireworks: [270, 300], hearts: [110, 200] };
+/** In a scene the letters follow their box: with the room of `ROOM` they are as chosen, and with twice the area, 1.4 times as large. In
+    the chat only the width counts: a taller one is for more messages. */
+function withBox() {
+  const [wide, tall] = [innerWidth, innerHeight].map(n => n / zoom()), [usual, high] = ROOM[module];
+  const grown = Math.sqrt(wide / usual * (module === "feed" ? 1 : tall / high)), least = LEAST[module];
+  return least ? Math.min(grown, wide / least[0], tall / least[1]) : grown;
+}
+/** The letters are as large as chosen if everything fits, and smaller if not: nothing is cut because its box is small. */
 function fit() {
   if (!style.size) return;
-  const room = ROOM[module], inside = options.has("inside") && room && !FILLS.includes(module);
-  const wanted = style.size * zoom() * (inside ? Math.max(1, Math.min(innerWidth / zoom() / room[0], innerHeight / zoom() / room[1])) : 1);
+  const wanted = style.size * zoom() * (options.has("inside") && ROOM[module] ? withBox() : 1);
   const root = document.documentElement.style, put = size => root.setProperty("--size", size + "px");
   put(wanted);
   if (FILLS.includes(module)) return;

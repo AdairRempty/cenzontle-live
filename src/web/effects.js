@@ -246,6 +246,7 @@ paint.race = d => {
   const state = JSON.stringify(d && [d.word, d.runners.length, d.open, d.finished]);
   if (state === raceState && box.firstChild) return;
   raceState = state;
+  again = null;
   if (!d) return box.replaceChildren();
   const faces = d.runners.map((r, i) => {
     const m = el("marble", r.photo ? "" : [...r.nick][0]?.toUpperCase() ?? "", ...fromTikTok("face", r.photo));
@@ -266,8 +267,13 @@ paint.race = d => {
     track.append(m);
     m.animate([...marks, { offset: end, offsetDistance: "100%" }, { offset: 1, offsetDistance: "100%" }], { duration: RACE_MS, fill: "both" }).currentTime = Math.min(d.t, RACE_MS);
   });
-  // The track has its own measures: it is made as big as it fits.
-  track.style.scale = Math.min(innerWidth / 420, innerHeight / 440);
+  // The track has its own measures: it is made as big as it fits, in the middle.
+  again = () => {
+    const scale = Math.min(innerWidth / 420, innerHeight / 440);
+    track.style.scale = scale;
+    track.style.left = (innerWidth - 420 * scale) / 2 + "px";
+  };
+  again();
 };
 
 document.head.append(Object.assign(document.createElement("style"), { textContent: `
@@ -280,6 +286,7 @@ document.head.append(Object.assign(document.createElement("style"), { textConten
   .marble { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; color: #fff; font-size: 15px; line-height: 1; box-shadow: inset -3px -4px 6px #0008, 0 0 0 2px #fff; text-shadow: none; }
   .marble .face { width: 100%; height: 100%; margin: 0; border-radius: 50%; object-fit: cover; }
   #race .grid { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: .6em; }
+  #race .grid .marble { width: 1.7em; height: 1.7em; font-size: .7em; }
   #race .row { max-width: 14em; margin-inline: auto; text-align: left; }
   .track { position: fixed; left: 0; top: 0; width: 420px; height: 440px; transform-origin: 0 0; }
   .track svg { position: absolute; inset: 0; }

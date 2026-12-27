@@ -31,7 +31,7 @@ Si prefieres hacerlo por tu cuenta:
 1. Abre el programa. Se abre el panel. Si Windows muestra un aviso, [lee esto antes](#windows-dice-que-protegió-tu-pc).
 2. Pulsa **Agrega tu cuenta**, escribe tu usuario de donde haces directo y pulsa **Conectar**. Puedes hacerlo antes de empezar: te espera.
 3. En **Voz**, pulsa **Probar voz**. Si quieres una más natural, descárgala ahí mismo.
-4. En **Overlays**, copia el enlace del que quieras y agrégalo a tu programa:
+4. En **Overlays**, agrega lo que quieras mostrar al **Overlay principal**, copia su enlace y agrégalo a tu programa:
    - TikTok LIVE Studio: fuente «Enlace» ([con imágenes](#poner-overlays-en-tu-directo)). No acepta enlaces con una IP; el panel los copia ya listos.
    - OBS: fuente «Navegador».
 5. Abre **Probar sin estar en vivo** y mándate un regalo: debes oírlo y verlo.
@@ -396,11 +396,12 @@ ni Spotify ni TikTok permiten transmitirlo.
 
 ### Poner overlays en tu directo
 
-![Overlays: para qué programa son los enlaces, copiar uno y sus ajustes](links.webp)
+![El overlay principal: el programa, agregar un overlay, copiar el enlace y la vista donde se acomodan](links.webp)
 
 1. En **Overlays**, elige tu programa.
-2. Copia el enlace del que quieras. Al pasar el ratón por cada botón dice qué hace.
-3. Aquí cambias [cómo se ve](#cambiar-cómo-se-ve-un-overlay).
+2. En **Agregar un overlay**, elige lo que quieras mostrar: el chat, las alertas, una meta…
+3. Copia el enlace. Es uno solo para todos, así que lo agregas una sola vez.
+4. Aquí [los mueves y les cambias el tamaño](#acomodar-el-overlay-principal).
 
 #### En TikTok LIVE Studio
 
@@ -416,21 +417,20 @@ ni Spotify ni TikTok permiten transmitirlo.
 <img src="../studio-address.webp" width="320" alt="La ventana Añadir enlace: el enlace, la resolución y Añadir fuente">
 
 4. Pega el enlace que copiaste.
-5. Si pusiste [varios overlays en un solo enlace](#poner-varios-overlays-en-un-solo-enlace), activa **Resolución personalizada** y
-   escribe el tamaño que elegiste ahí, como 1080 y 1920. Con uno solo no hace falta.
+5. Activa **Resolución personalizada** y escribe el **Ancho y alto** del overlay principal, como 1080 y 1920.
 6. Pulsa **Añadir fuente**.
 
 **Activar sonido** solo hace falta con el overlay «Audio» y con las alertas de video.
 
 #### En OBS
 
-En **Fuentes**, pulsa **+** › **Navegador** › **Aceptar**, pega el enlace en **URL** y pon el ancho y el alto.
+En **Fuentes**, pulsa **+** › **Navegador** › **Aceptar**, pega el enlace en **URL** y pon el **Ancho y alto** del
+overlay principal, como 1080 y 1920.
 
 #### Colócalo
 
-Muévelo y cámbiale el tamaño ahí mismo. Está vacío hasta que pasa algo: [mándate un regalo de
-prueba](#probar-todo-sin-estar-en-vivo). Si usas más de dos, ponlos [en un solo enlace](#poner-varios-overlays-en-un-solo-enlace):
-gasta menos memoria.
+Haz que llene todo el directo: dónde va cada cosa se elige en la app. Está vacío hasta que pasa algo: [mándate un regalo de
+prueba](#probar-todo-sin-estar-en-vivo).
 
 ### Que la app maneje OBS
 
@@ -480,9 +480,9 @@ los corazones tienen su propio **Probar** en **Overlays**.
 
 ### Cambiar cómo se ve un overlay
 
-En **Overlays**, los ajustes junto a cada uno cambian su tamaño, su lugar y sus colores. En el chat eliges además qué se
-muestra, cuántas líneas, y si los mensajes desaparecen después de unos segundos. Cambia al momento: no hace falta pegar el
-enlace otra vez.
+En **Overlays**, pulsa uno en el **Overlay principal**: sus ajustes salen debajo de las capas, con el tamaño de su letra, su lado y
+sus colores. En el chat eliges además qué se muestra, cuántas líneas, y si los mensajes desaparecen después de unos segundos. Cambia al
+momento: no hace falta pegar el enlace otra vez.
 
 **Aspecto**, más abajo, cambia todos a la vez. Lo más rápido es un estilo ya hecho (1): pulsa uno y todos los overlays combinan.
 Si no te gusta, **Volver a como estaba**. También puedes cambiar solo el tamaño de la letra (2), el fondo (3) o los colores (4).
@@ -492,29 +492,33 @@ Si no te gusta, **Volver a como estaba**. También puedes cambiar solo el tamañ
 Los estilos ya hechos solo cambian colores, letra y esquinas: no gastan más memoria. Al pulsar uno se quitan también los colores
 propios de cada overlay.
 
-Si el cuadro que le das en tu programa de transmisión es pequeño, la letra se achica hasta que todo cabe. El chat conserva su
-tamaño y muestra menos líneas.
+En el overlay principal la letra crece y se achica con su caja. Si la quieres todavía más grande o más chica, cambia **Tamaño de
+letra**. Nunca crece tanto que algo se corte; en el chat, lo que ya no cabe es lo más antiguo.
 
-![Los ajustes del overlay del chat: tamaño, lugar, líneas y qué muestra](overlay-look.webp)
+<img src="overlay-look.webp" width="320" alt="Los ajustes del chat: tamaño de letra, lugar, líneas y qué muestra">
 
-### Poner varios overlays en un solo enlace
+### Acomodar el overlay principal
 
-Cada enlace que agregas es una página más abierta en tu programa de transmisión. Con **Varios en un solo enlace**, el primero
-de **Overlays**, hay una sola página para todos, y gasta menos memoria. Los demás enlaces siguen funcionando igual. Los que no
-tienen nada que mostrar ni se cargan hasta que lo tengan.
+El **Overlay principal**, lo primero en **Overlays**, muestra todo con un solo enlace. Los que no tienen nada que mostrar ni se cargan
+hasta que lo tengan.
 
-1. Abre sus ajustes y elige los overlays que quieras en **Agregar un overlay**. Cada uno toma un lugar libre, lejos de lo sombreado si
-   cabe: es más o menos lo que TikTok tapa en un celular. Lo que se ve atenuado es un ejemplo, hasta que haya algo que mostrar.
-2. Arrástralos para moverlos, o por su esquina para cambiarles el tamaño. Al pulsar uno salen sus ajustes, con controles que
-   hacen lo mismo que arrastrar. Las flechas del teclado también lo mueven, y con Mayús, más lejos.
+![El overlay principal: la vista, las capas y los ajustes del elegido](one-link.webp)
+
+1. Elige qué mostrar en **Agregar un overlay**. Cada uno toma un lugar libre, lejos de lo sombreado si cabe: es más o menos lo que
+   TikTok tapa en un celular, y los lados que el celular recorta. Con la casilla de abajo, lo sombreado se quita. Lo que se ve
+   atenuado es un ejemplo, hasta que haya algo que mostrar.
+2. Pulsa uno para elegirlo y arrástralo para moverlo. Por sus esquinas y sus lados le cambias el tamaño, y su letra lo sigue. Los
+   controles de abajo hacen lo mismo. Las flechas del teclado también lo mueven, y con Mayús, más lejos.
 3. En **Capas**, el primero está delante de los demás. Arrástralos, o usa las flechas del elegido, para cambiar cuál va encima de
    cuál. El ojo oculta uno sin que pierda su lugar, y la cruz lo quita.
-4. Copia el enlace y agrégalo una sola vez. En OBS, dale a la fuente el **Ancho y alto** elegido ahí, como 1080 × 1920.
 
-![Elegir los overlays y arrastrarlos a su lugar](one-link.webp)
+Lo que cambies se ve al momento en tu directo, sin pegar el enlace otra vez. Cambiar **Ancho y alto** los acomoda todos de nuevo: 1080 ×
+1920 es para un directo vertical, como en TikTok, y 1920 × 1080 para uno horizontal.
 
-Lo que cambies después se ve al momento, sin pegar el enlace otra vez. Cambiar **Ancho y alto** los acomoda todos de nuevo. El
-overlay «Audio» va aparte, con su propio enlace.
+#### Un enlace por cada overlay
+
+Más abajo, **Un enlace por cada overlay** los tiene sueltos, para cuando necesites uno aparte. Cada enlace es una página más abierta en
+tu programa, y gasta más memoria. El overlay «Audio» solo está ahí.
 
 ### Elegir qué pasa al cerrar la ventana
 

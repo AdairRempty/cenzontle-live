@@ -182,12 +182,13 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   #urls .editor { order: 2; }
   #urls [aria-expanded=true] { border-color: var(--accent); color: var(--accent); }
   #urls > li:has(.editor) { flex-wrap: wrap; grid-column: 1 / -1; }
+  #one-by-one > * + * { margin-top: 8px; }
   #urls > li > :first-child { flex: 1 1 0; }
   #urls > li > .editor { flex: 1 0 100%; padding-bottom: 8px; }
   .scene { display: flex; flex-wrap: wrap; gap: 16px 24px; }
   .scene > .editor { flex: 1 1 260px; min-width: 0; align-content: start; }
   .scene > .picture { flex: none; max-width: 100%; }
-  .picture { display: grid; gap: 8px; align-content: start; align-self: start; }
+  .picture { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; align-self: start; }
   /* What is being changed stays in sight. */
   @media (min-width: 1000px) { .scene:not(:has(.wide)) > .picture { position: sticky; top: calc(var(--head) + 12px); } }
   #layers { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
@@ -201,21 +202,38 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   #layers .name[aria-pressed=true] { font-weight: 700; color: inherit; background: none; }
   #layers .icon { border: 0; background: none; }
   #layers .handle { display: grid; place-items: center; width: 28px; min-height: 36px; cursor: grab; touch-action: none; }
-  .picture .note { max-width: 300px; margin: 6px 0 0; }
+  .picture .note { max-width: 320px; margin: 6px 0 0; }
   .scene h4 { margin: 0; }
-  .stage { position: relative; flex: none; width: 300px; max-width: 100%; aspect-ratio: 9 / 16; align-self: start; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; }
+  .stage { position: relative; flex: none; width: 320px; max-width: 100%; aspect-ratio: 9 / 16; align-self: start; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; }
   .stage.wide { width: 560px; aspect-ratio: 16 / 9; }
   .stage iframe { width: 1080px; height: 1920px; border: 0; transform-origin: 0 0; pointer-events: none; }
   .stage.wide iframe { width: 1920px; height: 1080px; }
   .stage .covered { position: absolute; pointer-events: none; background: repeating-linear-gradient(135deg, #ffffff30 0 3px, #ffffff12 3px 9px); }
-  .stage.wide .covered, .stage.wide ~ .note .shaded { display: none; }
-  .stage .piece { position: absolute; min-height: 0; padding: 0; display: flex; align-items: end; background: none; border: 1px dashed #8fd8ff; border-radius: 0; overflow: hidden; font-size: 11px; line-height: 1.2; cursor: move; touch-action: none; }
+  .stage .covered span { position: absolute; right: 4px; bottom: 3px; padding: 0 4px; background: #16171b; font-size: 11px; }
+  .stage .covered[data-side] span { inset: 50% auto auto 50%; translate: -50% -50%; writing-mode: vertical-rl; padding: 4px 0; white-space: nowrap; }
+  .stage:is(.wide, .unshaded) .covered, .stage.wide ~ .shaded, .stage.wide ~ .note .shaded { display: none; }
+  .stage .piece { position: absolute; min-height: 0; padding: 0; display: flex; align-items: end; background: none; border: 1px dashed #8fd8ff; border-radius: 0; font-size: 11px; line-height: 1.2; cursor: move; touch-action: none; container-type: size; }
   .stage .piece:not([aria-pressed=true], :hover, :focus-visible, .pointed) span { display: none; }
   .stage .piece.pointed { border: 2px solid #fff; }
-  .stage .piece span { padding: 0 4px; background: #16171bcc; color: #8fd8ff; pointer-events: none; }
+  #main-overlay > .row { align-items: end; }
+  .stage .piece span { max-width: 100%; margin: 0 0 8px 9px; overflow: hidden; white-space: nowrap; padding: 0 4px; background: #16171bcc; color: #8fd8ff; pointer-events: none; }
   .stage .piece[aria-pressed=true] { background: #8fd8ff22; border: 2px solid #8fd8ff; }
-  .stage i { position: absolute; right: 0; bottom: 0; width: 20px; height: 20px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 50%, #8fd8ff 50%); }
+  /* What it is stretched by: each corner and each side. What is seen is smaller than what can be grabbed. */
+  .stage i { position: absolute; display: grid; place-items: center; width: 22px; height: 22px; cursor: nwse-resize; }
+  .stage i::before { content: ""; width: 9px; height: 9px; background: #8fd8ff; border: 1px solid #16171b; border-radius: 2px; }
+  .stage i[data-side*=n] { top: -9px; }
+  .stage i[data-side*=s] { bottom: -9px; }
+  .stage i[data-side*=w] { left: -9px; }
+  .stage i[data-side*=e] { right: -9px; }
+  .stage i:is([data-side=ne], [data-side=sw]) { cursor: nesw-resize; }
+  .stage i:is([data-side=n], [data-side=s]) { left: calc(50% - 11px); cursor: ns-resize; }
+  .stage i:is([data-side=w], [data-side=e]) { top: calc(50% - 11px); cursor: ew-resize; }
   .stage .piece:not([aria-pressed=true]) i { display: none; }
+  /* In a small one they would leave nothing to move it by. */
+  @container (max-width: 70px) { .stage i:is([data-side=n], [data-side=s]) { display: none; } }
+  @container (max-height: 70px) { .stage i:is([data-side=w], [data-side=e]) { display: none; } }
+  @container (max-width: 44px) { .stage i[data-side*=w] { display: none; } }
+  @container (max-height: 44px) { .stage i[data-side*=n] { display: none; } }
   ul.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
   ul.chips li { display: flex; align-items: center; background: var(--box); border-radius: 6px; padding-left: 10px; overflow-wrap: anywhere; }
   ul.chips button { width: 32px; min-height: 32px; margin-left: 2px; }
@@ -367,17 +385,17 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
           <h4>Show the chat on your live</h4>
           <label>What do you go live with? <select id="guide-program"><option value="studio">TikTok LIVE Studio</option><option value="other">OBS or another program</option></select></label>
           <ol>
-            <li><button type="button" data-copies="feed" data-icon="copyText"><span>Copy link</span></button></li>
+            <li><button type="button" id="guide-copy" data-icon="copyText"><span>Copy link</span></button></li>
             <li data-for="studio">In LIVE Studio, add a “Link” source and paste it there.</li>
             <li data-for="other">In OBS, add a “Browser” source and paste it where it says URL.</li>
+            <li><span>Give it this width and height:</span> <strong id="guide-size"></strong></li>
             <li><button type="button" id="guide-test" data-icon="try-it"><span>Send a test message</span></button> <span>It should show up there.</span></li>
           </ol>
         </div>
         <div data-step="alerts" data-for-overlay hidden>
           <h4>An alert when a gift arrives</h4>
           <ol>
-            <li><button type="button" data-copies="alerts" data-icon="copyText"><span>Copy link</span></button></li>
-            <li>Add it to your live the same way as the chat.</li>
+            <li>It goes in the link you already added: there is nothing else to paste.</li>
             <li><button type="button" id="guide-gift" data-icon="try-it"><span>Send a test gift</span></button> <span>It should show up there.</span></li>
           </ol>
         </div>
@@ -385,10 +403,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
           <h4>A goal for this live</h4>
           <div class="row"><label>Goal <select id="guide-goal"><option value="follower_goal">New followers</option><option value="like_goal">Likes</option><option value="diamond_goal">Diamonds</option></select></label>
             <label>How many <input type="number" id="guide-goal-number" min="1" step="1" required></label></div>
-          <ol>
-            <li><button type="button" data-copies="goals" data-icon="copyText"><span>Copy link</span></button></li>
-            <li>Add it to your live the same way as the chat.</li>
-          </ol>
+          <p class="note">It goes in the link you already added: there is nothing else to paste.</p>
         </div>
         <div data-step="more" hidden>
           <h4>There is more, for when you want it</h4>
@@ -724,9 +739,21 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
 
     <div data-page="overlays">
       <h2>Overlays</h2>
+      <div class="box" id="main-overlay">
+        <h3>Main overlay</h3>
+        <p class="note">Everything you want to show, in a single link. Add it once to your program, with the width and height you choose here.</p>
+        <div class="row">
+          <label id="for-program">The links are for <select id="program"><option value="studio">TikTok LIVE Studio</option><option value="other">OBS or another program</option></select></label>
+          <button type="button" id="main-copy" class="primary" data-icon="copyText">Copy link</button>
+          <button type="button" id="main-view" data-icon="view">View</button>
+        </div>
+        <div id="scene"></div>
+      </div>
       <div class="box">
-        <label id="for-program">The links are for <select id="program"><option value="studio">TikTok LIVE Studio</option><option value="other">OBS or another program</option></select></label>
-        <ul id="urls" class="list double"></ul>
+        <details id="one-by-one"><summary>One link for each overlay</summary>
+          <p class="note">For when you need one apart. Each link is one more page open in your program, and it takes more memory.</p>
+          <ul id="urls" class="list double"></ul>
+        </details>
         <label><input type="checkbox" id="green">Green background</label>
         <label><input type="checkbox" name="photos">Profile and gift pictures</label>
         <button type="button" id="renew-links" hidden>Change links</button>
@@ -1004,7 +1031,7 @@ function openIt() {
   scrollTo(0, 0);
   if (written === "start") { localStorage.starting = 1; goToStep(0); }
   else if (asked !== written) goInside(written);
-  if (asked !== "overlays" && openRow === "scene") editOverlay("scene"); // its picture is one more page at work
+  openScene(asked === "overlays");
   if (asked === "history-page") attempt(showHistory);
   if (asked === "settings") attempt(showProfiles);
   if (asked === "settings" && environment.can_remote) attempt(showRemote); else openRemote(false);
@@ -1179,7 +1206,8 @@ function checkLimits() {
 /** Shows `config` on screen. */
 function paint() {
   setFiles();
-  if (openRow === "scene") drawScene();
+  if (stage) drawScene();
+  editing = openRow ?? (stage ? picked : null);
   if (editing) fillOverlay();
   for (const c of fields()) {
     const v = read(c.name);
@@ -1204,6 +1232,7 @@ function paint() {
 
 /** What looks different depending on the value of another field. */
 function updatePreviews() {
+  for (const m in EFFECTS) $("#overlay-" + m).querySelector("[data-try]").disabled = !form.elements["effects." + m].checked;
   for (const c of form.querySelectorAll("input[type=range][name]")) {
     const label = c.closest("label");
     label.querySelector("output").textContent = c.name === "speed" ? `${number(Number(c.value))}×` : c.value + " %";
@@ -1391,12 +1420,15 @@ const GUIDE = {
     },
     keep() { if (config.language in config.moderation || $("#guide-level").value !== "off") config.moderation[config.language] = $("#guide-level").value; },
   },
+  chat: { fill() { startScene(); $("#guide-size").textContent = SHAPES[config.scene.shape]; }, keep() { showInScene("feed"); } },
+  alerts: { keep() { showInScene("alerts"); } },
   look: { fill() { chooseLook(config.style.look ?? ""); }, keep() { if (guideLook !== (config.style.look ?? "")) wear(guideLook); } },
   goal: {
     fill() { $("#guide-goal").value = Object.keys(GOALS).find(k => config[k]) ?? "follower_goal"; $("#guide-goal").onchange(); },
     keep() {
       if (!$("#guide-goal-number").reportValidity()) return false;
       config[$("#guide-goal").value] = Number($("#guide-goal-number").value);
+      showInScene("goals");
     },
   },
 };
@@ -1450,9 +1482,12 @@ onEnter($("#guide-username"), $("#guide-next"));
 onEnter($("#guide-goal-number"), $("#guide-next"));
 $("#guide-listen").onclick = () => environment.no_speakers ? $("#open-listening").click() : testVoice({ voice: $("#guide-voice").value, speed: config.speed, pitch: config.pitch });
 $("#guide-program").onchange = e => { $("#program").value = localStorage.program = e.target.value; showProgram(); };
-for (const b of document.querySelectorAll("[data-copies]")) b.onclick = () => copyText(forProgram(link(b.dataset.copies)));
-$("#guide-test").onclick = () => attempt(() => send("/simulate", { kind: "chat", message: t("Hello! This is a test."), count: 1 }));
-$("#guide-gift").onclick = () => attempt(() => send("/simulate", { kind: "gift", gift: "Rose", diamonds: 1, count: 1 }));
+/** Those of the guide go in the main overlay, that starts lying down for whoever does not go live on TikTok. */
+const startScene = () => { if (!config.scene.order.length) config.scene.shape = guidePlatform === "tiktok" ? "tall" : "wide"; };
+const guideShows = async m => { if (showInScene(m)) { paint(); await save(); } };
+$("#guide-copy").onclick = () => attempt(async () => { await copyText(forProgram(urlOf("scene"))); await guideShows("feed"); });
+$("#guide-test").onclick = () => attempt(async () => { await guideShows("feed"); await send("/simulate", { kind: "chat", message: t("Hello! This is a test."), count: 1 }); });
+$("#guide-gift").onclick = () => attempt(async () => { await guideShows("alerts"); await send("/simulate", { kind: "gift", gift: "Rose", diamonds: 1, count: 1 }); });
 function showProgram() {
   $("#guide-program").value = localStorage.program ?? "studio";
   for (const e of document.querySelectorAll("#first-steps [data-for]")) e.hidden = e.dataset.for !== $("#guide-program").value;
@@ -2484,8 +2519,8 @@ const KINDS = {
   feed: { chat: "Chat", gift: "Gifts", follow: "New followers", subscription: "Subscriptions", share: "Shares", likes: "Likes", join: "Joins", notice: "Goals, songs and reminders" },
   last: { follow: "Latest follower", gift: "Latest gift", biggest: "Biggest gift" },
 };
-/** Whose settings are on screen, and the row they are under: in the scene, those of the one chosen in it. */
-let editing = null, openRow = null;
+/** The one chosen in the scene, the row that is open below, and whose settings are on screen: those of the row, if there is one. */
+let picked = null, openRow = null, editing = null;
 /** Before painting the fields: the app only keeps what is different. */
 function fillOverlay() {
   const general = config.style, mine = general.overlays[editing] ?? {};
@@ -2496,17 +2531,18 @@ function fillOverlay() {
   };
   for (const c of document.querySelectorAll("[data-kind]")) c.checked = !general.overlays[editing].hide.includes(c.dataset.kind);
 }
-/** The settings of an overlay, or the scene, under its row. Only one at a time, and none while nobody asks. */
+/** The settings of an overlay, under its row. Only one at a time, and none while nobody asks: meanwhile, the scene does not show them. */
 function editOverlay(m) {
   const close = openRow === m;
   $("#urls .editor")?.remove();
   $("#urls [aria-expanded=true]")?.setAttribute("aria-expanded", false);
   openRow = close ? null : m;
-  editing = openRow === "scene" ? null : openRow;
-  if (close) return;
-  const row = $("#overlay-" + m);
-  row.append(el("div", { className: "editor" }, ...m === "scene" ? sceneEditor() : lookOf(m)));
-  row.querySelector("[aria-expanded]").setAttribute("aria-expanded", true);
+  if (!close) {
+    const row = $("#overlay-" + m);
+    if (stage) drawScene(); // the same fields can't be twice
+    row.append(el("div", { className: "editor" }, ...lookOf(m)));
+    row.querySelector("[aria-expanded]").setAttribute("aria-expanded", true);
+  }
   paint();
 }
 function lookOf(m) {
@@ -2515,7 +2551,7 @@ function lookOf(m) {
   const check = (text, k) => el("label", {}, el("input", { name: name(k), type: "checkbox" }), t(text));
   const range = (text, k, min, max, step) => el("label", {}, t(text) + ": ", el("output"), " ", el("input", { name: name(k), type: "range", min, max, step }));
   const choose = (text, k, options) => el("label", {}, t(text) + " ", el("select", { name: name(k) }, ...options.map(o => new Option(t(o), o.toLowerCase()))));
-  const parts = [el("div", { className: "fields" }, range("Size", "size", 50, 500, 10), choose("Side", "side", ["Left", "Center", "Right"]), choose("Height", "height", ["Top", "Middle", "Bottom"]),
+  const parts = [el("div", { className: "fields" }, range("Letter size", "size", 50, 500, 10), choose("Side", "side", ["Left", "Center", "Right"]), choose("Height", "height", ["Top", "Middle", "Bottom"]),
     ...m === "feed" ? [el("label", {}, t("Chat lines") + " ", el("input", { name: "style.lines", type: "number", min: 1, max: 30, required: true }))] : [],
     ...["gifters", "likes", "points"].includes(m) ? [field("People", "rows", "number", { min: 1, max: 5 })] : [])];
   if (m === "fireworks") parts.push(el("label", {}, t("From how many diamonds") + " ", el("input", { name: "effects.fireworks_from", type: "number", min: 1, required: true })));
@@ -2545,15 +2581,24 @@ function lookOf(m) {
   return parts;
 }
 
-// ---- The scene: several overlays in one link ----
+// ---- The scene: the main overlay, with several in one link ----
 let stage = null;
-/** What TikTok puts over a tall live, in %: the name of who is live, the chat, and where one types.
-    Measured on a phone of 1080 × 2340, as if it were as short as the live: there it covers the most. The height of the chat is
-    an estimate. */
-const COVERED = [[0, 0, 100, 10], [0, 62, 78, 29], [0, 91, 100, 9]].map(([x, y, wide, tall]) => ({ x, y, wide, tall }));
+const SHAPES = { tall: "1080 × 1920", wide: "1920 × 1080" };
+/** Only while its section is on screen: its picture is one more page at work. */
+function openScene(open) {
+  if (open === !!stage) return;
+  stage = null;
+  $("#scene").replaceChildren(...open ? sceneEditor() : []);
+  if (config.scene) paint();
+}
+/** What the audience does not see of a tall live, in %: under what TikTok puts over it, and the sides. A phone is narrower than the live,
+    which fills it from top to bottom. Measured in three lives on a phone of 1080 × 2340. The chat goes over the left, but the hearts
+    and the button to join are on the right. */
+const COVERED = [[0, 0, 100, 9, "Profile"], [0, 9, 7, 61, "Cut off"], [93, 9, 7, 61, "Cut off"], [0, 70, 100, 24, "TikTok chat"], [0, 94, 100, 6, "Buttons"]].map(([x, y, wide, tall, what]) => ({ x, y, wide, tall, what }));
 /** Where it covers the least, from the top down. Over what TikTok covers, only when nothing else is free. */
 function freePlace(m) {
-  const { shape, places } = config.scene, across = shape === "wide" ? [960, 540] : [540, 960], [wide, tall] = ROOM[m].map((n, i) => Math.min(100, Math.ceil(100 * n / across[i])));
+  // In a tall one, everything a little smaller: what is as wide as the live has to fit in what a phone shows of it.
+  const { shape, places } = config.scene, across = shape === "wide" ? [960, 540] : [540 / .86, 960 / .86], [wide, tall] = ROOM[m].map((n, i) => Math.min(shape === "wide" ? 100 : 86, Math.ceil(100 * n / across[i])));
   const shared = (a, long, b, other) => Math.max(0, Math.min(a + long, b + other) - Math.max(a, b)), rows = 101 - tall;
   let best, least = Infinity;
   for (let i = 0; i < rows; i++) for (let x = 0; x <= 100 - wide && least; x++) {
@@ -2573,12 +2618,16 @@ function fitPlace(p) {
 function sceneEditor() {
   const picture = el("iframe", { src: "/overlay?m=scene&view", tabIndex: -1, title: t("View") });
   const covered = COVERED.map(p => {
-    const shade = el("div", { className: "covered" });
+    const shade = el("div", { className: "covered" }, el("span", { textContent: t(p.what) }));
+    shade.toggleAttribute("data-side", p.tall > p.wide);
     Object.assign(shade.style, { left: p.x + "%", top: p.y + "%", width: p.wide + "%", height: p.tall + "%" });
     return shade;
   });
   stage = el("div", { className: "stage" }, picture, ...covered);
-  new ResizeObserver(() => picture.style.transform = `scale(${stage.clientWidth / picture.clientWidth})`).observe(stage);
+  new ResizeObserver(([{ target }]) => picture.style.transform = `scale(${target.clientWidth / picture.clientWidth})`).observe(stage);
+  const shades = () => stage.classList.toggle("unshaded", Boolean(localStorage.unshaded));
+  shades();
+  const shaded = el("input", { type: "checkbox", id: "shaded", checked: !localStorage.unshaded, onchange: e => { localStorage.unshaded = e.target.checked ? "" : 1; shades(); } });
   // What fits in one shape is cut in the other.
   const reshape = e => {
     const { places, order } = config.scene;
@@ -2586,24 +2635,35 @@ function sceneEditor() {
     for (const m of [...order].reverse()) config.scene.places[m] = { ...freePlace(m), hidden: places[m].hidden };
     paint();
   };
-  const note = el("p", { className: "note" }, el("span", { className: "shaded", textContent: t("Shaded: more or less what TikTok covers on a phone. It changes with each phone and with how busy the chat is.") + " " }),
+  const note = el("p", { className: "note" }, el("span", { className: "shaded", textContent: t("More or less: it changes with each phone and with how busy the chat is.") + " " }),
     t("Faded: an example, until there is something to show."));
   const add = el("select", { id: "add-layer", onchange: e => addLayer(e.target.value) });
   return [el("div", { className: "scene" },
-    el("div", { className: "picture" }, el("label", {}, t("Width and height") + " ", el("select", { name: "scene.shape", onchange: reshape }, new Option("1080 × 1920", "tall"), new Option("1920 × 1080", "wide"))), stage, note),
+    el("div", { className: "picture" }, el("label", {}, t("Width and height") + " ", el("select", { name: "scene.shape", onchange: reshape }, ...Object.entries(SHAPES).map(([v, text]) => new Option(text, v)))), stage, el("label", { className: "shaded" }, shaded, " " + t("Shade what TikTok covers or cuts off")), note),
     el("div", { className: "editor" }, el("h4", { textContent: t("Layers") }), el("label", {}, t("Add an overlay") + " ", add),
       el("p", { className: "note", id: "layers-note" }), el("ul", { id: "layers" }), el("div", { id: "chosen", className: "editor" })))];
 }
+/** Puts it in the scene. Returns whether it was missing. */
+function showInScene(m) {
+  const { places, order } = config.scene;
+  if (places[m] && !places[m].hidden) return false;
+  if (places[m]) places[m].hidden = false;
+  else {
+    places[m] = freePlace(m);
+    order.unshift(m); // in front, where it is seen
+  }
+  if (EFFECTS[m]) config.effects[m] = true; // off, there would be nothing to see
+  return true;
+}
 function addLayer(m) {
   if (!m) return;
-  config.scene.places[m] = freePlace(m);
-  config.scene.order.unshift(m); // in front, where it is seen
-  if (EFFECTS[m]) config.effects[m] = true; // off, there would be nothing to see
+  showInScene(m);
   chooseLayer(m);
   attempt(save);
 }
 function chooseLayer(m) {
-  editing = m;
+  picked = m;
+  if (openRow) editOverlay(openRow); // closes it
   paint();
 }
 /** `to`: its new place in the list, where 0 is the one in front. */
@@ -2615,7 +2675,7 @@ function moveLayer(m, to) {
 /** One row per overlay, like the layers of a drawing program: the first one covers the others. Everything the mouse does by dragging,
     its buttons do too. */
 function drawLayers() {
-  const { places, order } = config.scene, list = $("#layers"), now = JSON.stringify([order, editing, order.map(m => places[m].hidden)]);
+  const { places, order } = config.scene, list = $("#layers"), now = JSON.stringify([order, picked, order.map(m => places[m].hidden)]);
   if (list.dataset.now === now) return;
   list.dataset.now = now;
   write("#layers-note", t(order.length ? "The first one is in front of the others." : "It is empty: add what you want to see in your live."));
@@ -2628,17 +2688,17 @@ function drawLayers() {
     };
     const choose = button(name, () => chooseLayer(m), { className: "name" });
     choose.dataset.layer = m; choose.dataset.act = "choose";
-    choose.setAttribute("aria-pressed", m === editing);
+    choose.setAttribute("aria-pressed", m === picked);
     const handle = el("span", { className: "handle", title: t("Drag to change the order"), onpointerdown: e => dragLayer(e, m) }, icon("drag"));
-    const li = el("li", { className: (m === editing ? "chosen" : "") + (hidden ? " hidden-layer" : "") }, handle, choose,
-      ...m === editing ? [
+    const li = el("li", { className: (m === picked ? "chosen" : "") + (hidden ? " hidden-layer" : "") }, handle, choose,
+      ...m === picked ? [
         action("Bring forward", "forward", () => moveLayer(m, i - 1), i === 0),
         action("Send backward", "backward", () => moveLayer(m, i + 1), i === order.length - 1)] : [],
       action(hidden ? "Show" : "Hide", "hide", () => places[m].hidden = !hidden),
-      ...m === editing ? [buttonFor("Remove", name, () => remove(name, () => {
+      ...m === picked ? [buttonFor("Remove", name, () => remove(name, () => {
         delete config.scene.places[m];
         config.scene.order = order.filter(o => o !== m);
-        editing = null;
+        picked = null;
       }))] : []);
     li.dataset.layer = m;
     li.onpointerenter = () => stage.querySelector(`[data-m=${m}]`)?.classList.add("pointed");
@@ -2646,7 +2706,7 @@ function drawLayers() {
     return li;
   }));
   if (focused?.layer) (list.querySelector(`[data-layer=${focused.layer}][data-act=${focused.act}]:enabled`) ?? list.querySelector(`[data-layer=${focused.layer}][data-act=choose]`))?.focus();
-  $("#add-layer").replaceChildren(new Option(t("Choose"), ""), ...Object.entries(OVERLAYS).filter(([m]) => !["scene", "audio"].includes(m) && !(m in places))
+  $("#add-layer").replaceChildren(new Option(t("Choose"), ""), ...Object.entries(OVERLAYS).filter(([m]) => m !== "audio" && !(m in places))
     .map(([m, text]) => new Option(t(text) + (EFFECTS[m] ? ` (${upTo(m)})` : ""), m)));
 }
 function dragLayer(e, m) {
@@ -2677,7 +2737,7 @@ function dragLayer(e, m) {
 function drawScene() {
   const { shape, places, order } = config.scene;
   stage.className = "stage " + shape;
-  if (!(editing in places)) editing = order[0] ?? null;
+  if (!(picked in places)) picked = order[0] ?? null;
   for (const b of stage.querySelectorAll("button")) if (!(b.dataset.m in places) || places[b.dataset.m].hidden) b.remove();
   for (const [m, p] of Object.entries(places)) {
     if (p.hidden) continue;
@@ -2687,27 +2747,28 @@ function drawScene() {
       b = button("", e => { if (!e.detail) chooseLayer(m); }, { className: "piece", onpointerdown: e => drag(e, m), onkeydown: e => nudge(e, m), onkeyup: () => { if (nudged) attempt(save); nudged = false; } });
       b.dataset.m = m;
       b.setAttribute("aria-label", t(OVERLAYS[m] ?? m));
-      b.append(el("span", { textContent: t(OVERLAYS[m] ?? m) }), el("i"));
+      b.append(el("span", { textContent: t(OVERLAYS[m] ?? m) }), ...["n", "s", "w", "e", "nw", "ne", "sw", "se"].map(side => { const i = el("i"); i.dataset.side = side; return i; }));
       stage.append(b);
     }
-    b.setAttribute("aria-pressed", editing === m);
+    b.setAttribute("aria-pressed", picked === m);
     // The chosen one, above all: even under others it can be dragged.
-    Object.assign(b.style, { left: p.x + "%", top: p.y + "%", width: p.wide + "%", height: p.tall + "%", zIndex: editing === m ? order.length + 1 : order.length - order.indexOf(m) });
+    Object.assign(b.style, { left: p.x + "%", top: p.y + "%", width: p.wide + "%", height: p.tall + "%", zIndex: picked === m ? order.length + 1 : order.length - order.indexOf(m) });
   }
   drawLayers();
-  const chosen = $("#chosen");
-  if ((chosen.dataset.m ?? "") === (editing ?? "")) return;
-  chosen.dataset.m = editing ?? "";
-  const m = editing, range = (text, k, min) => el("label", {}, t(text) + ": ", el("output"), " ", el("input", { name: `scene.places.${m}.${k}`, type: "range", min, max: 100, oninput(e) {
+  const chosen = $("#chosen"), off = EFFECTS[picked] && !config.effects[picked], key = `${picked} ${openRow} ${off}`;
+  if (chosen.dataset.key === key) return;
+  chosen.dataset.key = key;
+  const m = picked, range = (text, k, min) => el("label", {}, t(text) + ": ", el("output"), " ", el("input", { name: `scene.places.${m}.${k}`, type: "range", min, max: 100, oninput(e) {
     const p = config.scene.places[m];
     p[k] = Number(e.target.value);
     fitPlace(p);
     showPlace(m);
   } }));
   chosen.replaceChildren(...m ? [el("h4", { textContent: t(OVERLAYS[m] ?? m) }),
-    ...EFFECTS[m] ? [button(t("Try"), () => attempt(() => send("/try-effect", { overlay: m })))] : [],
+    ...off ? [button(`${t("Turn on")} · ${upTo(m)}`, () => { config.effects[m] = true; paint(); attempt(save); })]
+      : EFFECTS[m] ? [button(t("Try"), () => attempt(() => send("/try-effect", { overlay: m })))] : [],
     el("div", { className: "fields two-columns" }, range("Left", "x", 0), range("Top", "y", 0), range("Wide", "wide", 5), range("Tall", "tall", 5)),
-    ...WITHOUT_LOOK.includes(m) ? [] : lookOf(m)] : []);
+    ...openRow || WITHOUT_LOOK.includes(m) ? [] : [el("p", { className: "note", textContent: t("The letters grow and shrink with their box. If you want them even larger or smaller, change their size here.") }), ...lookOf(m)]] : []);
 }
 let nudged = false;
 /** With the arrows, one step; with Shift, ten. */
@@ -2715,7 +2776,7 @@ function nudge(e, m) {
   const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], p = config.scene.places[m];
   if (!step) return;
   e.preventDefault(); // the page does not move
-  if (editing !== m) chooseLayer(m);
+  if (picked !== m) chooseLayer(m);
   p.x += step[0] * (e.shiftKey ? 10 : 1);
   p.y += step[1] * (e.shiftKey ? 10 : 1);
   fitPlace(p);
@@ -2729,18 +2790,24 @@ function showPlace(m) {
   updatePreviews();
 }
 function drag(e, m) {
-  const piece = e.currentTarget, start = { ...config.scene.places[m] }, area = stage.getBoundingClientRect(), resizing = e.target.tagName === "I";
+  const piece = e.currentTarget, start = { ...config.scene.places[m] }, area = stage.getBoundingClientRect(), side = e.target.dataset.side ?? "";
   piece.setPointerCapture(e.pointerId);
   let moved = false;
   piece.onpointermove = now => {
     // A finger is never completely still.
     if (!moved && Math.hypot(now.clientX - e.clientX, now.clientY - e.clientY) < 4) return;
-    if (!moved && editing !== m) chooseLayer(m);
+    if (!moved && picked !== m) chooseLayer(m);
     moved = true;
     const p = config.scene.places[m], x = Math.round(100 * (now.clientX - e.clientX) / area.width), y = Math.round(100 * (now.clientY - e.clientY) / area.height);
     if (!p) return;
-    if (resizing) Object.assign(p, { wide: Math.min(100 - p.x, start.wide + x), tall: Math.min(100 - p.y, start.tall + y) });
-    else Object.assign(p, { x: start.x + x, y: start.y + y });
+    if (side) {
+      // The side that is not dragged stays where it was.
+      const right = start.x + start.wide, bottom = start.y + start.tall, within = (n, least, most) => Math.min(most, Math.max(least, n));
+      if (side.includes("e")) p.wide = within(start.wide + x, 5, 100 - start.x);
+      if (side.includes("s")) p.tall = within(start.tall + y, 5, 100 - start.y);
+      if (side.includes("w")) { p.x = within(start.x + x, 0, right - 5); p.wide = right - p.x; }
+      if (side.includes("n")) { p.y = within(start.y + y, 0, bottom - 5); p.tall = bottom - p.y; }
+    } else Object.assign(p, { x: start.x + x, y: start.y + y });
     fitPlace(p);
     showPlace(m);
   };
@@ -2755,7 +2822,6 @@ function drag(e, m) {
 /** These already fill their source, or show nothing. */
 const WITHOUT_LOOK = ["audio", "avatar", "wheel", "jar", "hearts"];
 const OVERLAYS = {
-  scene: "Several in one link",
   feed: "Chat and events", alerts: "Alerts", audio: "Audio", subtitles: "Captions", avatar: "Avatar", gifters: "Top gifters", likes: "Top likers",
   last: "Latest and biggest gift", goals: "Goals", viewers: "Viewers", timer: "Timer", raffle: "Giveaway", poll: "Poll", song: "Song",
   wheel: "Wheel", duel: "Duel", auction: "Auction", points: "Most points",
@@ -2765,18 +2831,24 @@ const OVERLAYS = {
 /** Those that move just for show, and the memory that was measured in each one: see docs/ARCHITECTURE.md. */
 const EFFECTS = { jar: 60, fireworks: 25, hearts: 40 };
 const upTo = m => t("up to {n} MB more in OBS").replace("{n}", EFFECTS[m]);
+/** `r` changes with every copy: when a different link is pasted, LIVE Studio reloads the overlay. */
+function urlOf(m) { return link(m, `${$("#green").checked ? "&background=green" : ""}&r=${Date.now().toString(36)}`); }
+$("#main-view").onclick = () => open(urlOf("scene") + "&view", "_blank");
+$("#main-copy").onclick = async () => {
+  await copyText(forProgram(urlOf("scene")));
+  begun();
+  if (!config.scene.order.length) $("#add-layer").focus(); // there is nothing in it yet
+};
 for (const [m, name] of Object.entries(OVERLAYS)) {
-  // `r` changes with every copy: when a different link is pasted, LIVE Studio reloads the overlay.
-  const url = () => link(m, `${$("#green").checked ? "&background=green" : ""}&r=${Date.now().toString(36)}`);
   const own = WITHOUT_LOOK.includes(m) ? [] : [buttonFor("Settings", t(name), () => editOverlay(m))];
   for (const b of own) b.setAttribute("aria-expanded", false);
   const effect = EFFECTS[m] ? [el("label", { className: "effect" }, el("input", { type: "checkbox", name: "effects." + m }), `${t("Turned on")} · ${upTo(m)}`),
     buttonFor("Try", t(name), () => attempt(() => send("/try-effect", { overlay: m })))] : [];
+  if (effect.length) effect[1].dataset.try = m;
   $("#urls").append(el("li", { id: "overlay-" + m }, el("b", { textContent: t(name) }), ...effect, ...own,
-    buttonFor("View", t(name), () => open(url() + "&view", "_blank")), buttonFor("Copy link", t(name), async () => {
-    await copyText(forProgram(url()));
+    buttonFor("View", t(name), () => open(urlOf(m) + "&view", "_blank")), buttonFor("Copy link", t(name), async () => {
+    await copyText(forProgram(urlOf(m)));
     begun();
-    if (m === "scene" && openRow !== m && !Object.keys(config.scene.places).length) editOverlay(m); // there is nothing in it yet
     if (m === "audio" && !config.audio_in_overlay && !environment.no_speakers) notify(t("The voice plays on this computer."), {
       button: t("Move it to the overlay"), action() { config.audio_in_overlay = true; paint(); attempt(save); },
     });

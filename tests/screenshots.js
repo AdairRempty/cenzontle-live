@@ -107,7 +107,10 @@ const BACKGROUND = 'margin:0;height:100vh;font:16px sans-serif;color:#fff;backgr
     step('minecraft', 'activities', box('#minecraft-connect'), ['[name=minecraft_address]', '#minecraft-password', '#minecraft-connect']),
     step('requests', 'songs', box('[name="songs.command"]'), ['[name="songs.command"]', '[name="songs.gift"]', 'label:has([name="songs.approve"])', '.audience:has([name="songs.who.everyone"])']),
     step('guide', 'start', '#first-steps', []),
-    step('links', 'overlays', box('#urls'), ['#program', '#overlay-feed button[data-copy], #overlay-feed button:last-of-type', '#overlay-feed [aria-expanded]'], { most: 420 }),
+    step('links', 'overlays', '#main-overlay', ['#program', '#add-layer', '#main-copy', '.piece[aria-pressed=true]'], { most: 760, before: async p => {
+      await p.click('#layers [data-layer=alerts][data-act=choose]');
+      await sleepFor(2500);
+    } }),
     step('obs', 'overlays', box('#obs-connect'), ['[name=obs_address]', '#obs-password', '#obs-connect']),
     step('look', 'overlays', box('[name="style.size"]'), ['#looks [data-look=sea]', '[name="style.size"]', '[name="style.background"]', '[name="style.text_color"]']),
     step('avatar', 'vtuber', box('[name=avatar_closed]'), ['[data-upload=avatar_closed]', '[data-upload=avatar_open]']),
@@ -126,6 +129,8 @@ const BACKGROUND = 'margin:0;height:100vh;font:16px sans-serif;color:#fff;backgr
     step('profiles', 'settings', box('#profile-name'), ['#profile-name', '#profile-save', '#factory']),
     step('backup', 'settings', box('#backup'), ['#backup', '#restore']),
   ];
+  const place = (x, y, wide, tall) => ({ x, y, wide, tall });
+  await send('/config', { scene: { shape: 'tall', places: { alerts: place(7, 11, 86, 14), goals: place(7, 26, 42, 16), gifters: place(51, 26, 42, 16), feed: place(7, 44, 60, 25) } } });
   // Four at a time, as each one only looks.
   await Promise.all([0, 1, 2, 3].map(async n => { for (let i = n; i < inOrder.length; i += 4) await inOrder[i](); }));
   if (process.argv[4] === 'steps') return b.close();
@@ -225,10 +230,9 @@ const BACKGROUND = 'margin:0;height:100vh;font:16px sans-serif;color:#fff;backgr
     }
     await p.evaluate(() => { document.querySelector('#rules .more').open = true; });
   });
-  await part('overlay-look.webp', 'overlays', '[data-page=overlays] .box:has(#urls)', p => p.click('#overlay-feed [aria-expanded]'), 560);
-  const place = (x, y, wide, tall) => ({ x, y, wide, tall });
-  await send('/config', { scene: { shape: 'tall', places: { goals: place(4, 11, 60, 20), alerts: place(5, 36, 90, 20), gifters: place(50, 62, 47, 24), feed: place(3, 60, 45, 34) } } });
-  await part('one-link.webp', 'overlays', '#urls > li:has(.editor)', p => p.click('#overlay-scene [aria-expanded]').then(() => sleepFor(2500)), 760);
+  await send('/config', { scene: { shape: 'tall', places: { goals: place(8, 11, 60, 18), alerts: place(8, 30, 84, 14), gifters: place(52, 47, 41, 21), feed: place(8, 46, 42, 23) } } });
+  await part('one-link.webp', 'overlays', '#main-overlay', () => sleepFor(2500), 900);
+  await part('overlay-look.webp', 'overlays', '#chosen', p => p.click('#layers [data-layer=feed][data-act=choose]'), 1100);
   await send('/config', { songs: { ...(await fetch(U + '/config').then(r => r.json())).config.songs, enabled: true } });
   for (const text of say(['Ode to Joy', 'Greensleeves', 'Für Elise'], ['Himno a la alegría', 'Cielito lindo', 'Para Elisa'])) await send('/song-request', { text });
   await part('songs.webp', 'songs', '[data-page=songs] .boxes', null, 382);

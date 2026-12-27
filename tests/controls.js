@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Uses every control of the panel, one after another, and places every overlay in “Several in one link”, in both shapes:
+/* Uses every control of the panel, one after another, and places every overlay in the main overlay, in both shapes:
 
      node tests/controls.js [program]        needs Playwright
 
@@ -46,6 +46,7 @@ async function useAll(p, where) {
   const [page, overlay] = where.split('/');
   await p.evaluate(h => { location.hash = h; }, page);
   await p.locator(`[data-page="${page}"]:not([hidden])`).first().waitFor();
+  if (overlay && !await p.isVisible('#urls')) await p.click('#one-by-one summary');
   if (overlay) await p.click(`#overlay-${overlay} [aria-expanded=false]`);
   let used = 0;
   // Again while something new appears: what the buttons add has controls too.
@@ -101,7 +102,6 @@ async function layers(p, shape, b, U) {
   const wrong = what => bad.add(`${shape}: ${what}`);
   p.doing = shape;
   await p.evaluate(() => { location.hash = 'overlays'; });
-  await p.click('#overlay-scene [aria-expanded]');
   await p.selectOption('[name="scene.shape"]', shape);
   const all = (await p.locator('#add-layer option').evaluateAll(l => l.map(o => o.value))).filter(Boolean);
   if (all.length < 25) wrong(`only ${all.length} overlays`);
@@ -130,12 +130,48 @@ async function layers(p, shape, b, U) {
   await live.goto(U + '/overlay?m=scene');
   await live.waitForFunction(() => tell.avatar && tell.timer);
   await live.close();
+  await sizes(all, shape, b, U);
   for (const m of all) {
     await p.click(`#layers [data-layer=${m}][data-act=choose]`);
     await p.locator('#layers .chosen').getByRole('button', { name: 'Remove' }).click();
   }
   if (await p.locator('#layers li, .piece').count()) wrong('something was left');
   return all.length;
+}
+
+/** With any box, everything has to be inside, with letters as large as fit. */
+async function sizes(all, shape, b, U) {
+  const p = await b.newPage({ viewport: shape === 'wide' ? { width: 1920, height: 1080 } : { width: 1080, height: 1920 } }), before = {};
+  const { config } = await fetch(U + '/config').then(r => r.json());
+  await p.goto(U + '/overlay?m=scene&view');
+  for (const [wide, tall] of [[100, 100], [30, 20], [100, 12], [18, 60], [12, 9]]) {
+    const places = Object.fromEntries(all.map(m => [m, { x: 0, y: 0, wide, tall }]));
+    await fetch(U + '/config', { method: 'POST', headers: { 'X-Panel': '1' }, body: JSON.stringify({ scene: { ...config.scene, places } }) });
+    await p.waitForFunction(([all, w]) => all.every(m => {
+      const inside = frameOf(m)?.contentWindow;
+      return inside?.document.getElementById(m)?.childNodes.length && Math.abs(inside.innerWidth - innerWidth * w / 100) < 2;
+    }), [all, wide]);
+    await pause(700);
+    for (const m of all) {
+      const { letters, out } = await p.evaluate(m => {
+        const inside = frameOf(m).contentWindow, d = inside.document, range = d.createRange(), letters = parseFloat(d.documentElement.style.getPropertyValue('--size')), out = [0, 0];
+        for (const e of d.getElementById(m).querySelectorAll('*')) {
+          if (![...e.childNodes].some(n => n.nodeType === 3 && n.data.trim())) continue;
+          range.selectNodeContents(e);
+          for (const r of range.getClientRects()) {
+            out[0] = Math.max(out[0], -r.left, r.right - inside.innerWidth);
+            out[1] = Math.max(out[1], -r.top, r.bottom - inside.innerHeight);
+          }
+        }
+        return { letters, out: out.map(n => n / letters) };
+      }, m);
+      // The chat lets go of the oldest, and the credits roll by: those are cut on purpose, but never at the sides.
+      if (out[0] > .3 || out[1] > .5 && !['feed', 'credits'].includes(m)) bad.add(`${shape}: ${m} does not fit in ${wide} x ${tall} %: ${out}`);
+      if (wide === 100 && tall === 100) before[m] = letters;
+      if (wide === 30 && !(letters < before[m])) bad.add(`${shape}: the letters of ${m} do not shrink with its box`);
+    }
+  }
+  await p.close();
 }
 
 const PARTS = [['read', 'phrases', 'gifts'], ['voice', 'vtuber', 'history-page', 'settings', 'songs'], ['alerts', 'activities'],

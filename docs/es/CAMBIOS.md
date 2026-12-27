@@ -5,18 +5,25 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y las versiones, el
 [versionado semántico](https://semver.org).
 
-## [Sin publicar]
+## [1.2.2] - 2026-12-27
 
 ### Agregado
 
-- **Capas** en **Varios en un solo enlace**: una lista de sus overlays donde el primero está delante de los demás. Arrástralos, o usa las
-  flechas, para elegir cuál va encima de cuál. También puedes ocultar uno sin que pierda su lugar.
+- **Capas** en el overlay principal: una lista donde el primero está delante de los demás. Arrástralos, o usa las flechas, para elegir cuál
+  va encima de cuál. También puedes ocultar uno sin que pierda su lugar.
 
 ### Cambiado
 
-- Los ajustes de **Varios en un solo enlace** son más fáciles de seguir: los overlays se agregan desde una sola lista, quitar uno se puede
-  deshacer, y la vista previa muestra un ejemplo atenuado de los que todavía no tienen nada que mostrar. Las flechas del teclado mueven el
-  elegido, y con Mayús, más lejos.
+- **Varios en un solo enlace** ahora es el **Overlay principal**: va primero en **Overlays**, abierto y con su enlace a la vista. Los
+  sueltos están abajo, plegados en **Un enlace por cada overlay**. Los enlaces que ya usas siguen funcionando.
+- El overlay principal es más fácil de acomodar: los overlays se agregan desde una sola lista, quitar uno se puede deshacer, y la vista
+  previa muestra un ejemplo atenuado de los que todavía no tienen nada que mostrar. Las flechas del teclado mueven el elegido, y con Mayús,
+  más lejos.
+- Los overlays se estiran por cualquier esquina o lado, y su letra crece y se achica con ellos, también en el chat. **Tamaño de letra** la
+  cambia aparte. Si ya usabas **Varios en un solo enlace**, dale una mirada: alguna letra puede haber cambiado de tamaño.
+- En la vista previa, lo sombreado se volvió a medir con directos reales: el chat de TikTok empieza más abajo, y los celulares recortan los
+  lados, donde ya no se coloca nada. Cada parte dice qué es, y lo sombreado se puede quitar.
+- La guía de inicio pone el chat, las alertas y la meta en el overlay principal, con un solo enlace que pegar.
 - En el frasco de regalos, mientras más vale un regalo, más espacio ocupa. Los más caros llenan más de la mitad del ancho y empujan a los
   chicos.
 
@@ -24,7 +31,9 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y las 
 
 - En **Varios en un solo enlace** a 1920 × 1080, los créditos y los fuegos artificiales se marcaban pero no salían ni se guardaban.
 - En **Varios en un solo enlace**, un overlay debajo de otros, como los créditos, no se podía mover. Ahora lo eliges en **Capas**.
-- **Probar**, pulsado justo después de activar un efecto, decía que estaba apagado.
+- **Probar**, pulsado justo después de activar un efecto, decía que estaba apagado. Mientras está apagado, ya no se puede pulsar.
+- En **Varios en un solo enlace**, los créditos y la carrera de canicas no cambiaban de tamaño con su caja, y una parte se cortaba.
+- En **Varios en un solo enlace**, la canción, la ruleta y los créditos seguían gastando memoria en tu programa después de terminar.
 - En el filtro de palabras, volver a **Elegir** en **+ Idioma** daba un error.
 - Los regalos que llegaban mientras el frasco estaba detrás de otra ventana se quedaban en el aire, sin caer.
 

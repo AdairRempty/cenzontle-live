@@ -31,7 +31,7 @@ If you'd rather do it by yourself:
 1. Open the program. The panel opens. If Windows shows a warning, [read this first](#windows-says-it-protected-your-pc).
 2. Press **Add your account**, type your username where you go live and press **Connect**. You can do it before going live: it waits for you.
 3. In **Voice**, press **Test voice**. If you want a more natural one, download it right there.
-4. In **Overlays**, copy the link of the one you want and add it to your program:
+4. In **Overlays**, add what you want to show to the **Main overlay**, copy its link and add it to your program:
    - TikTok LIVE Studio: a “Link” source ([with pictures](#put-overlays-in-your-live)). It does not accept links with an IP; the panel copies them ready for it.
    - OBS: a “Browser” source.
 5. Open **Test without going live** and send yourself a gift: you should hear it and see it.
@@ -390,11 +390,12 @@ Spotify nor TikTok allow streaming it.
 
 ### Put overlays in your live
 
-![Overlays: which program the links are for, copying one and its settings](links.webp)
+![The main overlay: the program, adding an overlay, copying the link and the picture where they are placed](links.webp)
 
 1. In **Overlays**, choose your program.
-2. Copy the link of the one you want. With the mouse over each button, it says what it does.
-3. Here you change [how it looks](#change-how-an-overlay-looks).
+2. In **Add an overlay**, choose what you want to show: the chat, the alerts, a goal…
+3. Copy the link. It is a single one for all of them, so you only add it once.
+4. Here you [move them and change their size](#arrange-the-main-overlay).
 
 #### In TikTok LIVE Studio
 
@@ -412,21 +413,20 @@ The pictures are of LIVE Studio in Spanish; the buttons are in the same place.
 <img src="studio-address.webp" width="320" alt="The window of the link: the address, the resolution and the button to add the source">
 
 4. Paste the link you copied.
-5. If you put [several overlays in one link](#put-several-overlays-in-one-link), turn on the custom resolution and write the size you
-   chose there, such as 1080 and 1920. A single one doesn't need it.
+5. Turn on the custom resolution and write the **Width and height** of the main overlay, such as 1080 and 1920.
 6. Press the button to add the source.
 
 The switch for the sound is only needed with the “Audio” overlay and with video alerts.
 
 #### In OBS
 
-In **Sources**, press **+** › **Browser** › **OK**, paste the link in **URL** and set the width and height.
+In **Sources**, press **+** › **Browser** › **OK**, paste the link in **URL** and set the **Width and height** of the main
+overlay, such as 1080 and 1920.
 
 #### Place it
 
-Move it and change its size right there. It is empty until something happens: [send yourself a test
-gift](#try-everything-without-being-live). If you use more than two, put them [in one link](#put-several-overlays-in-one-link): it takes
-less memory.
+Make it fill the whole live: where each thing goes is chosen in the app. It is empty until something happens: [send yourself a test
+gift](#try-everything-without-being-live).
 
 ### Let the app control OBS
 
@@ -475,9 +475,9 @@ voice**, and press **Chat**: the app answers as it would in a live. The gift jar
 
 ### Change how an overlay looks
 
-In **Overlays**, the settings next to each one change its size, its place and its colors. In the chat you also choose
-what shows, how many lines, and whether messages disappear after some seconds. It changes at once: there is no need to
-paste the link again.
+In **Overlays**, press one in the **Main overlay**: its settings show below the layers, with the size of its letters, its side and its
+colors. In the chat you also choose what shows, how many lines, and whether messages disappear after some seconds. It changes at
+once: there is no need to paste the link again.
 
 **Look**, further down, changes all of them together. The quickest is a ready-made look (1): press one and every overlay
 matches. If you don't like it, **Go back to how it was**. You can also change only the size of the letters (2), the background (3)
@@ -488,29 +488,33 @@ or the colors (4).
 The ready-made looks only change colors, letters and corners: they need no more memory. Pressing one also removes the own colors
 of each overlay.
 
-If the box you give it in your streaming program is small, the letters shrink until everything fits. The chat keeps its size and
-shows fewer lines.
+In the main overlay the letters grow and shrink with their box. If you want them even larger or smaller, change **Letter size**. They
+never grow so much that something is cut; in the chat, what no longer fits is the oldest.
 
-![The settings of the chat overlay: size, place, lines and what it shows](overlay-look.webp)
+<img src="overlay-look.webp" width="320" alt="The settings of the chat: size of the letters, place, lines and what it shows">
 
-### Put several overlays in one link
+### Arrange the main overlay
 
-Every link you add is one more page open in your streaming program. With **Several in one link**, the first one in
-**Overlays**, there is a single page for all of them, and it takes less memory. The other links keep working the same. Those with nothing to
-show are not even loaded until they have something.
+The **Main overlay**, the first thing in **Overlays**, shows everything in a single link. Those with nothing to show are not even loaded
+until they have something.
 
-1. Open its settings and choose the overlays you want in **Add an overlay**. Each one gets a free place, away from the shaded parts
-   if it fits: those are more or less what TikTok covers on a phone. What looks faded is an example, until there is something to show.
-2. Drag them to move them, or by their corner to change their size. Pressing one shows its settings, with sliders that do the
-   same as dragging. The arrow keys move it too, and with Shift, further.
+![The main overlay: the picture, the layers and the settings of the chosen one](one-link.webp)
+
+1. Choose what to show in **Add an overlay**. Each one gets a free place, away from the shaded parts if it fits: those are more or
+   less what TikTok covers on a phone, and the sides that a phone cuts off. With the box below, the shading goes away. What looks
+   faded is an example, until there is something to show.
+2. Press one to choose it, and drag it to move it. By its corners and its sides you change its size, and its letters follow. The
+   sliders do the same. The arrow keys move it too, and with Shift, further.
 3. In **Layers**, the first one is in front of the rest. Drag them, or use the arrows of the chosen one, to change which goes over
    which. The eye hides one without losing its place, and the cross takes it out.
-4. Copy the link and add it once. In OBS, give the source the **Width and height** chosen there, such as 1080 × 1920.
 
-![Choosing the overlays and dragging them into place](one-link.webp)
+What you change shows at once in your live, without pasting the link again. Changing **Width and height** places them all again: 1080 ×
+1920 is for a tall live, as on TikTok, and 1920 × 1080 for one lying down.
 
-What you change later shows at once, without pasting the link again. Changing **Width and height** places them all again. The
-“Audio” overlay goes apart, with its own link.
+#### One link for each overlay
+
+Further down, **One link for each overlay** has them apart, for when you need one on its own. Each link is one more page open in your
+program, and it takes more memory. The “Audio” overlay is only there.
 
 ### Choose what closing the window does
 

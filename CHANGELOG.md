@@ -5,17 +5,24 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions
 [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [1.2.2] - 2026-12-27
 
 ### Added
 
-- **Layers** in **Several in one link**: a list of its overlays where the first one is in front of the rest. Drag them, or use the arrows,
-  to choose which one goes over which. Each one can also be hidden without losing its place.
+- **Layers** in the main overlay: a list where the first one is in front of the rest. Drag them, or use the arrows, to choose which one
+  goes over which. Each one can also be hidden without losing its place.
 
 ### Changed
 
-- The settings of **Several in one link** are easier to follow: overlays are added from one list, removing one can be undone, and the
-  preview shows a faded example of those with nothing to show yet. The arrow keys move the chosen one, and with Shift, further.
+- **Several in one link** is now the **Main overlay**: it comes first in **Overlays**, open and with its link in sight. The ones apart are
+  below, folded away in **One link for each overlay**. The links you already use keep working.
+- The main overlay is easier to arrange: overlays are added from one list, removing one can be undone, and the preview shows a faded
+  example of those with nothing to show yet. The arrow keys move the chosen one, and with Shift, further.
+- Overlays are stretched by any corner or side, and their letters grow and shrink with them, also in the chat. **Letter size** changes them
+  apart. If you already used **Several in one link**, look at it once: some letters may have changed size.
+- In the preview, the shading was measured again on real lives: the chat of TikTok starts lower, and phones cut off the sides, where nothing
+  is placed anymore. Each part says what it is, and the shading can be turned off.
+- The welcome guide puts the chat, the alerts and the goal in the main overlay, with a single link to paste.
 - In the gift jar, the more a gift is worth, the more room it takes. The most expensive ones fill more than half of its width, and push the
   small ones aside.
 
@@ -23,7 +30,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - In **Several in one link** at 1920 × 1080, the credits and the fireworks were ticked but did not show up, nor were they saved.
 - In **Several in one link**, an overlay under others, such as the credits, could not be moved. Now you choose it in **Layers**.
-- **Try**, pressed right after turning on an effect, said that it was off.
+- **Try**, pressed right after turning on an effect, said that it was off. While it is off, it can no longer be pressed.
+- In **Several in one link**, the credits and the marble race did not change size with their box, and part of them was cut.
+- In **Several in one link**, the song, the wheel and the credits kept taking memory in your program after they had finished.
 - In the word filter, going back to **Choose** in **+ Language** gave an error.
 - The gifts that arrived while the jar was behind another window stayed in the air, without falling.
 
