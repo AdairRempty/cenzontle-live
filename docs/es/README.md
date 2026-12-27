@@ -37,8 +37,8 @@ configures y, una vez al abrirse, a GitHub para saber si hay una versión nueva.
 | Linux | [x64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-arm64.tar.gz) |
 | Tu servidor | [Servicio web](ALOJAR.md) |
 
-Ábrela, escribe tu usuario en **Ajustes** › **Mis cuentas** y pulsa «Conectar». No hay nada que instalar. Si Windows avisa de que el editor es
-desconocido: «Más información» y «Ejecutar de todas formas».
+Ábrela: una guía te pide tu usuario y te ayuda a elegir la voz, qué se lee y qué muestra tu directo. Puedes omitir cualquier paso. No hay nada
+que instalar. Si Windows avisa de que el editor es desconocido: «Más información» y «Ejecutar de todas formas».
 [Por qué avisa, y cómo comprobar tu archivo](MANUAL.md#avisos-al-instalarla).
 
 En Windows el panel tiene su propia ventana, que ocupa unos 130 MB mientras está abierta. Ciérrala y esa memoria vuelve:
@@ -56,12 +56,20 @@ Lo demás, paso a paso, está en el [manual](MANUAL.md). **¿Algo no funciona?**
 
 ![Metas, alertas, chat, top de donadores, encuesta, temporizador y avatar sobre un directo](overlays.webp)
 
-Copia el enlace de cada uno en el panel y pégalo en tu programa: una fuente «Enlace» en **TikTok LIVE Studio**, o una fuente
-«Navegador» en **OBS**.
+**Un solo enlace los muestra todos.** En **Overlays** › **Overlay principal**, elige qué mostrar, copia el enlace y pégalo una vez en tu
+programa: una fuente «Enlace» en **TikTok LIVE Studio**, o una fuente «Navegador» en **OBS**.
+[Con imágenes, paso a paso](MANUAL.md#poner-overlays-en-tu-directo).
 
-Son veintiséis: chat, alertas, audio, subtítulos, avatar, top de donadores, top de likes, último y mayor regalo, metas,
+<img src="one-link.webp" width="460" alt="El overlay principal: la vista con lo que TikTok tapa sombreado, las capas y los ajustes del elegido">
+
+Arrastra cada uno a su lugar y estíralo por cualquier lado: su letra crece y se achica con él. Las capas dicen cuál va delante, y lo
+sombreado muestra lo que TikTok tapa o los celulares recortan. Lo que cambias se ve al momento en tu directo, sin pegar el enlace otra vez.
+Cada overlay tiene también su propio enlace, por si lo necesitas aparte, y «Audio» solo tiene ese.
+
+Son veintiocho: chat, alertas, audio, subtítulos, avatar, top de donadores, top de likes, último y mayor regalo, metas,
 espectadores, temporizador, sorteo, encuesta, canción, ruleta, duelo, subasta, puntos, juegos de chat, trono,
-contadores, qué hace cada regalo, carrera de canicas, créditos, marcador de batallas, frasco de regalos, fuegos artificiales y corazones. Cambias colores, letra y tamaño, o todo con tu propio CSS.
+contadores, qué hace cada regalo, carrera de canicas, créditos, marcador de batallas, frasco de regalos, fuegos artificiales y corazones. Ocho
+estilos ya hechos los cambian todos con un clic. También puedes elegir los colores, la letra y el tamaño, o cambiar todo con tu propio CSS.
 
 ## Juega con tu público
 
@@ -94,10 +102,10 @@ nada. En Android también funciona sola, sin computadora.
 | **Canciones** | El público las pide con `!cancion`, con límites o tu visto bueno. Como lista o con tu propio Spotify |
 | **OBS** | Cambia de escena, transmite, graba y guarda clips desde el panel o el celular |
 | **Alertas** | Por regalo, diamantes, likes, seguidor, suscripción, comando o meta, con sonido, imagen y frase |
-| **Dinámicas** | Temporizador, metas, sorteo, encuesta, ruleta, duelo, subasta, puntos y recordatorios |
+| **Dinámicas** | Temporizador, metas, sorteo, encuesta, ruleta, duelo, subasta, juegos de chat, carrera de canicas, contadores, puntos y recordatorios |
 | **VTubers** | Un avatar que mueve la boca con la voz, y atajos de VTube Studio |
 | **Otros programas** | [API](API.md), webhooks, Streamer.bot, Minecraft, teclas, Stream Deck y atajos de teclado |
-| **Al terminar** | Un resumen de cada directo |
+| **Al terminar** | Créditos con los nombres de quienes participaron, como en una película, y un resumen de cada directo |
 | **Idiomas** | Menús en español o inglés; directos en español, inglés o portugués. Se eligen por separado |
 
 ![Buscar un regalo y cambiar cómo se dice](gifts.webp)

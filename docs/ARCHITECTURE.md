@@ -14,7 +14,7 @@ diagrams.
 | Follow a live knowing only the username, wait for it to start and come back after a cut | `connection.rs`, `tiktok.rs` | `cargo test`, `smoke.py` |
 | Read aloud what the streamer chooses, to whom and with which voice | `people.rs`, `queue.rs`, `voice.rs` | `cargo test`, `smoke.py` |
 | Hide and skip what is not wanted, on screen too | `moderation.rs`, `people.rs` | `cargo test` |
-| Twenty-six overlays that any program accepts by link | `web/overlay.html`, `State::public` | `pages.js` |
+| Twenty-eight overlays that any program accepts by link | `web/overlay.html`, `State::public` | `pages.js` |
 | Rules: something happens, something is done | `state.rs`, `actions.rs`, `game.rs`, `obs.rs` | `cargo test`, `obs.py` |
 | Games and points | `games.rs`, `quiz.rs`, `ranking.rs`, `points.rs` | `cargo test`, `pages.js` |
 | Song requests, as a list or with Spotify | `songs.rs`, `spotify.rs` | `songs.py` |

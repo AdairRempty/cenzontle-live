@@ -13,7 +13,7 @@ Sigue las secciones de [arc42](https://arc42.org) que aquí aportan algo, con di
 | Seguir un directo sabiendo solo el usuario, esperar a que empiece y volver tras un corte | `connection.rs`, `tiktok.rs` | `cargo test`, `smoke.py` |
 | Leer en voz alta lo que se elija, a quien se elija y con la voz que se elija | `people.rs`, `queue.rs`, `voice.rs` | `cargo test`, `smoke.py` |
 | Ocultar y saltar lo que no se quiere, también en pantalla | `moderation.rs`, `people.rs` | `cargo test` |
-| Veintiséis overlays que cualquier programa acepta por enlace | `web/overlay.html`, `State::public` | `pages.js` |
+| Veintiocho overlays que cualquier programa acepta por enlace | `web/overlay.html`, `State::public` | `pages.js` |
 | Reglas: pasa algo, se hace algo | `state.rs`, `actions.rs`, `game.rs`, `obs.rs` | `cargo test`, `obs.py` |
 | Dinámicas y puntos | `games.rs`, `quiz.rs`, `ranking.rs`, `points.rs` | `cargo test`, `pages.js` |
 | Peticiones de canciones, como lista o con Spotify | `songs.rs`, `spotify.rs` | `songs.py` |

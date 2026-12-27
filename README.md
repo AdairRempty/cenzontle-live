@@ -38,8 +38,8 @@ turn that off.
 | Linux | [x64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-x64.tar.gz) · [ARM64](https://github.com/AdairRempty/cenzontle-live/releases/latest/download/cenzontle-live-linux-arm64.tar.gz) |
 | Your server | [Web service](docs/HOSTING.md) |
 
-Open it, type your username in **Settings** › **My accounts** and press “Connect”. There is nothing to install. If Windows warns about an unknown publisher:
-“More info” and “Run anyway”. [Why it warns, and how to check your file](docs/MANUAL.md#warnings-when-installing-it).
+Open it: a guide asks for your username and helps you choose the voice, what is read and what your live shows. You can skip any step. There is
+nothing to install. If Windows warns about an unknown publisher: “More info” and “Run anyway”. [Why it warns, and how to check your file](docs/MANUAL.md#warnings-when-installing-it).
 
 On Windows the panel has its own window, which takes about 130 MB while open. Close it and that memory comes back: the app
 asks whether to keep reading from its icon by the clock or quit. On Linux the panel opens in your browser.
@@ -56,13 +56,20 @@ The rest, step by step, is in the [manual](docs/MANUAL.md). **Something does not
 
 ![Goals, alerts, chat, top gifters, poll, timer and avatar over a live](docs/overlays.webp)
 
-Copy each one's link in the panel and paste it in your program: a “Link” source in **TikTok LIVE Studio**, or a
-“Browser” source in **OBS**.
+**One link shows them all.** In **Overlays** › **Main overlay**, choose what to show, copy the link and paste it once in your program: a
+“Link” source in **TikTok LIVE Studio**, or a “Browser” source in **OBS**. [With pictures, step by step](docs/MANUAL.md#put-overlays-in-your-live).
 
-There are twenty-six: chat, alerts, audio, subtitles, avatar, top gifters, top likes, latest and biggest gift, goals,
+<img src="docs/one-link.webp" width="460" alt="The main overlay: the preview with what TikTok covers shaded, the layers and the settings of the chosen one">
+
+Drag each one to its place and stretch it from any side: its letters grow and shrink with it. The layers say which one goes in front, and
+the shading shows what TikTok covers or phones cut off. What you change is seen in your live at once, without pasting the link again. Each
+overlay also has a link of its own, in case you need it apart, and “Audio” only has that one.
+
+There are twenty-eight: chat, alerts, audio, subtitles, avatar, top gifters, top likes, latest and biggest gift, goals,
 viewers, timer, giveaway, poll, song, wheel, duel, auction, points, chat games, throne, counters, what each gift
 does, marble race, credits, battle scoreboard, gift jar, fireworks and hearts.
-You change colours, font and size, or everything with your own CSS.
+Eight ready-made looks change them all with one click. You can also choose the colours, the font and the
+size, or change everything with your own CSS.
 
 ## Play with your viewers
 
@@ -95,10 +102,10 @@ nothing to install. On Android it also works on its own, without a computer.
 | **Songs** | Viewers request them with `!song`, with limits or your approval. As a list or with your own Spotify |
 | **OBS** | Switch scenes, stream, record and save clips from the panel or the phone |
 | **Alerts** | By gift, diamonds, likes, follower, subscription, command or goal, with sound, image and phrase |
-| **Games** | Timer, goals, giveaway, poll, wheel, duel, auction, loyalty points and reminders |
+| **Games** | Timer, goals, giveaway, poll, wheel, duel, auction, chat games, marble race, counters, loyalty points and reminders |
 | **VTubers** | An avatar that moves its mouth with the voice, and VTube Studio hotkeys |
 | **Other programs** | [API](docs/API.md), webhooks, Streamer.bot, Minecraft, keys, Stream Deck and keyboard shortcuts |
-| **When it ends** | A summary of each live |
+| **When it ends** | Credits with the names of who took part, like in a film, and a summary of each live |
 | **Languages** | Menus in English or Spanish; lives in English, Spanish or Portuguese. Each chosen separately |
 
 ![Finding a gift and changing how it is said](docs/gifts.webp)
