@@ -139,6 +139,20 @@ async function layers(p, shape, b, U) {
   return all.length;
 }
 
+/** In the page: how large the letters of each one are, and how much sticks out, in letters. */
+const measure = all => Object.fromEntries(all.map(m => {
+  const inside = frameOf(m).contentWindow, d = inside.document, range = d.createRange(), letters = parseFloat(d.documentElement.style.getPropertyValue('--size')), out = [0, 0];
+  for (const e of d.getElementById(m).querySelectorAll('*')) {
+    if (![...e.childNodes].some(n => n.nodeType === 3 && n.data.trim())) continue;
+    range.selectNodeContents(e);
+    for (const r of range.getClientRects()) {
+      out[0] = Math.max(out[0], -r.left, r.right - inside.innerWidth);
+      out[1] = Math.max(out[1], -r.top, r.bottom - inside.innerHeight);
+    }
+  }
+  return [m, { letters, out: out.map(n => n / letters) }];
+}));
+
 /** With any box, everything has to be inside, with letters as large as fit. */
 async function sizes(all, shape, b, U) {
   const p = await b.newPage({ viewport: shape === 'wide' ? { width: 1920, height: 1080 } : { width: 1080, height: 1920 } }), before = {};
@@ -151,25 +165,25 @@ async function sizes(all, shape, b, U) {
       const inside = frameOf(m)?.contentWindow;
       return inside?.document.getElementById(m)?.childNodes.length && Math.abs(inside.innerWidth - innerWidth * w / 100) < 2;
     }), [all, wide]);
-    await pause(700);
-    for (const m of all) {
-      const { letters, out } = await p.evaluate(m => {
-        const inside = frameOf(m).contentWindow, d = inside.document, range = d.createRange(), letters = parseFloat(d.documentElement.style.getPropertyValue('--size')), out = [0, 0];
-        for (const e of d.getElementById(m).querySelectorAll('*')) {
-          if (![...e.childNodes].some(n => n.nodeType === 3 && n.data.trim())) continue;
-          range.selectNodeContents(e);
-          for (const r of range.getClientRects()) {
-            out[0] = Math.max(out[0], -r.left, r.right - inside.innerWidth);
-            out[1] = Math.max(out[1], -r.top, r.bottom - inside.innerHeight);
-          }
-        }
-        return { letters, out: out.map(n => n / letters) };
-      }, m);
-      // The chat lets go of the oldest, and the credits roll by: those are cut on purpose, but never at the sides.
-      if (out[0] > .3 || out[1] > .5 && !['feed', 'credits'].includes(m)) bad.add(`${shape}: ${m} does not fit in ${wide} x ${tall} %: ${out}`);
-      if (wide === 100 && tall === 100) before[m] = letters;
-      if (wide === 30 && !(letters < before[m])) bad.add(`${shape}: the letters of ${m} do not shrink with its box`);
+    // A busy computer takes seconds to draw them all, and each one learns its new size when it is drawn.
+    let wrong;
+    for (const until = Date.now() + 10000; ; await pause(300)) {
+      await p.evaluate(all => Promise.all(all.map(m => new Promise(done => {
+        const { requestAnimationFrame } = frameOf(m).contentWindow;
+        requestAnimationFrame(() => requestAnimationFrame(done));
+      }))), all);
+      await pause(300);
+      wrong = [];
+      for (const [m, { letters, out }] of Object.entries(await p.evaluate(measure, all))) {
+        // The chat lets go of the oldest, and the credits roll by: those are cut on purpose, but never at the sides.
+        if (!(letters > 0)) wrong.push(`${m} has no size`);
+        if (out[0] > .3 || out[1] > .5 && !['feed', 'credits'].includes(m)) wrong.push(`${m} does not fit in ${wide} x ${tall} %: ${out}`);
+        if (wide === 100 && tall === 100) before[m] = letters;
+        if (wide === 30 && !(letters < before[m])) wrong.push(`the letters of ${m} do not shrink with its box: ${before[m]}, ${letters}`);
+      }
+      if (!wrong.length || Date.now() > until) break;
     }
+    for (const w of wrong) bad.add(`${shape}: ${w}`);
   }
   await p.close();
 }
