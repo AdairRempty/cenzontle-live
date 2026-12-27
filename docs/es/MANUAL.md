@@ -935,8 +935,8 @@ puerto sean los de **Alertas** › **Streamer.bot**. Si dice que falta la contra
 
 ### No está aquí
 
-[Cuéntanos](https://github.com/AdairRempty/cenzontle-live/issues) qué hiciste y qué dijo la app. Nunca publiques
-contraseñas, claves ni enlaces del panel.
+Pregunta en el [Discord](https://discord.gg/PAfVr9MV6a), o [cuéntanos en GitHub](https://github.com/AdairRempty/cenzontle-live/issues), qué hiciste y qué dijo la app.
+Nunca publiques contraseñas, claves ni enlaces del panel.
 
 ## Para quien usa comandos
 

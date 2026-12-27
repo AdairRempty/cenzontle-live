@@ -50,6 +50,8 @@ The rest, step by step, is in the [manual](docs/MANUAL.md). **Something does not
 **It is new, and testers are wanted.** If something fails or could be better in your live,
 [tell us](https://github.com/AdairRempty/cenzontle-live/issues/new/choose), in English or Spanish.
 
+**Questions, or want to meet others who stream with it?** Join the [Discord](https://discord.gg/PAfVr9MV6a).
+
 ## Overlays
 
 ![Chat, goals, an alert and top gifters on a live](docs/stream.webp)
@@ -174,6 +176,7 @@ Premium: **[how to create it, step by step](docs/SPOTIFY.md)**.
 | Connecting your own programs | [API](docs/API.md), [OpenAPI](docs/openapi.yaml) and [examples](examples) |
 | Changing it | [Contributing](CONTRIBUTING.md) and [architecture](docs/ARCHITECTURE.md) |
 | Hosting it | [Web service](docs/HOSTING.md) |
+| Talking with the community | [Discord](https://discord.gg/PAfVr9MV6a) |
 | Following the project | [Changes](CHANGELOG.md), [security](SECURITY.md), [accessibility](ACCESSIBILITY.md) and [code of conduct](CODE_OF_CONDUCT.md) |
 
 ## Why “Cenzontle”?

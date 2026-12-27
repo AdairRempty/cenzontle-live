@@ -924,8 +924,8 @@ port are those in **Alerts** › **Streamer.bot**. If it says the password is mi
 
 ### It is not here
 
-[Tell us](https://github.com/AdairRempty/cenzontle-live/issues) what you did and what the app said. Never post passwords,
-keys or links from the panel.
+Ask on the [Discord](https://discord.gg/PAfVr9MV6a), or [tell us on GitHub](https://github.com/AdairRempty/cenzontle-live/issues), what you did and what the app said.
+Never post passwords, keys or links from the panel.
 
 ## For those who like commands
 

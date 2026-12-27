@@ -50,6 +50,8 @@ Lo demás, paso a paso, está en el [manual](MANUAL.md). **¿Algo no funciona?**
 **Es nueva y buscamos quien la pruebe.** Si algo falla o podría ir mejor en tu directo,
 [cuéntanoslo](https://github.com/AdairRempty/cenzontle-live/issues/new/choose), en español o en inglés.
 
+**¿Tienes dudas, o quieres conocer a más gente que transmite con ella?** Entra al [Discord](https://discord.gg/PAfVr9MV6a).
+
 ## Overlays
 
 ![El chat, las metas, una alerta y el top de donadores en un directo](stream.webp)
@@ -174,6 +176,7 @@ y con Premium: **[cómo crearla, paso a paso](SPOTIFY.md)**.
 | Conectar tus propios programas | [API](API.md), [OpenAPI](../openapi.yaml) y [ejemplos](../../examples) |
 | Cambiarla | [Cómo contribuir](desarrollo.md) y [arquitectura](ARQUITECTURA.md) |
 | Alojarla | [Servicio web](ALOJAR.md) |
+| Hablar con la comunidad | [Discord](https://discord.gg/PAfVr9MV6a) |
 | Seguir el proyecto | [Cambios](CAMBIOS.md), [seguridad](SEGURIDAD.md), [accesibilidad](ACCESIBILIDAD.md) y [código de conducta](CONDUCTA.md) |
 
 ## ¿Por qué «Cenzontle»?

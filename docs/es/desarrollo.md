@@ -12,6 +12,7 @@ propuesta por ti.
 
 | Quieres | Cómo |
 |---|---|
+| Preguntar, o ayudar a otros | Entra al [Discord](https://discord.gg/PAfVr9MV6a) |
 | Avisar de algo que falla | [Llena el formulario](https://github.com/AdairRempty/cenzontle-live/issues/new?template=bug.yml): qué hiciste, qué pasó y en qué sistema |
 | Proponer una función | [Cuéntanos la idea](https://github.com/AdairRempty/cenzontle-live/issues/new?template=idea.yml) y para qué la usarías. No tienes que hacerla tú |
 | Corregir una traducción o una errata | Los textos de la app están en [`src/web/languages`](../../src/web/languages), y las guías, en [`docs`](..) |

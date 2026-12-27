@@ -12,6 +12,7 @@ copy and the proposal by itself.
 
 | You want to | How |
 |---|---|
+| Ask, or help others | Join the [Discord](https://discord.gg/PAfVr9MV6a) |
 | Report something that fails | [Fill in the form](https://github.com/AdairRempty/cenzontle-live/issues/new?template=bug.yml): what you did, what happened and on which system |
 | Propose a feature | [Tell us the idea](https://github.com/AdairRempty/cenzontle-live/issues/new?template=idea.yml) and what you would use it for. You don't have to build it |
 | Fix a translation or a typo | The app's texts are in [`src/web/languages`](src/web/languages), and the guides, in [`docs`](docs) |
