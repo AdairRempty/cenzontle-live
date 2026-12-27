@@ -702,7 +702,7 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
     const names = ['song', 'wheel', 'credits'];
     const { scene } = await config();
     await send('/config', { scene: { ...scene, places: { ...scene.places, ...Object.fromEntries(names.map(m => [m, { x: 0, y: 0, wide: 10, tall: 10 }])) } } });
-    await together.waitForFunction(names => names.every(m => places[m]), names);
+    await together.waitForFunction(names => names.every(m => m in places), names);
     await together.evaluate(names => names.forEach(loadFrame), names);
     await together.waitForFunction(names => names.every(m => frameOf(m)?.contentWindow.resting && tell[m]), names);
     ok('all of them can sleep', await together.evaluate(names => { for (const m of names) quiet[m] = -1e9; rest(); return names.every(m => !frameOf(m)); }, names));
