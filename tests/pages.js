@@ -546,20 +546,40 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   await moving[2].waitForSelector('.heart', { state: 'attached' });
   // The live never stops sending gifts: to see it rest, for a moment there are only three.
   await moving[0].evaluate(() => {
-    const jar = paint.jar;
+    const jar = window.realJar = paint.jar;
     paint.jar = d => jar(d && [1, 2, 3].map(n => ({ n: 1e6 + n, image: '', diamonds: 20 })));
     paint.jar([]);
   });
   await moving[0].waitForFunction(() => items.length === 3);
-  await pause(5500);
+  await moving[0].waitForFunction(() => still >= 15 || drawings >= SETTLE);
   const places = () => moving[0].evaluate(() => JSON.stringify(items.map(i => [i.x, i.y])));
   const settled = await places(), high = await moving[0].evaluate(() => items.every(i => i.y > innerHeight * .8 && i.y < innerHeight));
   await pause(300);
   ok(`three gifts at the bottom of the jar, and still: ${settled}`, high && settled === await places());
+  // Behind another window the browser draws nothing, for as long as it may be: those that come meanwhile fall afterwards.
+  await moving[0].evaluate(async () => {
+    const real = requestAnimationFrame, held = [];
+    window.requestAnimationFrame = f => held.push(f);
+    paint.jar = d => realJar(d && [1, 2, 3, 4, 5].map(n => ({ n: 1e6 + n, image: '', diamonds: n === 5 ? 30000 : 1 })));
+    paint.jar([]);
+    await new Promise(r => setTimeout(r, 5200));
+    window.requestAnimationFrame = real;
+    held.forEach(f => real(f));
+  });
+  await moving[0].waitForFunction(() => still >= 15 || drawings >= SETTLE);
+  ok('those that came with the window behind another one fall too', await moving[0].evaluate(() => items.length === 5 && items.every(i => i.y > innerHeight * .5)));
+  ok('and what is worth more takes more room', await moving[0].evaluate(() => { const [big, rose] = [5, 4].map(n => items.find(i => i.n === 1e6 + n).r); return big > 5 * rose; }));
   for (const m of ['jar', 'fireworks', 'hearts']) await p.uncheck(`[name="effects.${m}"]`);
   await moving[0].waitForFunction(() => !document.querySelector('canvas'));
   await moving[2].waitForFunction(() => !document.querySelector('.heart'));
   for (const o of moving) await o.close();
+  // With a slow computer, what was turned on is still being saved when “Try” is pressed.
+  await p.route('**/config', async r => { await pause(500); await r.continue(); });
+  await p.check('[name="effects.fireworks"]');
+  const [tried] = await Promise.all([p.waitForResponse('**/try-effect'), p.getByRole('button', { name: 'Try: Fireworks' }).click()]);
+  ok('an effect can be tried right after turning it on', tried.ok());
+  await p.unroute('**/config');
+  await p.uncheck('[name="effects.fireworks"]');
   const top = await open('en-US', 800, 600, '/overlay?m=likes&view'), letters = () => top.evaluate(() => getComputedStyle(document.body).fontSize);
   await pause(500);
   const normal = parseFloat(await letters());
@@ -624,7 +644,7 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   {
     await gear('scene');
     ok('a scene starts empty', await p.locator('.piece').count() === 0);
-    for (const m of ['feed', 'viewers', 'raffle', 'alerts']) await p.check(`[data-in-scene=${m}]`);
+    for (const m of ['feed', 'viewers', 'raffle', 'alerts']) await p.selectOption('#add-layer', m);
     await saved('what is added has a place, and nothing covers anything', c => {
       const all = Object.values(c.scene.places);
       return all.length === 4 && all.every((a, i) => all.slice(i + 1).every(b => a.x + a.wide <= b.x || b.x + b.wide <= a.x || a.y + a.tall <= b.y || b.y + b.tall <= a.y));
@@ -683,7 +703,48 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
     await together.setViewportSize({ width: 540, height: 960 });
     await pause(300);
     ok('its letters follow the size of the source', Math.abs(await size() * 2 - whole) < 0.1);
-    await p.uncheck('[data-in-scene=viewers]');
+    // The layers: the first one in the list is in front, here and in the live.
+    const layer = (m, what) => p.click(`#layers [data-layer=${m}][data-act=${what}]`), height = m => together.evaluate(m => Number(frameOf(m)?.style.zIndex), m);
+    await p.selectOption('#add-layer', 'credits');
+    await saved('what is added goes in front', c => c.scene.order[0] === 'credits' && c.scene.places.credits.wide === 100);
+    await p.frameLocator('.stage iframe').frameLocator('iframe[name=credits]').getByText('Ana').waitFor();
+    console.log('ok: and the preview shows an example of it');
+    for (let i = 0; i < 4; i++) await layer('credits', 'backward');
+    await saved('with a button it goes to the back', c => c.scene.order.at(-1) === 'credits');
+    ok('the keyboard keeps its place', await p.evaluate(() => document.activeElement.dataset.layer === 'credits'));
+    await layer('feed', 'choose');
+    const onTop = m => p.locator(`.piece[data-m=${m}]`).evaluate(e => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.piece') === e; });
+    await layer('credits', 'choose');
+    ok('the chosen one can be dragged even if it is under others', await onTop('credits'));
+    const under = await p.locator('.piece[data-m=feed]').boundingBox();
+    await p.mouse.click(under.x + under.width / 2, under.y + under.height / 2);
+    ok('pressing the picture chooses the one that is seen there', await p.locator('.piece[data-m=feed]').getAttribute('aria-pressed') === 'true');
+    await p.locator('#layers').evaluate(e => e.scrollIntoView({ block: 'center' }));
+    const grip = await p.locator('#layers li[data-layer=feed] .handle').boundingBox(), top = await p.locator('#layers li').first().boundingBox();
+    await p.mouse.move(grip.x + 10, grip.y + 10);
+    await p.mouse.down();
+    await p.mouse.move(grip.x + 10, top.y + 4, { steps: 12 });
+    await p.mouse.up();
+    await saved('and by dragging it, to the front', c => c.scene.order[0] === 'feed');
+    await pause(1200);
+    ok('the live follows the same order', await height('feed') > await height('viewers'));
+    const from = (await config()).scene.places.feed.y;
+    await p.locator('.piece[data-m=feed]').press('Shift+ArrowDown');
+    await p.locator('.piece[data-m=feed]').press('ArrowUp');
+    await saved('the arrows move it, and further with Shift', c => c.scene.places.feed.y === from + 9);
+    await layer('viewers', 'hide');
+    await saved('one can be hidden without losing its place', c => c.scene.places.viewers.hidden && c.scene.places.viewers.wide === 40);
+    await together.waitForFunction(() => !frames.viewers);
+    ok('hidden, it is not even in the live', await p.locator('.piece[data-m=viewers]').count() === 0);
+    for (const m of ['credits', 'viewers']) {
+      await layer(m, 'choose');
+      await p.locator('#layers .chosen').getByRole('button', { name: 'Remove' }).click();
+      await saved(`${m} is taken out`, c => !c.scene.places[m] && !c.scene.order.includes(m));
+    }
+    await p.click('#notice-button');
+    await saved('and it can be undone', c => c.scene.places.viewers?.hidden && c.scene.order.includes('viewers'));
+    await layer('viewers', 'choose');
+    await p.locator('#layers .chosen').getByRole('button', { name: 'Remove' }).click();
     await saved('taking one out', c => !c.scene.places.viewers);
     await together.waitForFunction(() => !frames.viewers && frames.feed);
     await p.selectOption('[name="scene.shape"]', 'wide');

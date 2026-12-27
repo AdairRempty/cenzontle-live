@@ -488,7 +488,7 @@ for (const [kind, name] of [["chat", "Chat"], ["gift", "Gift"], ["follow", "Foll
   $("#simulate").append(button(t(name), () => attempt(() => send("/simulate", { kind, message: t("Voice on"), gift: "Rose", diamonds: 1, count: 1 })).then(() => location.replace("#live"))));
 
 // ---- Settings: they save themselves. ----
-let saving = 0, lastSave = Promise.resolve();
+let saving = 0;
 /** Only what changed is sent: another device may have changed the rest. */
 async function save(changes) {
   saving++;

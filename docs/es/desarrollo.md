@@ -78,6 +78,7 @@ En PowerShell: `$env:TTS_TEST_SERVER="127.0.0.1:9000"` antes de abrir la app.
 | `python3 tests/visit.py [programa]` | TikTok quiere comprobar que hay una persona: su ventana se abre, da la cookie y no deja nada. En Linux necesita Chrome |
 | `python3 tests/load.py <programa>` | Un directo enorme: 300,000 eventos en 30 segundos de 200,000 personas, con límites de RAM y CPU. Solo en Linux |
 | `node tests/pages.js [programa]` | Todas las páginas en un navegador, en los dos idiomas. Necesita Playwright |
+| `node tests/controls.js [programa]` | Cada control del panel y cada overlay en un solo enlace, buscando errores. Necesita Playwright |
 | `node tests/accessibility.js [programa]` | Lo que estorba a personas con discapacidad, en todas las páginas. Necesita Playwright y axe-core |
 | `bash tests/container.sh` | La imagen del contenedor, sola y con HTTPS |
 | `python3 android/test.py [apk]` | La app de Android en un emulador |

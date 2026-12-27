@@ -5,6 +5,29 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y las versiones, el
 [versionado semántico](https://semver.org).
 
+## [Sin publicar]
+
+### Agregado
+
+- **Capas** en **Varios en un solo enlace**: una lista de sus overlays donde el primero está delante de los demás. Arrástralos, o usa las
+  flechas, para elegir cuál va encima de cuál. También puedes ocultar uno sin que pierda su lugar.
+
+### Cambiado
+
+- Los ajustes de **Varios en un solo enlace** son más fáciles de seguir: los overlays se agregan desde una sola lista, quitar uno se puede
+  deshacer, y la vista previa muestra un ejemplo atenuado de los que todavía no tienen nada que mostrar. Las flechas del teclado mueven el
+  elegido, y con Mayús, más lejos.
+- En el frasco de regalos, mientras más vale un regalo, más espacio ocupa. Los más caros llenan más de la mitad del ancho y empujan a los
+  chicos.
+
+### Corregido
+
+- En **Varios en un solo enlace** a 1920 × 1080, los créditos y los fuegos artificiales se marcaban pero no salían ni se guardaban.
+- En **Varios en un solo enlace**, un overlay debajo de otros, como los créditos, no se podía mover. Ahora lo eliges en **Capas**.
+- **Probar**, pulsado justo después de activar un efecto, decía que estaba apagado.
+- En el filtro de palabras, volver a **Elegir** en **+ Idioma** daba un error.
+- Los regalos que llegaban mientras el frasco estaba detrás de otra ventana se quedaban en el aire, sin caer.
+
 ## [1.2.1] - 2026-12-26
 
 ### Cambiado

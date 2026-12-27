@@ -7,7 +7,7 @@ use crate::sounds::Sounds;
 use crate::{hotkeys, languages, paths, voice};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::{fs, io};
 
@@ -377,6 +377,8 @@ pub struct Scene {
     pub shape: String,
     /// Where each overlay goes. The ones missing are not in it.
     pub places: BTreeMap<String, Place>,
+    /// The names of `places`, from the one in front to the one at the back.
+    pub order: Vec<String>,
 }
 
 /// In percentages of the scene.
@@ -387,6 +389,8 @@ pub struct Place {
     pub y: u8,
     pub wide: u8,
     pub tall: u8,
+    /// Kept in its place, but not shown.
+    pub hidden: bool,
 }
 
 impl Default for Overlay {
@@ -489,6 +493,21 @@ impl Scene {
             (p.wide, p.tall) = (p.wide.clamp(5, 100), p.tall.clamp(5, 100));
             (p.x, p.y) = (p.x.min(100 - p.wide), p.y.min(100 - p.tall));
         }
+        let mut seen = HashSet::new();
+        self.order.retain(|name| self.places.contains_key(name) && seen.insert(name.clone()));
+        // Those that have no turn yet go in front: first the alerts, and the small ones before the big ones, that would cover them.
+        let mut new: Vec<_> = self.places.iter().filter(|(name, _)| !seen.contains(*name)).collect();
+        new.sort_by_key(|(name, p)| (*name != "alerts", u16::from(p.wide) * u16::from(p.tall)));
+        let new: Vec<_> = new.into_iter().map(|(name, _)| name.clone()).collect();
+        self.order.splice(0..0, new);
+    }
+
+    /// What the overlay draws: what is hidden is not even asked for.
+    pub fn shown(&self) -> Scene {
+        let mut s = self.clone();
+        s.places.retain(|_, p| !p.hidden);
+        s.order.retain(|name| s.places.contains_key(name));
+        s
     }
 }
 
@@ -1000,9 +1019,29 @@ mod tests {
         .unwrap();
         let c = c.normalize();
         assert_eq!((c.scene.shape.as_str(), c.scene.places.len()), ("tall", 1));
-        assert_eq!(c.scene.places["feed"], Place { x: 30, y: 10, wide: 70, tall: 5 });
+        assert_eq!(c.scene.places["feed"], Place { x: 30, y: 10, wide: 70, tall: 5, hidden: false });
         let c = c.with_changes(br#"{"scene":{"shape":"wide"}}"#).unwrap();
         assert_eq!((c.scene.shape.as_str(), c.scene.places.len()), ("wide", 0));
+    }
+
+    #[test]
+    fn the_layers_of_a_scene_are_kept_in_order() {
+        let scene = |order: &str| -> Scene {
+            let text = format!(
+                r#"{{"places":{{"credits":{{"wide":100,"tall":100}},"feed":{{"wide":50,"tall":30}},"alerts":{{"wide":80,"tall":30}},"timer":{{"wide":20,"tall":10,"hidden":true}}}},"order":{order}}}"#
+            );
+            let mut s: Scene = serde_json::from_str(&text).unwrap();
+            s.normalize();
+            s
+        };
+        // From a version without layers: the big ones don't cover the rest.
+        assert_eq!(scene("[]").order, ["alerts", "timer", "feed", "credits"]);
+        // What was chosen stays; what is repeated or not there leaves, and what is missing goes in front.
+        let s = scene(r#"["credits","feed","credits","gone","timer"]"#);
+        assert_eq!(s.order, ["alerts", "credits", "feed", "timer"]);
+        let shown = s.shown();
+        assert_eq!((shown.order.join(","), shown.places.contains_key("timer")), ("alerts,credits,feed".into(), false));
+        assert!(s.places["timer"].hidden, "it keeps its place");
     }
 
     #[test]

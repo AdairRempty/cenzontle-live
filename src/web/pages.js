@@ -44,7 +44,13 @@ async function request(path, options) {
   if (!r.ok) throw Object.assign(new Error(fromApp(await r.text())), { answered: true });
   return r.json();
 }
-const send = (path, data) => request(path, { method: "POST", headers: { "X-Panel": "1" }, body: data && (data instanceof Blob ? data : JSON.stringify(data)) });
+/** What is being saved, if anything. */
+let lastSave = Promise.resolve();
+/** An order waits for what was changed just before it: “Try”, right after turning something on, would find it off. */
+const send = async (path, data) => {
+  if (path !== "/config") await lastSave;
+  return request(path, { method: "POST", headers: { "X-Panel": "1" }, body: data && (data instanceof Blob ? data : JSON.stringify(data)) });
+};
 
 /** The settings. The first time, the live starts in the language of whoever opens the app. */
 async function fetchConfig() {

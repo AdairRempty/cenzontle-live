@@ -59,6 +59,10 @@
     "voice": "Voz",
     "keep_open": "Deja esta página a la vista: si cambias de app o se apaga la pantalla, el navegador deja de leer.",
     "empty": "Aún no hay nada que mostrar.",
+    "example_chat": "¡Hola! 💜",
+    "example_item": "Un dibujo",
+    "example_poll": "¿Qué jugamos?",
+    "example_gift": "Rosa",
     "last_follow": "Último seguidor",
     "last_gift": "Último regalo",
     "last_biggest": "Mayor regalo",
@@ -1110,6 +1114,14 @@
     "Uploading…": "Subiendo…",
     "Uploaded ✓": "Subido ✓",
     "is not a sound.": "no es un sonido.",
-    "is not a file that can be used here.": "no es un archivo que se pueda usar aquí."
+    "is not a file that can be used here.": "no es un archivo que se pueda usar aquí.",
+    "Layers": "Capas",
+    "The first one is in front of the others.": "La primera está delante de las demás.",
+    "It is empty: add what you want to see in your live.": "Está vacío: agrega lo que quieras ver en tu directo.",
+    "Add an overlay": "Agregar un overlay",
+    "Drag to change the order": "Arrastra para cambiar el orden",
+    "Bring forward": "Traer al frente",
+    "Send backward": "Enviar atrás",
+    "Faded: an example, until there is something to show.": "Atenuado: un ejemplo, hasta que haya algo que mostrar."
   }
 }

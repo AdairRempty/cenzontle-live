@@ -5,6 +5,28 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions
 [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Added
+
+- **Layers** in **Several in one link**: a list of its overlays where the first one is in front of the rest. Drag them, or use the arrows,
+  to choose which one goes over which. Each one can also be hidden without losing its place.
+
+### Changed
+
+- The settings of **Several in one link** are easier to follow: overlays are added from one list, removing one can be undone, and the
+  preview shows a faded example of those with nothing to show yet. The arrow keys move the chosen one, and with Shift, further.
+- In the gift jar, the more a gift is worth, the more room it takes. The most expensive ones fill more than half of its width, and push the
+  small ones aside.
+
+### Fixed
+
+- In **Several in one link** at 1920 × 1080, the credits and the fireworks were ticked but did not show up, nor were they saved.
+- In **Several in one link**, an overlay under others, such as the credits, could not be moved. Now you choose it in **Layers**.
+- **Try**, pressed right after turning on an effect, said that it was off.
+- In the word filter, going back to **Choose** in **+ Language** gave an error.
+- The gifts that arrived while the jar was behind another window stayed in the air, without falling.
+
 ## [1.2.1] - 2026-12-26
 
 ### Changed

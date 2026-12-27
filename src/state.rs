@@ -2018,7 +2018,7 @@ impl State {
                 "throne" => i.last_ones(&usual).as_array_mut().and_then(|l| l.pop()).filter(|l| l["what"] == "biggest").unwrap_or_default(),
                 "points" if i.config.points.enabled => i.points.on_screen(&i.config),
                 "song" => x.songs.overlay(&i.config),
-                "scene" => json!(i.config.scene),
+                "scene" => json!(i.config.scene.shown()),
                 "avatar" | "audio" | "subtitles" => json!({
                     "closed": i.config.avatar_closed,
                     "open": i.config.avatar_open,

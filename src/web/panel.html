@@ -187,6 +187,20 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   .scene { display: flex; flex-wrap: wrap; gap: 16px 24px; }
   .scene > .editor { flex: 1 1 260px; min-width: 0; align-content: start; }
   .scene > .picture { flex: none; max-width: 100%; }
+  .picture { display: grid; gap: 8px; align-content: start; align-self: start; }
+  /* What is being changed stays in sight. */
+  @media (min-width: 1000px) { .scene:not(:has(.wide)) > .picture { position: sticky; top: calc(var(--head) + 12px); } }
+  #layers { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  #layers:empty { display: none; }
+  #layers li { display: flex; align-items: center; gap: 2px; padding: 2px 4px; }
+  #layers li + li { border-top: 1px solid var(--line); }
+  #layers li.chosen { background: var(--box); }
+  #layers li.dragged { outline: 2px solid var(--accent); outline-offset: -2px; }
+  #layers .hidden-layer .name { text-decoration: line-through; opacity: .75; }
+  #layers .name { flex: 1 1 0; min-width: 0; padding: 4px; border: 0; background: none; justify-content: start; text-align: left; overflow-wrap: anywhere; }
+  #layers .name[aria-pressed=true] { font-weight: 700; color: inherit; background: none; }
+  #layers .icon { border: 0; background: none; }
+  #layers .handle { display: grid; place-items: center; width: 28px; min-height: 36px; cursor: grab; touch-action: none; }
   .picture .note { max-width: 300px; margin: 6px 0 0; }
   .scene h4 { margin: 0; }
   .stage { position: relative; flex: none; width: 300px; max-width: 100%; aspect-ratio: 9 / 16; align-self: start; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; }
@@ -194,10 +208,12 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   .stage iframe { width: 1080px; height: 1920px; border: 0; transform-origin: 0 0; pointer-events: none; }
   .stage.wide iframe { width: 1920px; height: 1080px; }
   .stage .covered { position: absolute; pointer-events: none; background: repeating-linear-gradient(135deg, #ffffff30 0 3px, #ffffff12 3px 9px); }
-  .stage.wide .covered, .stage.wide ~ .note { display: none; }
+  .stage.wide .covered, .stage.wide ~ .note .shaded { display: none; }
   .stage .piece { position: absolute; min-height: 0; padding: 0; display: flex; align-items: end; background: none; border: 1px dashed #8fd8ff; border-radius: 0; overflow: hidden; font-size: 11px; line-height: 1.2; cursor: move; touch-action: none; }
+  .stage .piece:not([aria-pressed=true], :hover, :focus-visible, .pointed) span { display: none; }
+  .stage .piece.pointed { border: 2px solid #fff; }
   .stage .piece span { padding: 0 4px; background: #16171bcc; color: #8fd8ff; pointer-events: none; }
-  .stage .piece[aria-pressed=true] { background: #8fd8ff22; border: 2px solid #8fd8ff; z-index: 1; }
+  .stage .piece[aria-pressed=true] { background: #8fd8ff22; border: 2px solid #8fd8ff; }
   .stage i { position: absolute; right: 0; bottom: 0; width: 20px; height: 20px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 50%, #8fd8ff 50%); }
   .stage .piece:not([aria-pressed=true]) i { display: none; }
   ul.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
@@ -957,7 +973,8 @@ async function attempt(f) {
  *  * Button of a row, repeated many times: only an icon if it is one that everybody knows. The name shows when
  *  the mouse goes over it, and the screen reader also says which row it is for (`what`).
  */
-const ICON_ONLY = { Listen: "listen", Delete: "erase", Remove: "remove", Restore: "restore", View: "view", Settings: "adjust", "Copy link": "copyText" };
+const ICON_ONLY = { Listen: "listen", Delete: "erase", Remove: "remove", Restore: "restore", View: "view", Settings: "adjust", "Copy link": "copyText",
+  "Bring forward": "forward", "Send backward": "backward", Hide: "view", Show: "hidden" };
 function buttonFor(text, what, action) {
   const drawing = ICON_ONLY[text], name = { "aria-label": `${t(text)}: ${what}` };
   if (!drawing) return button(t(text), action, name);
@@ -1115,6 +1132,7 @@ function buildModeration() {
 }
 /** Turned off, those added leave by themselves the next time. */
 $("#moderation-add").onchange = ({ target }) => {
+  if (!target.value) return;
   config.moderation[target.value] = "light";
   buildModeration();
   for (const [l, level] of Object.entries(config.moderation)) $(`[name="moderation.${l}"]`).value = level;
@@ -1211,7 +1229,6 @@ function updatePreviews() {
 form.addEventListener("input", updatePreviews);
 
 /** One at a time: what is saved is compared with what the previous one left. */
-let lastSave = Promise.resolve();
 async function save() {
   // An invalid field in a hidden section could not show its message.
   const bad = fields().find(c => !c.checkValidity());
@@ -2536,13 +2553,13 @@ let stage = null;
 const COVERED = [[0, 0, 100, 10], [0, 62, 78, 29], [0, 91, 100, 9]].map(([x, y, wide, tall]) => ({ x, y, wide, tall }));
 /** Where it covers the least, from the top down. Over what TikTok covers, only when nothing else is free. */
 function freePlace(m) {
-  const { shape, places } = config.scene, across = shape === "wide" ? [960, 540] : [540, 960], [wide, tall] = ROOM[m].map((n, i) => Math.ceil(100 * n / across[i]));
+  const { shape, places } = config.scene, across = shape === "wide" ? [960, 540] : [540, 960], [wide, tall] = ROOM[m].map((n, i) => Math.min(100, Math.ceil(100 * n / across[i])));
   const shared = (a, long, b, other) => Math.max(0, Math.min(a + long, b + other) - Math.max(a, b)), rows = 101 - tall;
   let best, least = Infinity;
   for (let i = 0; i < rows; i++) for (let x = 0; x <= 100 - wide && least; x++) {
     const y = (i + 10) % rows, over = (sum, p) => sum + shared(x, wide, p.x, p.wide) * shared(y, tall, p.y, p.tall);
-    const covered = 10 * Object.values(places).reduce(over, 0) + (shape === "wide" ? 0 : COVERED.reduce(over, 0));
-    if (covered < least) { least = covered; best = { x, y, wide, tall }; }
+    const covered = 10 * Object.values(places).filter(p => !p.hidden).reduce(over, 0) + (shape === "wide" ? 0 : COVERED.reduce(over, 0));
+    if (covered < least) { least = covered; best = { x, y, wide, tall, hidden: false }; }
   }
   return best;
 }
@@ -2562,50 +2579,122 @@ function sceneEditor() {
   });
   stage = el("div", { className: "stage" }, picture, ...covered);
   new ResizeObserver(() => picture.style.transform = `scale(${stage.clientWidth / picture.clientWidth})`).observe(stage);
-  const which = Object.entries(OVERLAYS).filter(([m]) => !["scene", "audio"].includes(m)).map(([m, name]) => {
-    const c = el("input", { type: "checkbox" });
-    c.dataset.inScene = m;
-    c.onchange = () => {
-      if (c.checked) config.scene.places[m] = freePlace(m);
-      if (c.checked && EFFECTS[m]) config.effects[m] = true; // off, there would be nothing to see
-      if (!c.checked) delete config.scene.places[m];
-      editing = c.checked ? m : null;
-      paint();
-      attempt(save);
-    };
-    return el("label", {}, c, t(name) + (EFFECTS[m] ? ` (${upTo(m)})` : ""));
-  });
   // What fits in one shape is cut in the other.
   const reshape = e => {
-    const names = Object.keys(config.scene.places);
-    config.scene = { shape: e.target.value, places: {} };
-    for (const m of names) config.scene.places[m] = freePlace(m);
+    const { places, order } = config.scene;
+    config.scene = { shape: e.target.value, places: {}, order };
+    for (const m of [...order].reverse()) config.scene.places[m] = { ...freePlace(m), hidden: places[m].hidden };
     paint();
   };
-  const note = el("p", { className: "note", textContent: t("Shaded: more or less what TikTok covers on a phone. It changes with each phone and with how busy the chat is.") });
-  return [el("div", { className: "scene" }, el("div", { className: "picture" }, stage, note), el("div", { className: "editor" },
-    el("label", {}, t("Width and height") + " ", el("select", { name: "scene.shape", onchange: reshape }, new Option("1080 × 1920", "tall"), new Option("1920 × 1080", "wide"))),
-    el("fieldset", {}, el("legend", { textContent: t("Show") }), ...which), el("div", { id: "chosen", className: "editor" })))];
+  const note = el("p", { className: "note" }, el("span", { className: "shaded", textContent: t("Shaded: more or less what TikTok covers on a phone. It changes with each phone and with how busy the chat is.") + " " }),
+    t("Faded: an example, until there is something to show."));
+  const add = el("select", { id: "add-layer", onchange: e => addLayer(e.target.value) });
+  return [el("div", { className: "scene" },
+    el("div", { className: "picture" }, el("label", {}, t("Width and height") + " ", el("select", { name: "scene.shape", onchange: reshape }, new Option("1080 × 1920", "tall"), new Option("1920 × 1080", "wide"))), stage, note),
+    el("div", { className: "editor" }, el("h4", { textContent: t("Layers") }), el("label", {}, t("Add an overlay") + " ", add),
+      el("p", { className: "note", id: "layers-note" }), el("ul", { id: "layers" }), el("div", { id: "chosen", className: "editor" })))];
 }
-/** Each overlay of the scene is a button over the picture: it is chosen by pressing it, and moved by dragging. The same
-    can be done with the sliders of the chosen one. */
+function addLayer(m) {
+  if (!m) return;
+  config.scene.places[m] = freePlace(m);
+  config.scene.order.unshift(m); // in front, where it is seen
+  if (EFFECTS[m]) config.effects[m] = true; // off, there would be nothing to see
+  chooseLayer(m);
+  attempt(save);
+}
+function chooseLayer(m) {
+  editing = m;
+  paint();
+}
+/** `to`: its new place in the list, where 0 is the one in front. */
+function moveLayer(m, to) {
+  const { order } = config.scene;
+  order.splice(order.indexOf(m), 1);
+  order.splice(to, 0, m);
+}
+/** One row per overlay, like the layers of a drawing program: the first one covers the others. Everything the mouse does by dragging,
+    its buttons do too. */
+function drawLayers() {
+  const { places, order } = config.scene, list = $("#layers"), now = JSON.stringify([order, editing, order.map(m => places[m].hidden)]);
+  if (list.dataset.now === now) return;
+  list.dataset.now = now;
+  write("#layers-note", t(order.length ? "The first one is in front of the others." : "It is empty: add what you want to see in your live."));
+  const focused = list.contains(document.activeElement) && document.activeElement.dataset;
+  list.replaceChildren(...order.map((m, i) => {
+    const name = t(OVERLAYS[m] ?? m), { hidden } = places[m], action = (what, act, change, off = false) => {
+      const b = buttonFor(what, name, () => { change(); paint(); attempt(save); });
+      b.dataset.layer = m; b.dataset.act = act; b.disabled = off;
+      return b;
+    };
+    const choose = button(name, () => chooseLayer(m), { className: "name" });
+    choose.dataset.layer = m; choose.dataset.act = "choose";
+    choose.setAttribute("aria-pressed", m === editing);
+    const handle = el("span", { className: "handle", title: t("Drag to change the order"), onpointerdown: e => dragLayer(e, m) }, icon("drag"));
+    const li = el("li", { className: (m === editing ? "chosen" : "") + (hidden ? " hidden-layer" : "") }, handle, choose,
+      ...m === editing ? [
+        action("Bring forward", "forward", () => moveLayer(m, i - 1), i === 0),
+        action("Send backward", "backward", () => moveLayer(m, i + 1), i === order.length - 1)] : [],
+      action(hidden ? "Show" : "Hide", "hide", () => places[m].hidden = !hidden),
+      ...m === editing ? [buttonFor("Remove", name, () => remove(name, () => {
+        delete config.scene.places[m];
+        config.scene.order = order.filter(o => o !== m);
+        editing = null;
+      }))] : []);
+    li.dataset.layer = m;
+    li.onpointerenter = () => stage.querySelector(`[data-m=${m}]`)?.classList.add("pointed");
+    li.onpointerleave = () => stage.querySelector(`[data-m=${m}]`)?.classList.remove("pointed");
+    return li;
+  }));
+  if (focused?.layer) (list.querySelector(`[data-layer=${focused.layer}][data-act=${focused.act}]:enabled`) ?? list.querySelector(`[data-layer=${focused.layer}][data-act=choose]`))?.focus();
+  $("#add-layer").replaceChildren(new Option(t("Choose"), ""), ...Object.entries(OVERLAYS).filter(([m]) => !["scene", "audio"].includes(m) && !(m in places))
+    .map(([m, text]) => new Option(t(text) + (EFFECTS[m] ? ` (${upTo(m)})` : ""), m)));
+}
+function dragLayer(e, m) {
+  e.preventDefault();
+  const row = e.currentTarget.closest("li"), list = $("#layers");
+  // The list and not the handle: moving a row in the page would let go of it.
+  list.setPointerCapture(e.pointerId);
+  row.classList.add("dragged");
+  list.onpointermove = now => {
+    const over = [...list.children].find(l => { const r = l.getBoundingClientRect(); return now.clientY >= r.top && now.clientY < r.bottom; });
+    if (!over || over === row) return;
+    const down = row.compareDocumentPosition(over) & Node.DOCUMENT_POSITION_FOLLOWING, half = over.getBoundingClientRect();
+    // Only past its middle: with rows of different height, they would jump back and forth.
+    if (down ? now.clientY > half.top + half.height / 2 : now.clientY < half.top + half.height / 2) over[down ? "after" : "before"](row);
+  };
+  list.onpointerup = list.onpointercancel = () => {
+    list.onpointermove = list.onpointerup = list.onpointercancel = null;
+    row.classList.remove("dragged");
+    const order = [...list.children].map(l => l.dataset.layer);
+    if (equal(order, config.scene.order)) return;
+    config.scene.order = order;
+    chooseLayer(m);
+    attempt(save);
+  };
+}
+/** Each overlay of the scene is a button over the picture: it is chosen by pressing it, and moved by dragging or with the arrows. The
+    same can be done with the sliders of the chosen one. */
 function drawScene() {
-  const { shape, places } = config.scene;
+  const { shape, places, order } = config.scene;
   stage.className = "stage " + shape;
-  for (const c of document.querySelectorAll("[data-in-scene]")) c.checked = c.dataset.inScene in places;
-  if (!(editing in places)) editing = Object.keys(places)[0] ?? null;
-  for (const b of stage.querySelectorAll("button")) if (!(b.dataset.m in places)) b.remove();
+  if (!(editing in places)) editing = order[0] ?? null;
+  for (const b of stage.querySelectorAll("button")) if (!(b.dataset.m in places) || places[b.dataset.m].hidden) b.remove();
   for (const [m, p] of Object.entries(places)) {
+    if (p.hidden) continue;
     let b = stage.querySelector(`[data-m=${m}]`);
     if (!b) {
-      b = button("", () => { if (editing !== m) { editing = m; paint(); } }, { className: "piece", onpointerdown: e => drag(e, m) });
+      // With the mouse, `drag` says which one.
+      b = button("", e => { if (!e.detail) chooseLayer(m); }, { className: "piece", onpointerdown: e => drag(e, m), onkeydown: e => nudge(e, m), onkeyup: () => { if (nudged) attempt(save); nudged = false; } });
       b.dataset.m = m;
+      b.setAttribute("aria-label", t(OVERLAYS[m] ?? m));
       b.append(el("span", { textContent: t(OVERLAYS[m] ?? m) }), el("i"));
       stage.append(b);
     }
     b.setAttribute("aria-pressed", editing === m);
-    Object.assign(b.style, { left: p.x + "%", top: p.y + "%", width: p.wide + "%", height: p.tall + "%" });
+    // The chosen one, above all: even under others it can be dragged.
+    Object.assign(b.style, { left: p.x + "%", top: p.y + "%", width: p.wide + "%", height: p.tall + "%", zIndex: editing === m ? order.length + 1 : order.length - order.indexOf(m) });
   }
+  drawLayers();
   const chosen = $("#chosen");
   if ((chosen.dataset.m ?? "") === (editing ?? "")) return;
   chosen.dataset.m = editing ?? "";
@@ -2615,8 +2704,23 @@ function drawScene() {
     fitPlace(p);
     showPlace(m);
   } }));
-  chosen.replaceChildren(...m ? [el("h4", { textContent: t(OVERLAYS[m] ?? m) }), el("div", { className: "fields" }, range("Left", "x", 0), range("Top", "y", 0), range("Wide", "wide", 5), range("Tall", "tall", 5)),
+  chosen.replaceChildren(...m ? [el("h4", { textContent: t(OVERLAYS[m] ?? m) }),
+    ...EFFECTS[m] ? [button(t("Try"), () => attempt(() => send("/try-effect", { overlay: m })))] : [],
+    el("div", { className: "fields two-columns" }, range("Left", "x", 0), range("Top", "y", 0), range("Wide", "wide", 5), range("Tall", "tall", 5)),
     ...WITHOUT_LOOK.includes(m) ? [] : lookOf(m)] : []);
+}
+let nudged = false;
+/** With the arrows, one step; with Shift, ten. */
+function nudge(e, m) {
+  const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], p = config.scene.places[m];
+  if (!step) return;
+  e.preventDefault(); // the page does not move
+  if (editing !== m) chooseLayer(m);
+  p.x += step[0] * (e.shiftKey ? 10 : 1);
+  p.y += step[1] * (e.shiftKey ? 10 : 1);
+  fitPlace(p);
+  showPlace(m);
+  nudged = true;
 }
 /** While it moves: the piece and its sliders. */
 function showPlace(m) {
@@ -2626,9 +2730,13 @@ function showPlace(m) {
 }
 function drag(e, m) {
   const piece = e.currentTarget, start = { ...config.scene.places[m] }, area = stage.getBoundingClientRect(), resizing = e.target.tagName === "I";
-  if (editing !== m) { editing = m; paint(); }
   piece.setPointerCapture(e.pointerId);
+  let moved = false;
   piece.onpointermove = now => {
+    // A finger is never completely still.
+    if (!moved && Math.hypot(now.clientX - e.clientX, now.clientY - e.clientY) < 4) return;
+    if (!moved && editing !== m) chooseLayer(m);
+    moved = true;
     const p = config.scene.places[m], x = Math.round(100 * (now.clientX - e.clientX) / area.width), y = Math.round(100 * (now.clientY - e.clientY) / area.height);
     if (!p) return;
     if (resizing) Object.assign(p, { wide: Math.min(100 - p.x, start.wide + x), tall: Math.min(100 - p.y, start.tall + y) });
@@ -2638,7 +2746,10 @@ function drag(e, m) {
   };
   piece.onpointerup = piece.onpointercancel = () => {
     piece.onpointermove = piece.onpointerup = piece.onpointercancel = null;
-    if (!equal(start, config.scene.places[m])) attempt(save);
+    if (moved) return equal(start, config.scene.places[m]) ? undefined : attempt(save);
+    // Pressed without moving it: the one that is seen there, which may not be the chosen one.
+    const at = [e.clientX - area.left, e.clientY - area.top].map((n, i) => 100 * n / [area.width, area.height][i]), { places, order } = config.scene;
+    chooseLayer(order.find(o => { const p = places[o]; return !p.hidden && at[0] >= p.x && at[0] <= p.x + p.wide && at[1] >= p.y && at[1] <= p.y + p.tall; }) ?? m);
   };
 }
 /** These already fill their source, or show nothing. */

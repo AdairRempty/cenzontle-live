@@ -28,15 +28,17 @@ function finished() {
 }
 
 // ---- Gift jar: circles that push each other apart. ----
-/** Each gift already drawn at its size: drawing the original one hundred times costs much more. */
-const pictures = new Map(), PICTURE = 72;
-function picture(address) {
-  let small = pictures.get(address);
+/** Each gift already drawn at its size: drawing the original one hundred times costs much more. The big ones, that are few, would
+    look blurred with the picture of the others. */
+const pictures = new Map();
+function picture(address, radius) {
+  const PICTURE = radius > 48 ? 216 : 72, key = PICTURE + address;
+  let small = pictures.get(key);
   if (small) return small;
   if (pictures.size >= 40) pictures.delete(pictures.keys().next().value);
   small = document.createElement("canvas");
   small.width = small.height = PICTURE;
-  pictures.set(address, small);
+  pictures.set(key, small);
   const c = small.getContext("2d"), without = () => {
     c.font = PICTURE * .8 + "px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("🎁", PICTURE / 2, PICTURE * .54);
     jarMoves();
@@ -51,15 +53,19 @@ function picture(address) {
   }
   return small;
 }
-/** What they take to settle, at most. Pushing each other they would never be completely still. */
-const SETTLE_MS = 5000;
-let jarCanvas = null, brush = null, items = [], still = 0, arrived = 0;
+/** The drawings they take to settle, at most: about five seconds. Pushing each other they would never be completely still. They are
+    counted, and not the time, because behind another window nothing is drawn: those that came meanwhile would stay in the air. */
+const SETTLE = 150;
+let jarCanvas = null, brush = null, items = [], still = 0, drawings = 0;
 /** Where the glass is: left, right and bottom. */
 const glass = () => { const wide = Math.min(jarCanvas.width * .92, jarCanvas.height * .8); return { left: (jarCanvas.width - wide) / 2, right: (jarCanvas.width + wide) / 2, bottom: jarCanvas.height - 8, top: jarCanvas.height * .22, wide }; };
+/** The more it is worth, the more it fills: one of 100 diamonds is two and a half times as wide as one of 1, and the most expensive
+    ones take more than half of the glass. In proportion to the price, next to a lion a rose would not be seen. */
+const sizeOf = (i, wide) => wide / 17 * Math.min(5, .8 * Math.max(1, i.diamonds) ** .2);
 function moveJar() {
-  const g = glass(), size = i => g.wide / 17 * Math.min(2.2, .8 + Math.log10(Math.max(1, i.diamonds)) * .35);
+  const g = glass(), size = i => sizeOf(i, g.wide);
   // When they no longer fit, all of them shrink.
-  const full = items.reduce((sum, i) => sum + 4 * size(i) ** 2, 0) / (g.wide * (g.bottom - g.top) * .85), shrink = full > 1 ? 1 / Math.sqrt(full) : 1;
+  const full = items.reduce((sum, i) => sum + 4 * size(i) ** 2, 0) / (g.wide * (g.bottom - g.top) * .75), shrink = full > 1 ? 1 / Math.sqrt(full) : 1;
   let fastest = 0, biggest = 0;
   for (const i of items) {
     i.r = size(i) * shrink;
@@ -75,13 +81,17 @@ function moveJar() {
     for (let a = 0; a < items.length; a++) {
       const p = items[a];
       for (let b = a + 1; b < items.length; b++) {
-        const q = items[b], dx = q.x - p.x, dy = q.y - p.y, room = p.r + q.r;
+        const q = items[b], dy = q.y - p.y, room = p.r + q.r;
+        let dx = q.x - p.x;
         if (dy > 2.5 * biggest) break;
+        // Two of the same size against the glass would stay one right on top of the other: the one above goes to the middle.
+        if (dx < room * .1 && dx > -room * .1) dx = room * (p.x < jarCanvas.width / 2 ? -.1 : .1);
         if (dx > room || dx < -room || dy > room || dy < -room) continue;
         const far = Math.hypot(dx, dy) || .01;
         if (far >= room) continue;
-        const push = (room - far) / far / 2;
-        p.x -= dx * push; p.y -= dy * push; q.x += dx * push; q.y += dy * push;
+        // The big ones weigh more: they push the small ones aside.
+        const push = (room - far) / far, mine = push * q.r ** 2 / (p.r ** 2 + q.r ** 2), theirs = push - mine;
+        p.x -= dx * mine; p.y -= dy * mine; q.x += dx * theirs; q.y += dy * theirs;
       }
       p.x = Math.max(g.left + p.r, Math.min(g.right - p.r, p.x));
       p.y = Math.min(g.bottom - p.r, p.y);
@@ -91,7 +101,8 @@ function moveJar() {
     // What pushes them apart must not throw them.
     const speed = Math.hypot(i.x - i.px, i.y - i.py), most = i.r * .8;
     if (speed > most) { i.px = i.x - (i.x - i.px) * most / speed; i.py = i.y - (i.y - i.py) * most / speed; }
-    if (speed < i.r * .02) { i.px = i.x; i.py = i.y; }
+    // Less than what they fall in one step: a big one alone in the air would never start.
+    if (speed < Math.min(i.r * .02, jarCanvas.height * .001)) { i.px = i.x; i.py = i.y; }
     i.turn += (i.x - i.px) / i.r;
     fastest = Math.max(fastest, speed / i.r);
   }
@@ -104,7 +115,7 @@ function drawJar() {
     c.save();
     c.translate(i.x, i.y);
     c.rotate(i.turn);
-    c.drawImage(picture(i.image), -i.r, -i.r, 2 * i.r, 2 * i.r);
+    c.drawImage(picture(i.image, i.r), -i.r, -i.r, 2 * i.r, 2 * i.r);
     c.restore();
   }
   c.beginPath();
@@ -126,24 +137,28 @@ const jarMoves = animate(() => {
   const fastest = Math.max(moveJar(), moveJar());
   still = fastest < .03 ? still + 1 : 0;
   drawJar();
-  return still < 15 && performance.now() - arrived < SETTLE_MS;
+  return still < 15 && ++drawings < SETTLE;
 });
 paint.jar = d => {
   if (!d) { jarCanvas = null; items = []; pictures.clear(); return box.replaceChildren(); }
   if (!jarCanvas) {
-    [jarCanvas, brush] = fullCanvas(() => { still = 0; arrived = performance.now(); jarMoves(); });
+    [jarCanvas, brush] = fullCanvas(() => { still = drawings = 0; jarMoves(); });
     [jarCanvas.width, jarCanvas.height] = [innerWidth, innerHeight];
     box.replaceChildren(jarCanvas);
   }
   const known = new Set(items.map(i => i.n)), wanted = new Set(d.map(i => i.n)), g = glass();
   items = items.filter(i => wanted.has(i.n));
+  // Each one above those before it, with the room it needs. When they are very many, as on opening the page, closer together: the last
+  // one must also have time to fall.
+  const news = d.filter(i => !known.has(i.n)), room = i => 10 * sizeOf(i, g.wide) ** 2 / g.wide;
+  const closer = Math.min(1, 3 * g.wide / news.reduce((sum, i) => sum + room(i), 0));
   let above = 0;
-  for (const i of d) if (!known.has(i.n)) {
-    const x = g.left + g.wide * (.3 + .4 * Math.random()), y = -g.wide / 8 * ++above / 2;
+  for (const i of news) {
+    const x = g.left + g.wide * (.3 + .4 * Math.random()), y = -sizeOf(i, g.wide) - above;
+    above += room(i) * closer;
     items.push({ ...i, x, y, px: x, py: y, turn: Math.random() * 6, r: 1 });
   }
-  still = 0;
-  arrived = performance.now();
+  still = drawings = 0;
   jarMoves();
 };
 

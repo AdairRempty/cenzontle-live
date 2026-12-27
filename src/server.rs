@@ -540,6 +540,7 @@ fn respond(p: &Request, permission: Permission, wait: bool, state: &'static Stat
             "/language.json" => return as_json(languages::overlay(p.param("l"))),
             "/common.js" => return (200, JS, include_bytes!("web/common.js").to_vec()),
             "/effects.js" => return (200, JS, include_bytes!("web/effects.js").to_vec()),
+            "/samples.js" => return (200, JS, include_bytes!("web/samples.js").to_vec()),
             "/together.js" => return (200, JS, include_bytes!("web/together.js").to_vec()),
             "/games.js" => return (200, JS, include_bytes!("web/games.js").to_vec()),
             "/songs.js" => return (200, JS, include_bytes!("web/songs.js").to_vec()),

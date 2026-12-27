@@ -93,6 +93,8 @@ const usefulVoices = language => !window.speechSynthesis ? []
 
 // ---- Icons: 24×24 strokes that take the colour of the text. ----
 const ICONS = {
+  drag: "M9 5v.5M15 5v.5M9 12v.5M15 12v.5M9 19v.5M15 19v.5", forward: "M12 19V6M6 11l6-6 6 6", backward: "M12 5v13M6 13l6 6 6-6",
+  hidden: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM4 20L20 4",
   pause: "M8 5v14M16 5v14", "try-it": "M7 4l13 8-13 8z", skip: "M5 4l10 8-10 8zM19 5v14", silence: "M11 5L6 9H3v6h3l5 4zM16 9l6 6M22 9l-6 6",
   listen: "M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13", clear: "M4 6h16M4 12h8M4 18h6M15 14l6 6M21 14l-6 6",
   erase: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5", restore: "M4 4v6h6M4.6 10a8 8 0 1 1-.4 5", copyText: "M9 9h11v11H9zM5 15H4V4h11v1", view: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",

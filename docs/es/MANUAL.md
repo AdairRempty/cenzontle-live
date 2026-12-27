@@ -503,11 +503,13 @@ Cada enlace que agregas es una página más abierta en tu programa de transmisi�
 de **Overlays**, hay una sola página para todos, y gasta menos memoria. Los demás enlaces siguen funcionando igual. Los que no
 tienen nada que mostrar ni se cargan hasta que lo tengan.
 
-1. Abre sus ajustes y marca los overlays que quieras. Cada uno toma un lugar libre, lejos de lo sombreado si cabe:
-   es más o menos lo que TikTok tapa en un celular.
+1. Abre sus ajustes y elige los overlays que quieras en **Agregar un overlay**. Cada uno toma un lugar libre, lejos de lo sombreado si
+   cabe: es más o menos lo que TikTok tapa en un celular. Lo que se ve atenuado es un ejemplo, hasta que haya algo que mostrar.
 2. Arrástralos para moverlos, o por su esquina para cambiarles el tamaño. Al pulsar uno salen sus ajustes, con controles que
-   hacen lo mismo que arrastrar.
-3. Copia el enlace y agrégalo una sola vez. En OBS, dale a la fuente el **Ancho y alto** elegido ahí, como 1080 × 1920.
+   hacen lo mismo que arrastrar. Las flechas del teclado también lo mueven, y con Mayús, más lejos.
+3. En **Capas**, el primero está delante de los demás. Arrástralos, o usa las flechas del elegido, para cambiar cuál va encima de
+   cuál. El ojo oculta uno sin que pierda su lugar, y la cruz lo quita.
+4. Copia el enlace y agrégalo una sola vez. En OBS, dale a la fuente el **Ancho y alto** elegido ahí, como 1080 × 1920.
 
 ![Elegir los overlays y arrastrarlos a su lugar](one-link.webp)
 

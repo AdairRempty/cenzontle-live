@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width">
 <style>
   .test-only { background: #16171b; }
+  .example > div { opacity: .6; }
   .test-only > div:empty::before { content: attr(data-empty); font-weight: 400; background: var(--behind); border-radius: 6px; padding: 0 6px; margin-left: -6px; }
   :root { --size: 22px; --text: #fff; --nick: #7fe9e4; --accent: #ff4d79; --background: 0; --paper: 0 0 0; --halo: rgb(var(--paper)); --behind: rgb(var(--paper) / calc(var(--background) * 1%)); }
   body { display: flex; flex-direction: column; box-sizing: border-box; height: 100vh; margin: 0; padding: 12px; overflow: hidden; font: 600 var(--size)/1.3 "Segoe UI", Ubuntu, "Noto Sans", sans-serif; color: var(--text);
@@ -184,7 +185,13 @@ let showing = null, change = 0;
 function nextAlert() {
   const a = showing = queue.shift(), film = box.querySelector("video");
   if (film) film.removeAttribute("src"), film.load(); // a video holds its memory until told otherwise
-  if (!a) return box.replaceChildren();
+  document.body.classList.toggle("example", !a && !!example());
+  if (!a) return box.replaceChildren(...example() ? [alertOf(example())] : []);
+  box.replaceChildren(alertOf(a));
+  fit();
+  change = setTimeout(nextAlert, a.seconds * 1000);
+}
+function alertOf(a) {
   const children = [];
   if (a.image) {
     const video = /\.(mp4|webm)$/.test(a.image), own = document.createElement(video ? "video" : "img");
@@ -199,9 +206,7 @@ function nextAlert() {
     children.push(own);
   } else children.push(...fromTikTok("drawing", a.drawing));
   children.push(el("box", "", ...fromTikTok("photo", a.photo), ...withNick(a.nick, a.text)));
-  box.replaceChildren(el("alert", "", ...children));
-  fit();
-  change = setTimeout(nextAlert, a.seconds * 1000);
+  return el("alert", "", ...children);
 }
 
 const FACE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 190" width="400">
@@ -349,11 +354,14 @@ const tell = {};
 /** Each frame is one more page in memory. Those that have shown nothing for a while are removed, and here is the last thing they
     saw: with it, on waking up they know what is new. */
 const asleep = {}, quiet = {}, SLEEP_MS = 60000;
+/** With this, the overlay `m` has nothing to show. */
+const nothing = (m, d) => !d || Array.isArray(d) && !d.length || m === "raffle" && !d.open && !d.winner || m === "poll" && !d.options.length
+  || m === "subtitles" && !d.speech?.text || m === "goals" && !d.some(g => g.goal > 0);
+/** In the preview, an example instead of nothing. */
+const example = () => typeof samples === "function" ? samples() : undefined;
 /** These only show what happens from now on. */
 const startsAsleep = m => {
-  const d = seen[m]?.data;
-  return !options.has("view") && (["alerts", "fireworks", "hearts"].includes(m) || !d || Array.isArray(d) && !d.length
-    || m === "raffle" && !d.open && !d.winner || m === "poll" && !d.options.length || m === "subtitles" && !d.speech?.text);
+  return !options.has("view") && (["alerts", "fireworks", "hearts"].includes(m) || nothing(m, seen[m]?.data));
 };
 const without = d => JSON.stringify(d?.data, (k, v) => k === "t" ? undefined : v);
 const frameOf = m => [...box.children].find(f => f.name === m);
@@ -398,7 +406,7 @@ const tellAll = () => {
   }
 };
 addEventListener("resize", () => { fitScene(); tellAll(); fit(); });
-let places = {};
+let places = {}, order = [];
 function loadFrame(m) {
   const f = document.createElement("iframe");
   f.name = f.title = m;
@@ -410,12 +418,12 @@ function loadFrame(m) {
 }
 function putFrame(f) {
   const p = places[f.name];
-  Object.assign(f.style, { left: p.x + "%", top: p.y + "%", width: p.wide + "%", height: p.tall + "%", zIndex: f.name === "alerts" ? 1 : 0 });
+  Object.assign(f.style, { left: p.x + "%", top: p.y + "%", width: p.wide + "%", height: p.tall + "%", zIndex: order.length - order.indexOf(f.name) });
 }
 function scene(d) {
   scenery = d.shape === "wide" ? [960, 540] : [540, 960];
   fitScene();
-  places = d.places;
+  ({ places, order } = d);
   for (const m of new Set([...[...box.children].map(f => f.name), ...Object.keys(asleep)])) if (!(m in places)) { removeFrame(m); delete asleep[m]; }
   for (const m in places) {
     const f = frameOf(m);
@@ -495,7 +503,7 @@ const paint = {
     queue.splice(0, queue.length - 10); // better to lose alerts than to show them minutes late
     if (showing && !outside.has(showing.n)) return;
     clearTimeout(change);
-    if (showing || queue.length) nextAlert();
+    if (showing || queue.length || example()) nextAlert();
   },
   last(d) {
     const only = options.get("only");
@@ -602,7 +610,9 @@ async function receive(d) {
   }
   box.dataset.empty = t("empty");
   if (look !== before.look && !["audio", "avatar"].includes(module) || data !== before.data) {
-    paint[module](d.data);
+    const instead = module !== "alerts" && nothing(module, d.data) && example();
+    if (module !== "alerts") document.body.classList.toggle("example", !!instead);
+    paint[module](instead || d.data);
     fit();
   }
   if (!before.data && options.has("listen")) askForTap();
@@ -639,6 +649,9 @@ function begin() {
   } catch { alone(); } // a browser that does not let this page share anything
 }
 // Whoever does not use the effects does not even download them.
-if (!["jar", "fireworks", "hearts", "race"].includes(module)) begin();
-else document.head.append(Object.assign(document.createElement("script"), { src: "/effects.js", onload: begin }));
+const needed = [...["jar", "fireworks", "hearts", "race"].includes(module) ? ["/effects.js"] : [], ...options.has("view") && module !== "scene" ? ["/samples.js"] : []];
+(function next() {
+  if (!needed.length) return begin();
+  document.head.append(Object.assign(document.createElement("script"), { src: needed.shift(), onload: next }));
+})();
 </script>

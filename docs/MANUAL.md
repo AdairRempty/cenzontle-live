@@ -499,11 +499,13 @@ Every link you add is one more page open in your streaming program. With **Sever
 **Overlays**, there is a single page for all of them, and it takes less memory. The other links keep working the same. Those with nothing to
 show are not even loaded until they have something.
 
-1. Open its settings and tick the overlays you want. Each one gets a free place, away from the shaded parts
-   if it fits: those are more or less what TikTok covers on a phone.
+1. Open its settings and choose the overlays you want in **Add an overlay**. Each one gets a free place, away from the shaded parts
+   if it fits: those are more or less what TikTok covers on a phone. What looks faded is an example, until there is something to show.
 2. Drag them to move them, or by their corner to change their size. Pressing one shows its settings, with sliders that do the
-   same as dragging.
-3. Copy the link and add it once. In OBS, give the source the **Width and height** chosen there, such as 1080 × 1920.
+   same as dragging. The arrow keys move it too, and with Shift, further.
+3. In **Layers**, the first one is in front of the rest. Drag them, or use the arrows of the chosen one, to change which goes over
+   which. The eye hides one without losing its place, and the cross takes it out.
+4. Copy the link and add it once. In OBS, give the source the **Width and height** chosen there, such as 1080 × 1920.
 
 ![Choosing the overlays and dragging them into place](one-link.webp)
 
