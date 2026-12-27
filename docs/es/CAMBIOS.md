@@ -5,7 +5,7 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y las versiones, el
 [versionado semántico](https://semver.org).
 
-## [Sin publicar]
+## [1.2.1] - 2026-12-26
 
 ### Cambiado
 
