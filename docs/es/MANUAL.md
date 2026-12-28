@@ -200,6 +200,12 @@ Puede ser un sonido, una imagen, una frase, una escena de OBS, un atajo de VTube
 Minecraft, una acción de Streamer.bot, un contador o la ruleta. Con **Solo para**, en esa misma lista, la regla vale únicamente para tus seguidores, suscriptores, club de fans, quienes han
 regalado o moderadores.
 
+**Un sonido distinto según lo que regalen:** agrega una regla por cada cantidad, con **Regalo** vacío y la cantidad en **Mínimo de
+diamantes**. Con reglas de 1, 10 y 100, un regalo de 30 usa la de 10. Varios del mismo regalo seguidos cuentan juntos: diez rosas son 10.
+
+Con ocho reglas o más, se ordenan por lo que las dispara, de la más barata a la más cara, y aparece un cuadro para buscarlas por regalo,
+cantidad o sonido.
+
 Para saludar a la gente, elige **Primer mensaje** o **Entrada**. Con el usuario de alguien, es solo para esa persona. La
 espera para repetir puede ser para todos o para cada persona, y así nadie repite un comando sin parar.
 
@@ -220,7 +226,8 @@ crédito a nadie.
 
 **Para usar un sonido o una imagen tuya**, pulsa **Subir uno mío**, junto a la lista donde se elige: queda elegido de una vez. Todo lo que
 subes se guarda en **Mis archivos**, en la misma sección, para usarlo de nuevo o borrarlo. Puede ser un sonido, como MP3 o WAV, o una imagen
-PNG, JPG, GIF o WebP, de hasta 20 MB cada uno. Una alerta también puede mostrar un video MP4 o WebM.
+PNG, JPG, GIF o WebP, de hasta 20 MB cada uno. Una alerta también puede mostrar un video MP4 o WebM. De un sonido se guardan los primeros
+60 segundos. Puedes tener los que quieras: la app lee cada uno del disco cuando suena, así que no ocupan memoria.
 
 **Volumen de los sonidos**, arriba, los sube o baja todos sin tocar la voz.
 

@@ -197,6 +197,12 @@ The rules change, and the ones that count are those of each platform:
 It can be a sound, an image, a phrase, a scene in OBS, a VTube Studio hotkey, keys in your game, a Minecraft command, a
 Streamer.bot action, a counter or the wheel. With **Only for** in that same list, the rule applies only to your followers, subscribers, fan club, gifters or moderators.
 
+**A different sound depending on how much is given:** add a rule for each amount, with **Gift** empty and the amount in **Minimum
+diamonds**. With rules for 1, 10 and 100, a gift of 30 uses the one of 10. Several of the same gift in a row count together: ten roses are 10.
+
+With eight rules or more, they are sorted by what they are for, the cheapest first, and there is a box to search for them by gift, amount or
+sound.
+
 To greet people, choose **First message** or **Join**. With someone's username, it is only for that person. **Wait before
 repeating** can be for everyone or for each person, so that nobody repeats a command all the time.
 
@@ -217,7 +223,8 @@ its own, which you can use in your live without crediting anyone.
 
 **To use a sound or an image of yours**, press **Upload mine** next to the list where you choose it: it is chosen right away. Everything you
 upload stays in **My files**, in the same section, to use it again or delete it. It can be a sound, such as MP3 or WAV, or a PNG, JPG, GIF
-or WebP image, up to 20 MB each. An alert can also show an MP4 or WebM video.
+or WebP image, up to 20 MB each. An alert can also show an MP4 or WebM video. Of a sound, the first 60 seconds are kept. You can have as
+many as you want: the app reads each one from the disk when it plays, so they do not take memory.
 
 **Volume of the sounds**, at the top, turns all of them up or down without touching the voice.
 

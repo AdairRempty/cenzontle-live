@@ -5,6 +5,18 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y las versiones, el
 [versionado semántico](https://semver.org).
 
+## [Sin publicar]
+
+### Agregado
+
+- Con ocho reglas o más, se separan en secciones, de la más barata a la más cara, y se pueden buscar. Cerrada, cada una dice qué hace.
+- **Mis archivos** también se puede buscar, y sale poco a poco. Pulsar **Escuchar** otra vez para el sonido.
+- El Discord de la comunidad, en **Ayuda**.
+
+### Cambiado
+
+- El panel ya no se traba con muchas reglas y sonidos. Con 100 reglas y 300 sonidos, cada cambio tarda 5 ms en vez de 212.
+
 ## [1.2.2] - 2026-12-27
 
 ### Agregado

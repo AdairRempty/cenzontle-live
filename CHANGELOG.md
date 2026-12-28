@@ -5,6 +5,18 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions
 [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Added
+
+- With eight rules or more, they are kept in sections, the cheapest first, and can be searched. Closed, each one says what it does.
+- **My files** can be searched too, and comes little by little. Pressing **Listen** again stops the sound.
+- The Discord of the community, in **Help**.
+
+### Changed
+
+- The panel no longer stutters with many rules and sounds. With 100 rules and 300 sounds, each change takes 5 ms instead of 212.
+
 ## [1.2.2] - 2026-12-27
 
 ### Added

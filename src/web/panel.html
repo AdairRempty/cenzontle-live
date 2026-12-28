@@ -127,6 +127,11 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   .columns > .box { break-inside: avoid; margin-bottom: 14px; }
   summary { cursor: pointer; overflow-wrap: anywhere; }
   #sounds:not(:empty) + label { display: block; margin-top: 12px; }
+  #rules section:not([hidden]) { display: contents; }
+  #rules h4 { margin: 8px 0 0; }
+  #rule-search, #file-search { width: 100%; margin-bottom: 10px; }
+  #file-search { margin: 14px 0 0; }
+  :is(#rules-none, #files-none):empty { display: none; }
   #rules, #sounds:not(:empty) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
   ul.list > .person > :first-child { flex-basis: 8em; }
   .person .value { font-variant-numeric: tabular-nums; }
@@ -539,6 +544,8 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
       <div class="fields two-columns"><label>Volume of the sounds: <output></output> <input type="range" name="sounds_volume" min="0" max="100"></label></div>
       <div class="box">
         <h3>Rules</h3>
+        <input type="search" id="rule-search" placeholder="Search for a rule" aria-label="Search for a rule" hidden>
+        <p id="rules-none" class="note" role="status"></p>
         <div id="rules"></div>
         <button type="button" id="new-rule" data-icon="add">Add rule</button>
       </div>
@@ -552,8 +559,10 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
         <p class="note">Everything you uploaded. <span class="with-mouse">You can also drag files here.</span><br>⚠ Only with permission: copyrighted music can get your stream cut.</p>
         <button type="button" id="upload-button" data-icon="upload">Upload files</button>
         <input type="file" id="upload" hidden>
-        <div data-of="sounds" hidden><h4>Sounds</h4><ul class="list"></ul></div>
-        <div data-of="images" hidden><h4>Images and videos</h4><ul class="list"></ul></div>
+        <input type="search" id="file-search" placeholder="Search for a file" aria-label="Search for a file" hidden>
+        <p id="files-none" class="note" role="status"></p>
+        <div data-of="sounds" hidden><h4><span>Sounds</span> <small></small></h4><ul class="list"></ul><button type="button">Show more</button></div>
+        <div data-of="images" hidden><h4><span>Images and videos</span> <small></small></h4><ul class="list"></ul><button type="button">Show more</button></div>
       </div>
       <div class="box" data-desktop-only>
         <h3>Streamer.bot</h3>
@@ -1881,24 +1890,65 @@ for (const type of ["dragover", "dragleave", "drop"]) addEventListener(type, e =
   box.classList.toggle("dragged", inside && type === "dragover");
   if (inside && type === "drop") { const dropped = [...e.dataTransfer.files]; attempt(() => upload(dropped, "any")); }
 });
+/** With this many, there is a search box, and the rules are kept in sections. */
+const MANY = 8;
+const FILES_SHOWN = 20, filesShown = { sounds: FILES_SHOWN, images: FILES_SHOWN };
+const words = text => simple(text).replaceAll("-", " ");
+const seeks = field => field.hidden ? "" : words(field.value);
+/** The file that is being listened to, one at a time: pressed again, it stops. */
+const listened = new Audio();
+let listening = "";
+function listenTo(a) {
+  listening = listening === a ? "" : a;
+  if (listening) { listened.src = "/files/" + a; listened.play().catch(e => { if (e.name !== "AbortError") listenTo(listening); }); }
+  else listened.pause();
+  showListening();
+}
+listened.onended = () => { listening = ""; showListening(); };
+function showListening() {
+  for (const b of document.querySelectorAll("#my-files [data-listen]")) {
+    const on = b.dataset.listen === listening, text = t(on ? "Stop" : "Listen");
+    if (b.title === text) continue;
+    b.title = text;
+    b.ariaLabel = `${text}: ${fileName(b.dataset.listen)}`;
+    b.replaceChildren(icon(on ? "stop" : "listen"));
+  }
+}
 function setFiles() {
   const usedOnes = new Set([config.avatar_closed, config.avatar_open, ...config.rules.flatMap(r => [...r.sounds.files, r.image]), ...Object.values(config.sounds).flatMap(s => s.files)]);
   const row = a => {
     const name = fileName(a), src = "/files/" + a;
     const picture = isSound(a) ? [] : [isVideo(a) ? el("video", { src, preload: "metadata", muted: true }) : el("img", { src, alt: "", loading: "lazy" })];
-    return el("li", {}, el("span", {}, ...picture, name), ...usedOnes.has(a) ? [el("span", { className: "note", textContent: t("In use") })] : [],
-      isSound(a) ? buttonFor("Listen", name, () => new Audio(src).play()) : buttonFor("View", name, () => open(src, "_blank")),
+    const see = isSound(a) ? buttonFor("Listen", name, () => listenTo(a)) : buttonFor("View", name, () => open(src, "_blank"));
+    if (isSound(a)) see.dataset.listen = a;
+    return el("li", {}, el("span", {}, ...picture, name), ...usedOnes.has(a) ? [el("span", { className: "note", textContent: t("In use") })] : [], see,
       buttonFor("Delete", name, () => {
-        if (confirm(`${t("Delete from this computer?")} ${name}${usedOnes.has(a) ? "\n" + t("⚠ It is being used.") : ""}`)) attempt(async () => { await send("/file-delete", { name: a }); await load(); });
+        if (confirm(`${t("Delete from this computer?")} ${name}${usedOnes.has(a) ? "\n" + t("⚠ It is being used.") : ""}`)) attempt(async () => { if (listening === a) listenTo(a); await send("/file-delete", { name: a }); await load(); });
       }));
   };
-  for (const [of, which] of [["sounds", files.filter(isSound)], ["images", files.filter(a => !isSound(a))]]) {
-    const part = $(`#my-files [data-of=${of}]`);
+  $("#file-search").hidden = files.length < MANY;
+  const wanted = seeks($("#file-search")), found = files.filter(a => words(fileName(a)).includes(wanted));
+  write("#files-none", wanted && !found.length ? t("No results.") : "");
+  for (const [of, which] of [["sounds", found.filter(isSound)], ["images", found.filter(a => !isSound(a))]]) {
+    const part = $(`#my-files [data-of=${of}]`), list = part.querySelector("ul"), more = part.querySelector("ul + button");
     part.hidden = !which.length;
-    part.querySelector("ul").replaceChildren(...which.map(row));
+    part.querySelector("small").textContent = `(${number(which.length)})`;
+    // Each picture takes memory, and each row, time.
+    list.replaceChildren(...which.slice(0, filesShown[of]).map(row));
+    more.hidden = which.length <= filesShown[of];
+    more.onclick = () => {
+      const before = filesShown[of];
+      filesShown[of] += FILES_SHOWN * 2;
+      setFiles();
+      list.children[before]?.querySelector("button").focus();
+    };
   }
+  showListening();
   for (const s of document.querySelectorAll("select[data-files]")) fillFiles(s, t(s.dataset.empty));
 }
+let seekingFile = 0;
+$("#file-search").oninput = () => { clearTimeout(seekingFile); seekingFile = setTimeout(() => { filesShown.sounds = filesShown.images = FILES_SHOWN; setFiles(); }, 150); };
+onEnter($("#file-search"), { click: setFiles });
 function fillFiles(selector, empty, value = selector.value) {
   const changed = files.filter(a => !isSound(a) && (selector.dataset.files === "screen" || !isVideo(a)));
   if (value && !changed.includes(value)) changed.push(value);
@@ -1930,6 +1980,8 @@ function soundFields(s, redraw, current) {
     return save();
   });
   if (!s.files.length) return [el("label", {}, t("Sound") + " ", list), mine];
+  // As many as the app keeps: see sounds.rs.
+  const another = s.files.length < 10 ? [el("label", {}, t("Sound") + " ", list), mine] : [];
   const choice = (key, text, options) => {
     const control = el("select", {}, ...options.map((o, i) => new Option(t(o), i)));
     control.value = Number(s[key]);
@@ -1939,7 +1991,7 @@ function soundFields(s, redraw, current) {
   const volume = el("input", { type: "range", min: 0, max: 100, step: 5, value: s.volume }), only = el("input", { type: "checkbox", checked: s.only });
   volume.addEventListener("change", () => { s.volume = Number(volume.value); });
   only.addEventListener("change", () => { s.only = only.checked; });
-  return [chips, el("label", {}, t("Sound") + " ", list), mine, ...s.files.length > 1 ? [choice("in_order", "Order", ["Random", "One after another"])] : [],
+  return [chips, ...another, ...s.files.length > 1 ? [choice("in_order", "Order", ["Random", "One after another"])] : [],
     choice("vary", "Tone", ["Always the same", "Varies a little", "Varies a lot"]), el("label", {}, t("Volume") + " ", volume), el("label", {}, only, t("Without the voice")),
     buttonWith("listen", "Listen", () => attempt(() => send("/try-sound", s)), { style: "align-self: end" })];
 }
@@ -2118,9 +2170,17 @@ function keysOf(e) {
   return key ? [...held, key].join("+") : "";
 }
 const summary = r => [t(WHEN[r.when] ?? r.when), r.filter, r.min > 0 && "≥ " + r.min, r.who && t(GROUPS[r.who] ?? r.who)].filter(Boolean).join(" · ");
+/** What it does, to recognize it among many without opening it. */
+function does(r) {
+  const sounds = r.sounds.files.map(f => fileName(f).replace(/\.wav$/, "")), others = ["phrase", "wheel", "obs", "vts", "keys", "minecraft", "streamerbot", "webhook", "counter"].filter(a => uses(r, a));
+  return [sounds.slice(0, 3).join(", ") + (sounds.length > 3 ? ` +${sounds.length - 3}` : ""), ...others.map(a => t(ACTIONS[a].name))].filter(Boolean).join(" · ");
+}
+const ruleBox = i => $(`#rules [data-rule="${i}"]`);
 function setRules() {
-  $("#rules").replaceChildren(...config.rules.map((r, i) => {
-    const title = el("b", { textContent: summary(r) });
+  const boxes = config.rules.map((r, i) => {
+    const title = el("b"), what = el("span");
+    const describe = () => { title.textContent = summary(r); what.textContent = does(r) && " · " + does(r); };
+    describe();
     const field = (key, text, control = el("input"), extra = {}) => {
       Object.assign(control, extra);
       control.dataset.key = key;
@@ -2129,13 +2189,13 @@ function setRules() {
         r[key] = control.type === "number" ? Math.max(0, Math.round(Number(control.value) || 0)) : control.value;
         if (key === "when") r.filter = ""; // a gift is not a command, nor a person
         if (key === "filter" && AIMED.includes(r.when) && r.filter.trim()) control.value = r.filter = "@" + r.filter.trim().replace(/^@/, "");
-        title.textContent = summary(r);
+        describe();
         if (key === "obs") {
-          if (OBS_LIST[r.obs]?.[1] !== $(`#rules > :nth-child(${i + 1}) [data-obs]`)?.dataset.obs) r.obs_target = ""; // a scene is not a source
+          if (OBS_LIST[r.obs]?.[1] !== ruleBox(i)?.querySelector("[data-obs]")?.dataset.obs) r.obs_target = ""; // a scene is not a source
         }
         // Each case has different fields. They are drawn afterwards: a control already removed from the page
         // would not be saved.
-        if (key === "when" || key === "obs") setTimeout(() => { setRules(); $(`#rules > :nth-child(${i + 1}) [data-key=${key}]`)?.focus(); });
+        if (key === "when" || key === "obs") setTimeout(() => { setRules(); ruleBox(i)?.querySelector(`[data-key=${key}]`)?.focus(); });
       });
       return el("label", {}, t(text) + " ", control);
     };
@@ -2148,7 +2208,7 @@ function setRules() {
     };
     const withList = (control, list) => { control.setAttribute("list", list); return control; };
     const numeric = { type: "number", min: 0 };
-    const redraw = where => setTimeout(() => { setRules(); $(`#rules > :nth-child(${i + 1}) ${where}`)?.focus(); });
+    const redraw = where => setTimeout(() => { setRules(); ruleBox(i)?.querySelector(where)?.focus(); });
     const wide = label => Object.assign(label, { className: "wide" });
     const draw = {
       sound: () => soundFields(r.sounds, focus => redraw(`[data-action=sound] ${focus}`), () => config.rules[i]?.sounds),
@@ -2204,37 +2264,65 @@ function setRules() {
       redraw(focus);
       attempt(save);
     };
-    const rows = shown.map(a => el("div", { className: "action", "data-action": a }, el("div", { className: "fields" }, ...draw[a]()),
+    const actions = () => shown.map(a => el("div", { className: "action", "data-action": a }, el("div", { className: "fields" }, ...draw[a]()),
       buttonFor("Remove", t(ACTIONS[a].name), () => { recent.delete(a); change(a, ACTIONS[a].empty, ".more summary"); })));
-    const more = el("details", { className: "more", hidden: !missing.length }, el("summary", { textContent: t("Add action") }),
+    const more = () => el("details", { className: "more", hidden: !missing.length }, el("summary", { textContent: t("Add action") }),
       el("div", { className: "row", style: "margin-top: 8px" }, ...missing.map(a => buttonWith("add", ACTIONS[a].name,
         () => { recent.add(a); change(a, ACTIONS[a].first, `[data-action=${a}] :is(input, select, button)`); }, { className: "small", "data-add": a }))));
 
-    const when = el("select", {}, ...Object.entries(WHEN).map(([v, n]) => new Option(t(n), v)));
-    const person = [field("filter", "Who", undefined, { placeholder: t("empty = anyone") })];
-    const filters = {
+    const when = () => el("select", {}, ...Object.entries(WHEN).map(([v, n]) => new Option(t(n), v)));
+    const person = () => [field("filter", "Who", undefined, { placeholder: t("empty = anyone") })];
+    const filters = () => ({
       first: person,
       join: person,
-      gift: [field("filter", "Gift", withList(el("input", { placeholder: t("empty = any") }), "gifts-list")), field("min", "Minimum diamonds", undefined, numeric)],
-      chat: [field("filter", "Command", undefined, { placeholder: "!dance" })],
-      likes: [field("min", "Minimum likes", undefined, numeric)],
-    }[r.when] ?? [];
-    const box = el("details", { className: "box", open: openOnes.has(r) }, el("summary", {}, title),
-      el("div", { className: "fields" }, field("when", "When", when), ...filters), ...rows, more,
+      gift: () => [field("filter", "Gift", withList(el("input", { placeholder: t("empty = any") }), "gifts-list")), field("min", "Minimum diamonds", undefined, numeric)],
+      chat: () => [field("filter", "Command", undefined, { placeholder: "!dance" })],
+      likes: () => [field("min", "Minimum likes", undefined, numeric)],
+    })[r.when]?.() ?? [];
+    const box = el("details", { className: "box", open: openOnes.has(r) }, el("summary", {}, title, what));
+    box.dataset.rule = i;
+    // The inside, only once it is open: with a hundred rules, and each one with the list of every sound, the panel would stutter.
+    const fill = () => box.childElementCount > 1 || box.append(el("div", { className: "fields" }, field("when", "When", when()), ...filters()), ...actions(), more(),
       el("div", { className: "row" }, buttonWith("try-it", "Test", () => attempt(() => testRule(r))),
         buttonWith("erase", "Delete", () => remove(`${t("Rule")} «${summary(r)}»`, () => config.rules.splice(i, 1)))));
-    box.ontoggle = () => { if (box.open) openOnes.set(r, recent); else openOnes.delete(r); };
+    if (box.open) fill();
+    box.firstChild.onclick = fill;
+    box.ontoggle = () => { if (box.open) { fill(); openOnes.set(r, recent); } else openOnes.delete(r); };
     return box;
-  }));
+  });
+  const many = boxes.length >= MANY, kinds = Object.keys(WHEN), kindOf = i => config.rules[i].when;
+  $("#rule-search").hidden = !many;
+  // By what they are for, and the cheapest first: the order in which they were added says nothing to whoever looks for one.
+  const place = i => (kinds.indexOf(kindOf(i)) + 1 || 99) * 1e12 + config.rules[i].min;
+  const sorted = [...boxes.keys()].sort((a, b) => place(a) - place(b));
+  $("#rules").replaceChildren(...many ? distinctNames(sorted.map(kindOf)).map(kind => {
+    const those = sorted.filter(i => kindOf(i) === kind);
+    return el("section", {}, el("h4", {}, t(WHEN[kind] ?? kind), " ", el("small", {}, `(${those.length})`)), ...those.map(i => boxes[i]));
+  }) : boxes);
+  findRules();
 }
+/** Hides those that do not have what is being looked for, but never the one being changed. */
+function findRules() {
+  const wanted = seeks($("#rule-search"));
+  let some = false;
+  for (const box of document.querySelectorAll("#rules [data-rule]")) {
+    box.hidden = !box.open && !words(box.firstChild.textContent).includes(wanted);
+    some ||= !box.hidden;
+  }
+  for (const part of document.querySelectorAll("#rules section")) part.hidden = !part.querySelector("[data-rule]:not([hidden])");
+  write("#rules-none", wanted && !some ? t("No results.") : "");
+}
+$("#rule-search").oninput = findRules;
+onEnter($("#rule-search"), { click: findRules });
 const testRule = r => r.when === "goal" ? send("/test-goal")
   : send("/simulate", { kind: r.when, who: AIMED.includes(r.when) ? r.filter : "", message: (AIMED.includes(r.when) ? "" : r.filter) + " " + $("#test").value, gift: r.filter || "Rose", count: r.when === "likes" ? r.min : 1, diamonds: r.min });
 $("#new-rule").onclick = () => {
   const r = Object.assign({ when: "gift", filter: "", min: 0 }, ...Object.values(ACTIONS).map(a => a.empty), environment.android ? {} : ACTIONS.screen.first);
   config.rules.push(r);
   openOnes.set(r, new Set(["sound", "phrase"]));
+  $("#rule-search").value = "";
   setRules();
-  $("#rules > :last-child select").focus();
+  ruleBox(config.rules.length - 1).querySelector("select").focus();
   attempt(save);
 };
 
