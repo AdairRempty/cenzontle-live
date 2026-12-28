@@ -553,7 +553,15 @@ Si dice que otro programa ya las usa, elige otras. Para un Stream Deck, usa [com
 ![Copia de seguridad: guardar una copia y recuperarla](backup.webp)
 
 En **Ajustes** › **Copia de seguridad**, guarda una copia (1). En la otra computadora, recupérala en el mismo sitio (2). Lleva tus ajustes y los
-puntos de todos. No lleva contraseñas, el permiso de Spotify, sonidos, imágenes, voces ni el historial.
+puntos de todos. No lleva contraseñas, el permiso de Spotify, voces ni el historial.
+
+![Qué guardar: si es para otra persona, todo o solo los ajustes](backup-what.webp)
+
+- **Todo** (2) lleva también tus sonidos, imágenes y videos, en un .zip. **Solo los ajustes** (3) los deja fuera. Al recuperarla pregunta lo mismo.
+- **Es para otra persona** (1) deja fuera tu usuario, tus cuentas, a quién bloqueas, tus perfiles y los puntos, y lleva solo los archivos que
+  usan tus reglas. Quien la recupera conserva lo suyo.
+- Si ya hay un archivo con el mismo nombre y no es igual, se quedan los dos.
+
 Tampoco las direcciones de tus webhooks, porque quien tenga una puede usarla: en otra computadora, escríbelas de nuevo en tus
 reglas.
 

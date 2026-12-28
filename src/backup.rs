@@ -1,13 +1,18 @@
 //! The backup leaves without the addresses of the webhooks: whoever has one can use it, and a copy gets shared. When it is put
 //! back on the same computer, the rules that are still there lend theirs.
+//!
+//! The one to share carries neither who the person is nor the points of their audience, and is put on top of the settings of
+//! whoever receives it. The sounds and images do not go through here: the panel packs them, without the app holding them in memory.
 
 use crate::config::{Config, Rule};
 use crate::profiles;
 use crate::state::State;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 /// Marks the rules that had one, to know that it is missing.
 const REMOVED: &str = "webhook_removed";
+/// Of the songs, what belongs to the account of each person.
+const OF_SPOTIFY: [&str; 2] = ["spotify", "spotify_terms"];
 
 /// `part`: some settings or a profile, which have their rules in the same place.
 fn rules(part: &mut Value) -> impl Iterator<Item = &mut Value> {
@@ -16,7 +21,7 @@ fn rules(part: &mut Value) -> impl Iterator<Item = &mut Value> {
 
 fn parts(copy: &mut Value) -> impl Iterator<Item = &mut Value> {
     copy.as_object_mut().into_iter().flatten().flat_map(|(name, v)| match (name.as_str(), v) {
-        ("config", v) => vec![v],
+        ("config" | "shared", v) => vec![v],
         ("profiles", Value::Object(all)) => all.values_mut().collect(),
         _ => vec![],
     })
@@ -48,6 +53,32 @@ fn known(config: &Config, profiles: &Value) -> Vec<Rule> {
     config.rules.iter().cloned().chain(of_profiles).filter(|r: &Rule| !r.webhook.is_empty()).collect()
 }
 
+/// What is not for anybody else, besides what is not in a profile either. The voices may not be on the other computer.
+fn to_share(config: &Config) -> Value {
+    let mut v = profiles::part(config);
+    ["voice", "gift_voices"].iter().for_each(|k| _ = v.as_object_mut().map(|o| o.remove(*k)));
+    OF_SPOTIFY.iter().for_each(|k| _ = v["songs"].as_object_mut().map(|o| o.remove(*k)));
+    v
+}
+
+/// The settings of someone else on top of the ones here.
+fn received(shared: &Value, current: &Config) -> Result<Config, String> {
+    let mut shared = shared.clone();
+    // Their addresses would get what happens in this live.
+    rules(&mut shared).for_each(|r| r["webhook"] = "".into());
+    let mine = serde_json::to_value(&current.songs).unwrap_or_default();
+    if let Some(songs) = shared.get_mut("songs").and_then(Value::as_object_mut) {
+        OF_SPOTIFY.iter().for_each(|k| _ = songs.insert((*k).into(), mine[*k].clone()));
+    }
+    profiles::mix(&shared, current)
+}
+
+pub fn make_to_share(state: &State) -> Value {
+    let mut copy = json!({"program": env!("CARGO_PKG_NAME"), "version": env!("CARGO_PKG_VERSION"), "shared": to_share(&state.config())});
+    remove_webhooks(&mut copy);
+    copy
+}
+
 pub fn make(state: &State) -> Value {
     let mut copy = state.backup();
     copy["profiles"] = profiles::all();
@@ -57,6 +88,9 @@ pub fn make(state: &State) -> Value {
 
 /// The settings still have to be saved.
 pub fn restore(mut copy: Value, state: &State) -> Result<(), (u16, String)> {
+    if copy["program"] == env!("CARGO_PKG_NAME") && copy["shared"].is_object() {
+        return state.change_config(|c| received(&copy["shared"], c)).map_err(|e| (400, e));
+    }
     let missing = return_webhooks(&mut copy, &known(&state.config(), &profiles::all()));
     let points = state.restore(&copy).map_err(|e| (400, e))?;
     profiles::restore(&copy["profiles"]).map_err(|e| (500, e))?;
@@ -70,7 +104,30 @@ pub fn restore(mut copy: Value, state: &State) -> Result<(), (u16, String)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+
+    #[test]
+    fn a_shared_copy_says_nothing_of_the_person_and_respects_who_receives_it() {
+        let rule = |webhook: &str| Rule { when: "gift".into(), min: 10, webhook: webhook.into(), ..Default::default() };
+        let mut mine =
+            Config { username: "ana".into(), volume: 40, voice: "piper:es_MX-ald-medium".into(), rules: vec![rule("")], ..Config::for_language("es") };
+        mine.songs.spotify = "ab".repeat(16);
+        mine.songs.max = 7;
+        mine.ignored_users = vec!["troll".into()];
+        let shared = to_share(&mine);
+        for secret in ["ana", "troll", "piper:", mine.songs.spotify.as_str()] {
+            assert!(!shared.to_string().contains(&format!("\"{secret}")), "{secret}");
+        }
+        let mut theirs = Config { username: "beto".into(), ignored_users: vec!["other".into()], ..Config::for_language("es") };
+        theirs.songs.spotify = "cd".repeat(16);
+        let mut handmade = shared.clone();
+        handmade["rules"][0]["webhook"] = "https://x/spy".into();
+        let after = received(&handmade, &theirs).unwrap();
+        assert_eq!((after.volume, after.songs.max, after.rules), (40, 7, vec![rule("")]));
+        assert_eq!(
+            (after.username, after.ignored_users, after.voice, after.songs.spotify),
+            (theirs.username, theirs.ignored_users, theirs.voice, theirs.songs.spotify)
+        );
+    }
 
     #[test]
     fn webhooks_do_not_leave_and_come_back_to_their_rule() {

@@ -11,6 +11,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y las 
 
 - Con ocho reglas o más, se separan en secciones, de la más barata a la más cara, y se pueden buscar. Cerrada, cada una dice qué hace.
 - **Mis archivos** también se puede buscar, y sale poco a poco. Pulsar **Escuchar** otra vez para el sonido.
+- La copia de seguridad también puede llevar tus sonidos, imágenes y videos. Pregunta si quieres todo o solo los ajustes, al guardarla y
+  al recuperarla.
+- Una copia **para otra persona**, sin tu usuario, tus cuentas, a quién bloqueas, tus perfiles ni los puntos. Quien la recupera conserva
+  lo suyo.
 - El Discord de la comunidad, en **Ayuda**.
 
 ### Cambiado

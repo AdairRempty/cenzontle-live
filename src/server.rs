@@ -542,6 +542,7 @@ fn respond(p: &Request, permission: Permission, wait: bool, state: &'static Stat
             "/effects.js" => return (200, JS, include_bytes!("web/effects.js").to_vec()),
             "/samples.js" => return (200, JS, include_bytes!("web/samples.js").to_vec()),
             "/together.js" => return (200, JS, include_bytes!("web/together.js").to_vec()),
+            "/copies.js" => return (200, JS, include_bytes!("web/copies.js").to_vec()),
             "/games.js" => return (200, JS, include_bytes!("web/games.js").to_vec()),
             "/songs.js" => return (200, JS, include_bytes!("web/songs.js").to_vec()),
             // It can come back in another browser, without the session: what authorises it is `state`.
@@ -659,7 +660,7 @@ fn respond(p: &Request, permission: Permission, wait: bool, state: &'static Stat
             "/obs" => as_json(state.obs_view().map(|v| v.lists()).into()),
             "/history" => as_json(state::history().into()),
             "/points" => as_json(state.points_list(&spotify::decode(p.param("q")), p.param("n").parse().map_or(20, |n: usize| n.clamp(1, 1000)))),
-            "/backup" => as_json(backup::make(state)),
+            "/backup" => as_json(if p.param("share").is_empty() { backup::make(state) } else { backup::make_to_share(state) }),
             "/profiles" => as_json(profiles::names().into()),
             "/moderation" => as_json(languages::moderation(p.param("l"))),
             "/phrases" => as_json(languages::default_phrases(p.param("l"))),

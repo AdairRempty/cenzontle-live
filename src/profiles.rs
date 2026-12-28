@@ -67,7 +67,7 @@ fn not_saved(e: io::Error) -> String {
 }
 
 /// The part of the settings that goes in a profile.
-fn part(c: &Config) -> Value {
+pub fn part(c: &Config) -> Value {
     let mut v = serde_json::to_value(c).unwrap_or_default();
     if let Some(o) = v.as_object_mut() {
         NOT_IN_A_PROFILE.iter().for_each(|k| _ = o.remove(*k));

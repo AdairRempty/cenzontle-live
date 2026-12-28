@@ -99,7 +99,7 @@ flowchart TB
 | `state.rs`, `ranking.rs`, `games.rs`, `quiz.rs`, `race.rs`, `credits.rs`, `battle.rs`, `effects.rs`, `points.rs`, `counters.rs` | Rankings, goals, rules, timer, giveaway, poll, wheel, duel, auction, chat games, marble race, credits, battles, effects, points and counters |
 | `actions.rs`, `game.rs`, `obs.rs`, `streamerbot.rs` | VTube Studio, webhooks, keys, Minecraft, OBS and Streamer.bot |
 | `songs.rs`, `spotify.rs` | Songs the audience requests |
-| `backup.rs`, `updates.rs` | The copy of the settings, without webhook addresses, and the newer versions: the notice, and putting one in place if its signature is good |
+| `backup.rs`, `updates.rs` | The copy of the settings, without webhook addresses, also to share (its sounds and images are packed by the panel, in `web/copies.js`), and the newer versions: the notice, and putting one in place if its signature is good |
 | `shutdown.rs` | Linux: saves when told to end (`SIGTERM`, `SIGINT`) |
 | `server.rs`, `access.rs`, `web/` | Panel, phone view, overlays, API and password |
 | `remote.rs`, `qr.rs` | The remote control: a second port for the home network, only while it is on, with its code and its drawing. On Android, looking for the computer |

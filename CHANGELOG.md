@@ -11,6 +11,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - With eight rules or more, they are kept in sections, the cheapest first, and can be searched. Closed, each one says what it does.
 - **My files** can be searched too, and comes little by little. Pressing **Listen** again stops the sound.
+- The backup can also take your sounds, images and videos. It asks if you want everything or only the settings, when saving it and when
+  restoring it.
+- A copy **for someone else**, without your username, your accounts, who you block, your profiles or the points. Whoever restores it keeps
+  their own.
 - The Discord of the community, in **Help**.
 
 ### Changed

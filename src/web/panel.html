@@ -903,11 +903,11 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
       </div>
       <div class="box">
         <h3>Backup</h3>
-        <p class="note">Settings, profiles and points. It leaves without your webhook addresses.</p>
+        <p class="note">Of your settings, and also of your sounds, images and videos if you want. It leaves without your webhook addresses.</p>
         <div class="row">
           <button type="button" id="backup" data-icon="download">Save a copy</button>
           <button type="button" id="restore" data-icon="upload">Restore a copy</button>
-          <input type="file" id="restore-file" hidden accept=".json,application/json">
+          <input type="file" id="restore-file" hidden accept=".json,.zip,application/json,application/zip">
         </div>
       </div>
     </div>
@@ -2519,17 +2519,17 @@ $("#profile-save").onclick = () => attempt(async () => {
 onEnter($("#profile-name"), $("#profile-save"));
 
 // ---- Backup ----
-$("#backup").onclick = () => el("a", { href: "/backup", download: `cenzontle-live-${new Date().toISOString().slice(0, 10)}.json` }).click();
+let copies;
+/** They are rarely used: until then, nobody downloads them. */
+const withCopies = () => copies ??= new Promise((done, fail) => document.head.append(el("script", { src: "/copies.js", onload: done,
+  onerror: () => { copies = null; fail(new Error(t("The app is not responding. Was it closed?"))); } })));
+$("#backup").onclick = () => attempt(async () => { await withCopies(); saveCopy(); });
 $("#restore").onclick = () => $("#restore-file").click();
 $("#restore-file").onchange = e => attempt(async () => {
   const [file] = e.target.files;
   if (!file) return;
-  const copy = await file.text().then(JSON.parse).catch(() => { throw new Error(t("That file is not a copy made by this app.")); });
-  e.target.value = "";
-  if (!confirm(t("Replace the current settings and points with those of the copy?"))) return;
-  await send("/restore", copy);
-  await load();
-  flash(t("Restored ✓"));
+  await withCopies();
+  await restoreCopy(file).finally(() => { e.target.value = ""; });
 });
 
 // ---- Overlays ----

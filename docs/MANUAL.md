@@ -549,7 +549,15 @@ If it says that another program already uses them, choose others. For a Stream D
 ![Backup: saving a copy and restoring it](backup.webp)
 
 In **Settings** › **Backup**, save a copy (1). On the other computer, restore it in the same place (2). It takes your settings and
-everyone's points. It does not take passwords, Spotify's permission, sounds, images, voices or the history.
+everyone's points. It does not take passwords, Spotify's permission, voices or the history.
+
+![What to save: if it is for someone else, everything or only the settings](backup-what.webp)
+
+- **Everything** (2) also takes your sounds, images and videos, in a .zip. **Only the settings** (3) leaves them out. Restoring asks the same.
+- **It is for someone else** (1) leaves out your username, your accounts, who you block, your profiles and the points, and takes only the
+  files that your rules use. Whoever restores it keeps their own.
+- If a file with the same name is already there and is not the same, both stay.
+
 Nor the addresses of your webhooks, because whoever has one can use it: on another computer, type them again in your rules.
 
 ### Update or remove it

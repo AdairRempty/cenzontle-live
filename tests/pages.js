@@ -835,15 +835,74 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
 
   // ---- Copy and restore ----
   await go(p, 'settings');
-  const [download] = await Promise.all([p.waitForEvent('download'), p.click('#backup')]);
-  const copy = path.join(folder, 'copy.json'), before = await config();
-  await download.saveAs(copy);
+  const choose = text => p.click(`#copy button:has-text("${text}")`);
+  const saveCopy = async (option, share) => {
+    await p.click('#backup');
+    if (share) await p.check('#copy input');
+    const [download] = await Promise.all([p.waitForEvent('download'), choose(option)]);
+    const to = path.join(folder, `${option}-${!!share}-${download.suggestedFilename()}`);
+    await download.saveAs(to);
+    await p.waitForSelector('#copy', { state: 'hidden' });
+    return to;
+  };
+  const restoreCopy = async (from, option) => {
+    await p.setInputFiles('#restore-file', from);
+    await choose(option);
+    await p.waitForSelector('#copy', { state: 'hidden' });
+  };
+  const before = await config();
+  const inApp = async f => Buffer.from(await fetch(`${U}/files/${f}`).then(r => r.ok ? r.arrayBuffer() : new ArrayBuffer(0)));
+  const alone = await saveCopy('Save');
+  ok('without files, the copy is only the settings', alone.endsWith('.json') && JSON.parse(fs.readFileSync(alone)).config.username === before.username);
   await go(p, 'activities');
   await p.uncheck('[name="points.enabled"]');
   await saved('something changes', c => !c.points.enabled);
   await go(p, 'settings');
-  await p.setInputFiles('#restore-file', copy);
+  await restoreCopy(alone, 'Restore');
   await saved('and the copy brings everything back', c => JSON.stringify(c) === JSON.stringify(before));
+  // With the files: those that are used and one that is not.
+  const other = Buffer.concat([sound.subarray(0, 44), Buffer.alloc(1600, 7)]);
+  for (const [name, data] of [['pipe.wav', sound], ['alone.wav', other], ['photo.png', image]]) { const r = await post('/file?name=' + name, data); assert(r.ok, `${name}: ${r.status} ${await r.text()}`); }
+  await post('/config', JSON.stringify({ rules: [{ when: 'gift', min: 10, sounds: { files: ['a-pipe.wav', ':bell'] }, image: 'a-photo.png', seconds: 5 }] }));
+  await p.reload();
+  await go(p, 'settings');
+  const withFiles = await config(), all = await saveCopy('Everything'), shared = await saveCopy('Everything', true), sharedAlone = await saveCopy('Only the settings', true);
+  const python = code => require('child_process').execFileSync('python3', ['-c', 'import sys,zipfile\nz=zipfile.ZipFile(sys.argv[1])\n' + code, all], { encoding: 'utf8' }).trim();
+  const found = python('print(z.testzip(), *sorted(z.namelist()))');
+  ok(`any program opens the copy: ${found}`, found === 'None files/a-alone.wav files/a-photo.png files/a-pipe.wav settings.json');
+  const text = fs.readFileSync(sharedAlone, 'utf8');
+  ok('the one for someone else does not say who it is from', !JSON.parse(text).config && !JSON.parse(text).points && !text.includes(before.username) && text.includes('a-pipe.wav'));
+  ok('and only takes the files that its rules use', !fs.readFileSync(shared).includes('a-alone.wav') && fs.readFileSync(shared).includes('a-photo.png'));
+  // Another program may pack it again, compressed and inside a folder.
+  const again = path.join(folder, 'again.zip');
+  python(`o=zipfile.ZipFile(${JSON.stringify(again)},'w',zipfile.ZIP_DEFLATED)\nfor n in z.namelist(): o.writestr('my copy/'+n,z.read(n))\no.close()`);
+  for (const f of ['a-pipe.wav', 'a-alone.wav', 'a-photo.png']) await post('/file-delete', JSON.stringify({ name: f }));
+  await post('/config', JSON.stringify({ rules: [] }));
+  await p.reload();
+  await go(p, 'settings');
+  await restoreCopy(all, 'Only the settings');
+  await saved('only the settings come back if that is what is chosen', c => JSON.stringify(c) === JSON.stringify(withFiles));
+  ok('and it says which files are missing', /: pipe\.wav, photo\.png$/.test(await p.textContent('#notice')) && !(await inApp('a-pipe.wav')).length);
+  await restoreCopy(again, 'Everything');
+  ok('or everything, just as it was', (await inApp('a-pipe.wav')).equals(sound) && (await inApp('a-alone.wav')).equals(other) && (await inApp('a-photo.png')).equals(image));
+  // Someone else's, over what is here: nothing of whoever receives it is lost.
+  await post('/file?name=pipe.wav', other);
+  await post('/config', JSON.stringify({ username: 'receiver', rules: [], ignored_users: ['troll'] }));
+  await p.reload();
+  await go(p, 'settings');
+  await restoreCopy(shared, 'Everything');
+  await saved('the one from someone else respects who receives it', c => c.username === 'receiver' && c.ignored_users.join() === 'troll' && c.rules[0]?.sounds.files.join() === 'a-pipe-2.wav,:bell' && c.rules[0].image === 'a-photo.png');
+  ok('and does not write over a file with the same name', (await inApp('a-pipe.wav')).equals(other) && (await inApp('a-pipe-2.wav')).equals(sound));
+  const damaged = fs.readFileSync(all);
+  damaged[damaged.indexOf('files/a-pipe.wav') + 100] ^= 255;
+  fs.writeFileSync(again, damaged);
+  await restoreCopy(again, 'Everything');
+  ok('a damaged copy changes nothing', /damaged/.test(await p.textContent('#notice')) && (await config()).username === 'receiver');
+  await p.setInputFiles('#restore-file', { name: 'x.zip', mimeType: 'application/zip', buffer: Buffer.from('nothing') });
+  await p.waitForFunction(() => /not a copy/.test(document.querySelector('#notice').textContent));
+  for (const f of ['a-pipe.wav', 'a-pipe-2.wav', 'a-alone.wav', 'a-photo.png']) await post('/file-delete', JSON.stringify({ name: f }));
+  await post('/config', JSON.stringify(before));
+  await p.reload();
 
   // ---- OBS ----
   const obs = spawn('python3', [path.join(ROOT, 'tests/fake_obs.py'), 4466], { stdio: 'ignore' });

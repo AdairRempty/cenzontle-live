@@ -128,6 +128,12 @@ const BACKGROUND = 'margin:0;height:100vh;font:16px sans-serif;color:#fff;backgr
     }) }),
     step('profiles', 'settings', box('#profile-name'), ['#profile-name', '#profile-save', '#factory']),
     step('backup', 'settings', box('#backup'), ['#backup', '#restore']),
+    step('backup-what', 'settings', '#copy', ['#copy label', '#copy .row :nth-child(1)', '#copy .row :nth-child(2)'], { before: async p => {
+      await p.evaluate(() => { files = ['a-drums.wav', 'a-laugh.wav', 'a-party.webp']; });
+      await p.click('#backup');
+      // An open window is above everything, also the numbers: as a normal box, not.
+      await p.locator('#copy').evaluate(d => { d.close(); d.show(); d.style.cssText = 'position:fixed;top:300px;z-index:9'; });
+    } }),
   ];
   const place = (x, y, wide, tall) => ({ x, y, wide, tall });
   await send('/config', { scene: { shape: 'tall', places: { alerts: place(7, 11, 86, 14), goals: place(7, 26, 42, 16), gifters: place(51, 26, 42, 16), feed: place(7, 44, 60, 25) } } });

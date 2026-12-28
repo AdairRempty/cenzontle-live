@@ -876,7 +876,6 @@
     "The key “{}” does not exist.": "La tecla «{}» no existe.",
     "Set how many minutes it lasts.": "Indica cuántos minutos dura.",
     "Could not save the points: {}": "No se pudieron guardar los puntos: {}",
-    "Settings, profiles and points. It leaves without your webhook addresses.": "Ajustes, perfiles y puntos. Sale sin las direcciones de tus webhooks.",
     "The copy does not carry the webhook addresses: type them again in your rules.": "La copia no lleva las direcciones de los webhooks: escríbelas otra vez en tus reglas.",
     "Counters": "Contadores",
     "e.g. Deaths": "p. ej. Muertes",
@@ -1134,6 +1133,20 @@
     "Cut off": "Recortado",
     "More or less: it changes with each phone and with how busy the chat is.": "Más o menos: cambia con cada celular y con qué tan activo esté el chat.",
     "Search for a rule": "Buscar una regla",
-    "Search for a file": "Buscar un archivo"
+    "Search for a file": "Buscar un archivo",
+    "Of your settings, and also of your sounds, images and videos if you want. It leaves without your webhook addresses.": "De tus ajustes, y también de tus sonidos, imágenes y videos si quieres. Sale sin las direcciones de tus webhooks.",
+    "What do you want to save?": "¿Qué quieres guardar?",
+    "It takes your settings, your profiles and the points.": "Lleva tus ajustes, tus perfiles y los puntos.",
+    "It is for someone else": "Es para otra persona",
+    "Then it goes without your username, your accounts, who you block, your profiles and the points.": "Así va sin tu usuario, tus cuentas, a quién bloqueas, tus perfiles ni los puntos.",
+    "Everything": "Todo",
+    "Only the settings": "Solo los ajustes",
+    "Saving…": "Guardando…",
+    "{} sound, image or video": "{} sonido, imagen o video",
+    "{} sounds, images and videos": "{} sonidos, imágenes y videos",
+    "The copy is damaged.": "La copia está dañada.",
+    "Your rules use files that are not on this computer:": "Tus reglas usan archivos que no están en esta computadora:",
+    "Its settings replace yours. Your username, your accounts, who you block, your profiles and the points stay.": "Sus ajustes reemplazan los tuyos. Se quedan tu usuario, tus cuentas, a quién bloqueas, tus perfiles y los puntos.",
+    "It also brings:": "También trae:"
   }
 }

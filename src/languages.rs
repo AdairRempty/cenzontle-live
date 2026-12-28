@@ -310,6 +310,7 @@ mod tests {
             include_str!("web/songs.js"),
             include_str!("web/games.js"),
             include_str!("web/people.js"),
+            include_str!("web/copies.js"),
         ];
         for (i, text) in pages.iter().flat_map(|p| p.match_indices("t(\"").map(move |(i, _)| (&p[..i], &p[i + 3..]))) {
             let is_t = !i.ends_with(|c: char| c.is_ascii_alphanumeric());
