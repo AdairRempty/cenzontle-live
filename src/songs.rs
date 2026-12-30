@@ -7,6 +7,7 @@
 
 use crate::config::{Audience, Config};
 use crate::notices;
+use crate::points::Payment;
 use crate::spotify::{self, Client, Failure, LoginAttempt, Playback, Session, Song};
 use crate::state::State;
 use crate::text::clean;
@@ -73,6 +74,8 @@ pub struct Settings {
     pub gift: String,
     /// The streamer accepts each one.
     pub approve: bool,
+    /// Points each one costs, if they are on.
+    pub cost: u32,
     pub max: usize,
     /// 0 = no limit, in all three.
     pub per_person: usize,
@@ -99,6 +102,7 @@ impl Default for Settings {
             who: Audience::default(),
             gift: String::new(),
             approve: false,
+            cost: 0,
             max: 20,
             per_person: 2,
             wait: 60,
@@ -134,6 +138,8 @@ pub struct Note {
     pub nick: String,
     pub text: String,
     pub said: Option<String>,
+    /// The points it had cost, if it will not play.
+    pub refund: Option<Payment>,
 }
 
 #[derive(Clone, PartialEq, Debug)]
@@ -155,6 +161,8 @@ struct Entry {
     song: Song,
     phase: Phase,
     attempts: u32,
+    /// The points it cost.
+    paid: Option<Payment>,
 }
 
 #[derive(Default)]
@@ -203,13 +211,16 @@ enum Reason {
     Declined,
     /// Removed by whoever requested it. Nothing is said.
     Withdrawn,
+    /// How many points they need. The app says it as with anything else that costs them.
+    Points(i64),
 }
 
 impl Reason {
     /// Its name in `languages/*.json`, and the detail it carries in the middle.
     fn key(&self, a: &Settings) -> (&'static str, String) {
         let name = match self {
-            Reason::NotAllowed => "not_allowed",
+            // These two are never told from here.
+            Reason::Points(_) | Reason::NotAllowed => "not_allowed",
             Reason::Empty => return ("empty", a.command.clone()),
             Reason::NeedsGift => return ("needs_gift", a.gift.clone()),
             Reason::Wait(seconds) => return ("wait", seconds.to_string()),
@@ -251,7 +262,7 @@ impl Reason {
 impl Note {
     fn new(nick: &str, c: &Config, phrase: impl Fn(&str) -> String) -> Self {
         let said = c.songs.announce.then(|| clean(&phrase(&if nick.is_empty() { String::new() } else { notices::said_nick(nick, c) })));
-        Note { nick: nick.into(), text: phrase(nick), said }
+        Note { nick: nick.into(), text: phrase(nick), said, refund: None }
     }
 
     fn accepted(p: &Entry, c: &Config) -> Self {
@@ -438,7 +449,7 @@ impl Inner {
         self.people.entry(id).or_default()
     }
 
-    fn request(&mut self, id: i64, nick: &str, text: &str, c: &Config, now: u64) -> Result<Option<Note>, Reason> {
+    fn request(&mut self, (id, nick): (i64, &str), text: &str, c: &Config, now: u64, pay: Pay) -> Result<Option<Note>, Reason> {
         let text = sanitize(text, MAX_TEXT);
         if key(&text).is_empty() {
             return Err(Reason::Empty);
@@ -453,6 +464,8 @@ impl Inner {
         if !with_spotify {
             self.check(&song, 0, c)?;
         }
+        // The last thing: whatever else prevents it, nobody pays for it.
+        let paid = pay(c.songs.cost).map_err(Reason::Points)?;
         if id != 0 {
             let p = self.person(id, now);
             p.wait = now + u64::from(c.songs.wait) * 1000;
@@ -460,7 +473,7 @@ impl Inner {
         }
         self.counter += 1;
         let phase = if with_spotify { Phase::Searching(text) } else { Self::after_choosing(id, c) };
-        self.requested.push(Entry { n: self.counter, id, nick: sanitize(nick, MAX_TEXT), song, phase, attempts: 0 });
+        self.requested.push(Entry { n: self.counter, id, nick: sanitize(nick, MAX_TEXT), song, phase, attempts: 0, paid });
         let p = &self.requested[self.requested.len() - 1];
         Ok((p.phase == Phase::Queued).then(|| Note::accepted(p, c)))
     }
@@ -514,7 +527,7 @@ impl Inner {
                 person.wait = person.wait.min(now + WAIT_TO_CORRECT_MS);
             }
         }
-        reason.note(&p.nick, c)
+        Note { refund: p.paid, ..reason.note(&p.nick, c) }
     }
 
     /// What Spotify found for a request. None if it is gone.
@@ -709,7 +722,12 @@ pub enum Response {
     NotForUs,
     Silent,
     With(Note),
+    /// They need that many points more.
+    Missing(i64),
 }
+
+/// Charges someone what it costs. Err: how many points they need. Nothing to give back if it was free.
+pub type Pay<'a> = &'a mut dyn FnMut(u32) -> Result<Option<Payment>, i64>;
 
 pub struct Songs {
     inner: Mutex<Inner>,
@@ -760,7 +778,7 @@ impl Songs {
         })
     }
 
-    pub fn chat(&self, e: &Event, c: &Config) -> Response {
+    pub fn chat(&self, e: &Event, c: &Config, pay: Pay) -> Response {
         let a = &c.songs;
         let Kind::Chat(text) = &e.kind else { return Response::NotForUs };
         // Blocked messages go their own way: neither read nor shown.
@@ -771,16 +789,19 @@ impl Songs {
             if !a.remove {
                 return Response::Silent;
             }
-            self.change(c, |i, now| {
+            let removed = self.change(c, |i, now| {
                 let own_entry = i.requested.iter().rposition(|p| p.id == e.who.id && !matches!(p.phase, Phase::Sent(_)));
                 own_entry.map(|n| i.reject(n, Reason::Withdrawn, c, now))
             });
-            return Response::Silent;
+            // Only their points are talked about.
+            let paid = removed.filter(|n| n.refund.is_some());
+            return paid.map_or(Response::Silent, |n| Response::With(Note { text: String::new(), said: None, ..n }));
         }
         let Some(text) = after_command(text, &a.command) else { return Response::NotForUs };
         let allowed = people::is_read(e.who.roles, &a.who);
-        self.change(c, |i, now| match if allowed { i.request(e.who.id, &e.who.nick, text, c, now) } else { Err(Reason::NotAllowed) } {
+        self.change(c, |i, now| match if allowed { i.request((e.who.id, &e.who.nick), text, c, now, pay) } else { Err(Reason::NotAllowed) } {
             Ok(note) => note.map_or(Response::Silent, Response::With),
+            Err(Reason::Points(missing)) => Response::Missing(missing),
             Err(_) if i.last_rejection.is_some_and(|t| now - t < BETWEEN_REJECTIONS_MS) => Response::Silent,
             Err(m) => {
                 i.last_rejection = Some(now);
@@ -927,11 +948,14 @@ pub fn run_command(path: &str, body: &[u8], state: &State) -> Result<(), (u16, S
     let c = state.config();
     let data: Value = serde_json::from_slice(body).unwrap_or_default();
     let n = data["n"].as_u64().unwrap_or(0);
+    let mut refunds = vec![];
     let note = state.songs.change(&c, |i, now| {
         i.insist();
         match path {
             "/song-request" => {
-                return i.request(0, "", data["text"].as_str().unwrap_or_default(), &c, now).map_err(|m| (400, capitalized(&m.text("en", &c.songs))));
+                return i
+                    .request((0, ""), data["text"].as_str().unwrap_or_default(), &c, now, &mut |_| Ok(None))
+                    .map_err(|m| (400, capitalized(&m.text("en", &c.songs))));
             }
             "/song-approve" => {
                 if let Some(p) = i.requested.iter_mut().find(|p| p.n == n && p.phase == Phase::ToApprove) {
@@ -944,6 +968,7 @@ pub fn run_command(path: &str, body: &[u8], state: &State) -> Result<(), (u16, S
                     match i.requested[k].phase {
                         Phase::Sent(_) => i.requested[k].phase = Phase::Sent(true),
                         Phase::ToApprove => return Ok(Some(i.reject(k, Reason::Declined, &c, now))),
+                        _ if i.requested[k].paid.is_some() => return Ok(Some(i.reject(k, Reason::Declined, &c, now))),
                         _ => _ = i.requested.remove(k),
                     }
                 }
@@ -955,6 +980,7 @@ pub fn run_command(path: &str, body: &[u8], state: &State) -> Result<(), (u16, S
             }
             "/song-next" => i.skip = true,
             "/songs-clear" => {
+                refunds.extend(i.requested.iter().filter(|p| !matches!(p.phase, Phase::Sent(_))).filter_map(|p| p.paid.clone()));
                 i.requested.retain(|p| matches!(p.phase, Phase::Sent(_)));
                 i.requested.iter_mut().for_each(|p| p.phase = Phase::Sent(true));
             }
@@ -966,6 +992,7 @@ pub fn run_command(path: &str, body: &[u8], state: &State) -> Result<(), (u16, S
         }
         Ok(None)
     })?;
+    refunds.iter().for_each(|p| state.refund(Some(p)));
     state.song(note);
     Ok(())
 }
@@ -1168,8 +1195,9 @@ mod tests {
     /// What is replied in the chat; "" if nothing, "-" if it was not for this.
     fn say(x: &Songs, id: i64, text: &str, c: &Config) -> String {
         x.inner.lock().unwrap().last_rejection = None;
-        match x.chat(&ev(id, Kind::Chat(text.into())), c) {
+        match x.chat(&ev(id, Kind::Chat(text.into())), c, &mut |_| Ok(None)) {
             Response::NotForUs => "-".into(),
+            Response::Missing(n) => n.to_string(),
             Response::Silent => String::new(),
             Response::With(n) => n.text,
         }
@@ -1231,7 +1259,7 @@ mod tests {
         assert_eq!(say(&x, 4, "!cancion d", &c), "u4: la lista está llena");
         // Rejections in a row do not flood the chat.
         x.inner.lock().unwrap().last_rejection = Some(x.now());
-        assert!(matches!(x.chat(&ev(5, Kind::Chat("!cancion e".into())), &c), Response::Silent));
+        assert!(matches!(x.chat(&ev(5, Kind::Chat("!cancion e".into())), &c, &mut |_| Ok(None)), Response::Silent));
     }
 
     #[test]
@@ -1265,7 +1293,7 @@ mod tests {
         let mut e = ev(1, Kind::Chat("!cancion a".into()));
         assert_eq!(say(&x, 1, "!cancion a", &c), "u1: solo pueden pedir canciones: seguidores, quienes ya regalaron");
         e.who.roles.gifter = true;
-        assert!(matches!(x.chat(&e, &c), Response::With(n) if n.text.starts_with("🎵")));
+        assert!(matches!(x.chat(&e, &c, &mut |_| Ok(None)), Response::With(n) if n.text.starts_with("🎵")));
         c.songs.who = Audience { everyone: false, ..Audience::default() };
         assert_eq!(say(&x, 2, "!cancion b", &c), "u2: ahora no se pueden pedir canciones");
     }

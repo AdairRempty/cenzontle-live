@@ -8,7 +8,7 @@
 use crate::state::State;
 use crate::{connection, paths};
 use std::path::Path;
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, ChildStderr, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -16,6 +16,7 @@ use std::time::Duration;
 static OPEN: AtomicBool = AtomicBool::new(false);
 /// The browser, or this same program showing the page.
 static CHILD: Mutex<Option<Child>> = Mutex::new(None);
+static CLOSING: AtomicBool = AtomicBool::new(false);
 /// How often to check whether the cookie has arrived.
 const PAUSE_MS: u32 = 500;
 
@@ -37,14 +38,14 @@ pub fn open(state: &'static State) {
             Ok(Some(_)) => state.failure("TikTok answered something unexpected. Try again."),
             Err(e) => state.failure(&format!("Could not open TikTok here: {e}")),
         }
-        remove(&folder);
+        remove(&folder, 20);
         OPEN.store(false, Ordering::Relaxed);
     });
 }
 
 /// The browser takes a moment to let go of its files.
-fn remove(folder: &Path) {
-    for _ in 0..20 {
+fn remove(folder: &Path, tenths: u32) {
+    for _ in 0..tenths {
         if std::fs::remove_dir_all(folder).is_ok() || !folder.exists() {
             break;
         }
@@ -59,14 +60,27 @@ pub fn forget() {
 
 /// When the app closes: neither the window nor what it kept stays behind.
 pub fn close() {
+    CLOSING.store(true, Ordering::Relaxed);
     if OPEN.load(Ordering::Relaxed) {
         if let Some(mut child) = CHILD.lock().unwrap().take() {
             _ = child.kill();
             _ = child.wait();
         }
-        remove(&paths::visit());
+        // On Windows, the processes of WebView2 notice a bit later that theirs is gone.
+        remove(&paths::visit(), 60);
     }
 }
+
+/// Opens the browser and keeps it at hand, both at once: if the app closed in between, its window would stay behind.
+fn launch(command: &mut Command) -> Result<Pipes, String> {
+    let mut place = CHILD.lock().unwrap();
+    if CLOSING.load(Ordering::Relaxed) {
+        return Err("the app is closing.".into());
+    }
+    let child = place.insert(command.spawn().map_err(|e| e.to_string())?);
+    Ok((child.stdin.take(), child.stdout.take(), child.stderr.take()))
+}
+type Pipes = (Option<ChildStdin>, Option<ChildStdout>, Option<ChildStderr>);
 
 /// Closes the window, if it is still open. false if it ended badly by itself.
 fn end() -> bool {
@@ -107,20 +121,18 @@ fn look(folder: &Path) -> Result<Option<String>, String> {
     let browser = browser().ok_or("Chrome, Chromium or Edge is needed.")?;
     let page = connection::home_page();
     // It reads the orders from 3 and answers in 4.
-    let mut child = Command::new("/bin/sh")
-        .args(["-c", r#"exec "$@" 3<&0 4>&1 </dev/null >/dev/null"#, "sh"])
-        .arg(browser)
-        .arg(format!("--app={page}"))
-        .arg(format!("--user-data-dir={}", folder.display()))
-        .args(["--remote-debugging-pipe", "--window-size=480,760", "--no-first-run", "--no-default-browser-check"])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(|e| e.to_string())?;
-    let pipes = child.stdin.take().zip(child.stdout.take());
-    *CHILD.lock().unwrap() = Some(child);
-    let (mut orders, answers) = pipes.ok_or("no pipes")?;
+    let (input, output, _) = launch(
+        Command::new("/bin/sh")
+            .args(["-c", r#"exec "$@" 3<&0 4>&1 </dev/null >/dev/null"#, "sh"])
+            .arg(browser)
+            .arg(format!("--app={page}"))
+            .arg(format!("--user-data-dir={}", folder.display()))
+            .args(["--remote-debugging-pipe", "--window-size=480,760", "--no-first-run", "--no-default-browser-check"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null()),
+    )?;
+    let (mut orders, answers) = input.zip(output).ok_or("no pipes")?;
     let mut answers = BufReader::new(answers);
     let host = connection::home_host();
     let mut ask = |order: &str| {
@@ -155,16 +167,13 @@ fn belongs(host: &str, domain: &str) -> bool {
 fn look(_: &Path) -> Result<Option<String>, String> {
     use std::io::Read;
     let program = std::env::current_exe().map_err(|e| e.to_string())?;
-    let mut child = Command::new(program)
-        .arg("--visit-child")
-        .stdin(Stdio::piped()) // while it is open, the app is alive
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| e.to_string())?;
-    let _alive = child.stdin.take();
-    let (output, errors) = (child.stdout.take(), child.stderr.take());
-    *CHILD.lock().unwrap() = Some(child);
+    let (_alive, output, errors) = launch(
+        Command::new(program)
+            .arg("--visit-child")
+            .stdin(Stdio::piped()) // while it is open, the app is alive
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped()),
+    )?;
     let (mut value, mut reason) = (String::new(), String::new());
     _ = output.map(|mut o| o.read_to_string(&mut value));
     _ = errors.map(|mut o| o.read_to_string(&mut reason));

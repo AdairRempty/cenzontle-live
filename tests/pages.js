@@ -248,14 +248,13 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   await p.selectOption('#sound-goal_likes select >> nth=0', ':bell');
   await p.locator('#sound-goal_likes label', { hasText: 'Tone' }).locator('select').selectOption('1');
   await p.locator('#sound-goal_likes label', { hasText: 'Without the voice' }).locator('input').check();
-  await pause(300);
   const soundsOf = async () => (await config()).sounds;
-  ok(`the app keeps the sounds of the ${moments.length} moments`, moments.length > 15 && Object.keys(await soundsOf()).sort().join() === [...moments].sort().join());
+  await saved(`the app keeps the sounds of the ${moments.length} moments`, c => moments.length > 15 && Object.keys(c.sounds).sort().join() === [...moments].sort().join() && c.sounds.goal_likes.only);
   assert.deepEqual((await soundsOf()).goal_likes, { files: [':fanfare', ':bell'], in_order: false, vary: 1, volume: 100, only: true });
   await p.click('#sound-goal_likes button:text("Listen")');
   for (const m of moments) { await p.click(`#sound-${m} .chips button >> nth=0`); if (m === 'goal_likes') await p.click(`#sound-${m} .chips button >> nth=0`); }
-  await pause(300);
-  ok('without any sound, the moment goes away', !Object.keys(await soundsOf()).length && !await p.locator('#sounds > *').count());
+  await saved('without any sound, the moment goes away', c => !Object.keys(c.sounds).length);
+  ok('  from the page too', !await p.locator('#sounds > *').count());
   // Whatever is uploaded is chosen where it was asked for.
   const upload = async (button, name, mimeType, buffer) => {
     const [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.click(button)]);
@@ -404,6 +403,50 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   await p.waitForFunction(() => /Spinning/.test(document.querySelector('#wheel').innerText));
   await p.waitForFunction(() => /Sing|Dance/.test(document.querySelector('#wheel [role=status]').textContent), null, { timeout: 8000 });
   console.log('ok: the wheel spins and stops');
+  // ---- What points buy, in a live in Spanish ----
+  {
+    const have = async () => (await config()).rules.filter(r => r.cost > 0);
+    const old = await config(), post = c => fetch(U + '/config', { method: 'POST', headers: { 'X-Panel': '1' }, body: JSON.stringify(c) });
+    await post({ points: { ...old.points, enabled: true }, wheel: [], rules: [] });
+    await p.reload();
+    await go(p, 'activities');
+    await p.click('[data-reward=wheel]');
+    ok('an empty wheel can not be sold, and it says why', /can come out/.test(await p.textContent('#notice')) && !(await have()).length && await p.locator('#wheel input').first().evaluate(e => e === document.activeElement));
+    for (const what of ['message', 'timer', 'fireworks']) await p.click(`[data-reward=${what}]`);
+    await saved('one click sells something, with its command and its price', c => c.rules.map(r => r.filter).join() === '!decir,!tiempo,!fuegos' && c.rules.every(r => r.when === 'chat' && r.cost > 0) && c.effects.fireworks);
+    ok('what is already there is not offered again', !await p.locator('[data-reward=message]').isVisible() && await p.locator('[data-reward=hearts]').isVisible());
+    await p.locator('#shop [data-key=cost]').first().fill('75');
+    await p.locator('#shop [data-key=filter]').first().fill('!shout');
+    await p.locator('#shop [data-key=filter]').first().blur();
+    await saved('both can be changed there', c => c.rules[0].filter === '!shout' && c.rules[0].cost === 75);
+    const o = await b.newPage({ viewport: { width: 540, height: 320 } });
+    await o.goto(U + '/overlay?m=alerts');
+    await o.waitForFunction(() => language);
+    const says = async (message, what) => {
+      await fetch(U + '/simulate', { method: 'POST', headers: { 'X-Panel': '1' }, body: JSON.stringify({ kind: 'chat', message }) });
+      await o.waitForFunction(w => new RegExp(w).test(box.innerText.replace(/\s+/g, ' ')), what, { timeout: 15000 });
+      ok(`${message}: ${(await o.evaluate(() => box.innerText)).replace(/\s+/g, ' ')}`, true);
+    };
+    await says('!tienda', 'Canjea tus puntos !shout Tu mensaje en pantalla 75 !tiempo Suma 1:00 al temporizador 200 !fuegos Fuegos artificiales 300');
+    await says('!shout hello everyone', ': hello everyone');
+    // It is only shown when there is room for it.
+    for (let i = 0; i < 12 && !/tiene 0 puntos/.test(await o.evaluate(() => box.innerText)); i++) {
+      await fetch(U + '/simulate', { method: 'POST', headers: { 'X-Panel': '1' }, body: JSON.stringify({ kind: 'chat', message: '!puntos' }) });
+      await pause(900);
+    }
+    ok('how many they have', /tiene 0 puntos/.test(await o.evaluate(() => box.innerText)));
+    await fetch(U + '/simulate', { method: 'POST', headers: { 'X-Panel': '1' }, body: JSON.stringify({ kind: 'gift', gift: 'Rose', count: 1, diamonds: 1 }) });
+    ok('a gift does not wait behind what someone asked for', await o.waitForFunction(() => /te envió/.test(box.innerText), null, { timeout: 1500 }).then(() => true));
+    await o.close();
+    await p.click('#shop > :first-child button >> nth=0');
+    ok('and the rest, in its rule', await p.locator('#rules details[open] [data-key=filter]').inputValue() === '!shout');
+    await go(p, 'activities');
+    await p.click('#shop > :first-child button >> nth=1');
+    await saved('it is removed there too', c => c.rules.length === 2);
+    await post({ points: old.points, wheel: old.wheel, rules: old.rules, effects: old.effects });
+    await p.reload();
+  }
+
   // ---- The credits at the end ----
   await go(p, 'activities');
   await p.fill('[name="credits.message"]', 'Bye bye!');
@@ -838,7 +881,7 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   const choose = text => p.click(`#copy button:has-text("${text}")`);
   const saveCopy = async (option, share) => {
     await p.click('#backup');
-    if (share) await p.check('#copy input');
+    if (share) await p.uncheck('#copy input');
     const [download] = await Promise.all([p.waitForEvent('download'), choose(option)]);
     const to = path.join(folder, `${option}-${!!share}-${download.suggestedFilename()}`);
     await download.saveAs(to);
@@ -852,13 +895,13 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   };
   const before = await config();
   const inApp = async f => Buffer.from(await fetch(`${U}/files/${f}`).then(r => r.ok ? r.arrayBuffer() : new ArrayBuffer(0)));
-  const alone = await saveCopy('Save');
+  const alone = await saveCopy('Export');
   ok('without files, the copy is only the settings', alone.endsWith('.json') && JSON.parse(fs.readFileSync(alone)).config.username === before.username);
   await go(p, 'activities');
   await p.uncheck('[name="points.enabled"]');
   await saved('something changes', c => !c.points.enabled);
   await go(p, 'settings');
-  await restoreCopy(alone, 'Restore');
+  await restoreCopy(alone, 'Import');
   await saved('and the copy brings everything back', c => JSON.stringify(c) === JSON.stringify(before));
   // With the files: those that are used and one that is not.
   const other = Buffer.concat([sound.subarray(0, 44), Buffer.alloc(1600, 7)]);
@@ -871,7 +914,7 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   const found = python('print(z.testzip(), *sorted(z.namelist()))');
   ok(`any program opens the copy: ${found}`, found === 'None files/a-alone.wav files/a-photo.png files/a-pipe.wav settings.json');
   const text = fs.readFileSync(sharedAlone, 'utf8');
-  ok('the one for someone else does not say who it is from', !JSON.parse(text).config && !JSON.parse(text).points && !text.includes(before.username) && text.includes('a-pipe.wav'));
+  ok('without personal information, it does not say who it is from', !JSON.parse(text).config && !JSON.parse(text).points && !text.includes(before.username) && text.includes('a-pipe.wav'));
   ok('and only takes the files that its rules use', !fs.readFileSync(shared).includes('a-alone.wav') && fs.readFileSync(shared).includes('a-photo.png'));
   // Another program may pack it again, compressed and inside a folder.
   const again = path.join(folder, 'again.zip');
@@ -1376,6 +1419,67 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
     ok(`the ${module} overlay fits in any size ${cut.join(' | ')}`, !cut.length);
     await o.close();
   }));
+
+  // ---- The games, animated: the same is read, and the light ones do not even download it ----
+  {
+    const games = {
+      duel: [samples.duel, { ...samples.duel, open: false, t: null }], battle: [samples.battle, { ...samples.battle, open: false, t: null }],
+      auction: [{ ...samples.auction, top: [] }, samples.auction, { ...samples.auction, open: false, t: null }],
+      raffle: [samples.raffle, { ...samples.raffle, open: false, winner: 'Beto_oficial_mx' }], poll: [samples.poll, { ...samples.poll, open: false, right: 1 }],
+      quiz: [{ game: 'word', text: 'M_CK_NGB_RD', between: null, answer: null, winner: null, t: 30000 }, { game: 'word', text: 'M_CK_NGB_RD', between: null, answer: 'MOCKINGBIRD', winner: 'Ana', t: 0 }, { ...samples.quiz, answer: null, winner: null }],
+      wheel: [{ ...samples.wheel, t: 0 }, samples.wheel],
+      race: [{ word: 'yo', open: true, runners: best.map(({ nick }) => ({ nick, photo: '' })), order: null, t: 0, finished: false }, { word: 'yo', open: false, runners: best.map(({ nick }) => ({ nick, photo: '' })), order: [2, 0, 1, 4, 3], t: 5000, finished: false },
+        { word: 'yo', open: false, runners: best.map(({ nick }) => ({ nick, photo: '' })), order: [2, 0, 1, 4, 3], t: 15000, finished: true }],
+    };
+    const looks = { duel: /12,500[^]*9,800/, battle: /125,000[^]*98,000/, auction: /Ana[^]*12,500/, raffle: /Beto_oficial_mx/, poll: /✅ 2\. Fortnite/, quiz: /capital of Australia/, wheel: /Sing/, race: /Dani/ };
+    const choose = games => fetch(`${U}/config`, { method: 'POST', headers: { 'X-Panel': '1' }, body: JSON.stringify({ effects: { games } }) });
+    const asked = [], opened = await Promise.all(Object.keys(games).map(async module => {
+      const o = await open('en-US', 540, 480, `/overlay?m=${module}`);
+      o.on('request', r => r.url().includes('animated.js') && asked.push(module));
+      await o.waitForFunction(() => language && style.size);
+      return [module, o];
+    }));
+    ok('as they come, the games are the light ones', !asked.length && await opened[0][1].evaluate(() => !style.animated && !drawn));
+    await choose('animated');
+    await Promise.all(opened.map(async ([module, o]) => {
+      await o.waitForFunction(() => drawn && style.animated, null, { timeout: 20000 });
+      await o.evaluate(() => { window.real = receive; window.other = [style, language]; receive = async () => {}; });
+      const cut = [];
+      for (const [width, height] of [[540, 480], [270, 260], [160, 300], [300, 120]]) {
+        await o.setViewportSize({ width, height });
+        for (const d of games[module]) {
+          const left = await o.evaluate(async ([m, d]) => {
+            paint[m](d);
+            fit();
+            await new Promise(r => setTimeout(r, 60));
+            const text = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), out = [];
+            while (text.nextNode()) {
+              if (text.currentNode.parentElement.closest('.track, .place .nick, .row .nick, svg')) continue;
+              const around = document.createRange();
+              around.selectNodeContents(text.currentNode);
+              const r = around.getBoundingClientRect();
+              if (r.left < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) out.push(text.currentNode.data);
+            }
+            return out;
+          }, [module, d]);
+          if (left.length) cut.push(`${width}x${height}: ${left}`);
+        }
+      }
+      ok(`the animated ${module} fits in any size ${cut.join(' | ')}`, !cut.length);
+      const said = await o.evaluate(() => box.innerText);
+      ok(`and says what the light one does: ${said.replace(/\s+/g, ' ').slice(0, 60)}`, looks[module].test(said));
+    }));
+    ok('each one downloads it once', asked.length === Object.keys(games).length);
+    await opened[0][1].evaluate(() => { receive = window.real; });
+    await Promise.all([opened[0][1].waitForNavigation(), choose('light')]);
+    await opened[0][1].waitForFunction(() => language && style.size);
+    ok('back to the light ones, the page starts over and lets go of it', await opened[0][1].evaluate(() => !drawn && document.scripts.length < 3));
+    const p = await open('en-US', 1366, 800, '/#activities');
+    await p.selectOption('[name="effects.games"]', 'animated');
+    await saved('and it is chosen in Games', c => c.effects.games === 'animated');
+    await choose('light');
+    await Promise.all([p, ...opened.map(([, o]) => o)].map(o => o.close()));
+  }
 
   // ---- Overlays ----
   const shows = { alerts: /./, feed: /Ana|Beto/, last: /Ana|Beto|Dani|Eli/, gifters: /1\./, likes: /1\./, viewers: /\d/, timer: /\d\d:\d\d:\d\d/, raffle: /yo/i, poll: /Rojo/, wheel: null, duel: /Red[^]*Blue/i, auction: /A drawing/, points: /1\./, goals: null, race: /🥇/, throne: null, quiz: null, jar: null, fireworks: null, hearts: null, subtitles: null, avatar: null, song: null, audio: null };

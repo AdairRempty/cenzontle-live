@@ -24,7 +24,10 @@
     "quiz": "{nick} got it! It was {answer}.",
     "quiz_nobody": "Nobody got it. It was {answer}.",
     "prediction": "It was {answer}! Right answers: {count}",
-    "race": "{nick} won the race!"
+    "race": "{nick} won the race!",
+    "given": "{nick} gave {count} {points} to {other}",
+    "unknown": "{nick}, I can't find that person",
+    "usage": "{nick}, type {command}"
   },
   "variables": {
     "nick": "nick",
@@ -40,7 +43,18 @@
     "skip": "!skip",
     "mute": "!mute",
     "block": "!block",
-    "points": "!points"
+    "points": "!points",
+    "top": "!top",
+    "shop": "!shop",
+    "give": "!give"
+  },
+  "shop": {
+    "message": "!say",
+    "wheel": "!spin",
+    "sound": "!sound",
+    "timer": "!time",
+    "fireworks": "!fireworks",
+    "hearts": "!hearts"
   },
   "overlay": {
     "spins": "Spins the wheel",
@@ -86,7 +100,15 @@
     "credits_moderators": "Moderators",
     "credits_thanks": "Thanks for watching!",
     "battle_rival": "Rival",
-    "battle_helpers": "Helping the most:"
+    "battle_helpers": "Helping the most:",
+    "shop": "Spend your {points}",
+    "someone": "@person",
+    "says": "Puts your message on screen",
+    "minutes": "Adds {n} to the timer",
+    "fireworks": "Fireworks",
+    "hearts": "Hearts",
+    "asks": "Asks for a song",
+    "plays": "Plays a sound"
   },
   "songs": {
     "empty": "type {} and the song's name",

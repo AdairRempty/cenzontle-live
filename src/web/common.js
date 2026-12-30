@@ -174,3 +174,5 @@ const ROOM = { feed: [378, 290], alerts: [540, 220], subtitles: [540, 110], avat
   credits: [540, 700], wheel: [270, 300], duel: [540, 160], battle: [540, 190], auction: [378, 260], gifters: [270, 230], likes: [270, 230], points: [270, 230],
   quiz: [378, 200], race: [400, 420], throne: [270, 200], gifts: [270, 230], jar: [300, 380], fireworks: [540, 600], hearts: [160, 500],
   counters: [270, 90], viewers: [270, 90], timer: [270, 90], raffle: [270, 90] };
+/** The same for the games drawn by animated.js, which are those that have two forms. */
+const DRAWN_ROOM = { poll: [270, 280], wheel: [270, 320], duel: [500, 260], battle: [500, 290], auction: [378, 330], quiz: [378, 280], race: [400, 420], raffle: [270, 260] };

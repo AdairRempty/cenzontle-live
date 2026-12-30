@@ -115,7 +115,9 @@ try:
     request("/song-next", {})
     request("/song-next", {})
     assert songs()["current"] is None
-    assert threads() == quiet and not spotify()["calls"], "without Spotify there are no threads or network"
+    # The one that answered the last request may still be ending.
+    wait("without Spotify there are no threads", lambda: threads() <= quiet)
+    assert not spotify()["calls"], "without Spotify there is no network"
 
     # ---- Connect ----
     assert request("/spotify-login", {})["error"] == 400

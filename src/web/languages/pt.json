@@ -24,7 +24,10 @@
     "quiz": "{nick} acertou! Era {answer}.",
     "quiz_nobody": "Ninguém acertou. Era {answer}.",
     "prediction": "Era {answer}! Acertos: {count}",
-    "race": "{nick} ganhou a corrida!"
+    "race": "{nick} ganhou a corrida!",
+    "given": "{nick} deu {count} {points} para {other}",
+    "unknown": "{nick}, não encontro essa pessoa",
+    "usage": "{nick}, escreva {command}"
   },
   "variables": {
     "nick": "nick",
@@ -40,7 +43,18 @@
     "skip": "!pular",
     "mute": "!silenciar",
     "block": "!bloquear",
-    "points": "!pontos"
+    "points": "!pontos",
+    "top": "!top",
+    "shop": "!loja",
+    "give": "!dar"
+  },
+  "shop": {
+    "message": "!dizer",
+    "wheel": "!girar",
+    "sound": "!som",
+    "timer": "!tempo",
+    "fireworks": "!fogos",
+    "hearts": "!coracoes"
   },
   "overlay": {
     "spins": "Gira a roleta",
@@ -86,7 +100,15 @@
     "credits_moderators": "Moderadores",
     "credits_thanks": "Obrigado por assistir!",
     "battle_rival": "Rival",
-    "battle_helpers": "Quem mais ajuda:"
+    "battle_helpers": "Quem mais ajuda:",
+    "shop": "Troque seus {points}",
+    "someone": "@pessoa",
+    "says": "Sua mensagem na tela",
+    "minutes": "Soma {n} ao cronômetro",
+    "fireworks": "Fogos de artifício",
+    "hearts": "Corações",
+    "asks": "Pede uma música",
+    "plays": "Toca um som"
   },
   "songs": {
     "empty": "escreva {} e o nome da música",

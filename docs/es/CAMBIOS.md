@@ -5,6 +5,27 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y las versiones, el
 [versionado semántico](https://semver.org).
 
+## [1.2.4] - 2026-12-30
+
+### Agregado
+
+- La ruleta, los duelos, las subastas, las encuestas, los sorteos, los juegos de chat, la carrera de canicas y el marcador de batallas
+  pueden ser **animados**: pájaros que jalan una cuerda o corren por los votos, una ruleta con luces, un martillo, un podio. Vienen
+  sencillos, que es como menos memoria gastan, y se cambia en **Dinámicas**. Cada uno gasta hasta 15 MB más en OBS.
+- **Los puntos sirven para más cosas**, listas con un clic: un mensaje en pantalla, la ruleta, un sonido, un minuto más en el temporizador,
+  fuegos artificiales o corazones. Las canciones también pueden tener precio, y se devuelve si no van a sonar.
+- Comandos para el chat, con la respuesta en pantalla: `!top`, `!tienda`, `!dar @ana 50`, y `!puntos` con el lugar en el que va.
+- Dos acciones nuevas para cualquier regla: sumar tiempo al temporizador, y fuegos artificiales o corazones.
+
+### Cambiado
+
+- En una regla para un comando, `{mensaje}` ya no incluye el comando: con `!decir hola`, es «hola».
+- La copia de seguridad dice **Exportar** e **Importar**, y pregunta si incluir tu información personal, en vez de para quién es.
+
+### Corregido
+
+- Cerrar la app justo cuando se abría la ventana de TikTok podía dejar atrás esa ventana, o sus datos.
+
 ## [1.2.3] - 2026-12-28
 
 ### Agregado

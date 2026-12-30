@@ -84,18 +84,18 @@ function ask(title, body, options) {
 }
 
 function saveCopy() {
-  const share = el("input", { type: "checkbox" }), date = new Date().toISOString().slice(0, 10);
+  const personal = el("input", { type: "checkbox", checked: true }), date = new Date().toISOString().slice(0, 10);
   const give = (blob, extension) => {
     const url = URL.createObjectURL(blob);
     el("a", { href: url, download: `cenzontle-live-${date}.${extension}` }).click();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   };
-  const settings = async () => { await lastSave; return request("/backup" + (share.checked ? "?share=1" : "")); };
+  const settings = async () => { await lastSave; return request("/backup" + (personal.checked ? "" : "?share=1")); };
   const alone = async () => give(new Blob([JSON.stringify(await settings())], { type: "application/json" }), "json");
   const everything = async say => {
     const copy = await settings();
-    // Of the ones to share, only those its settings use: the rest nobody asked for.
-    const those = share.checked ? usedIn(copy.shared).filter(f => files.includes(f)) : files;
+    // Without what is personal, only those its settings use: the rest nobody asked for.
+    const those = personal.checked ? files : usedIn(copy.shared).filter(f => files.includes(f));
     const read = f => async () => {
       const r = await fetch("/files/" + f);
       if (!r.ok) throw new Error(`${fileName(f)}: ${await r.text()}`);
@@ -104,11 +104,10 @@ function saveCopy() {
     const entries = [[SETTINGS_FILE, async () => new Blob([JSON.stringify(copy)])], ...those.map(f => ["files/" + f, read(f)])];
     give(await pack(entries, n => say(`${t("Saving…")} ${n} / ${entries.length}`)), "zip");
   };
-  ask("Save a copy", [
-    el("p", {}, t(files.length ? "What do you want to save?" : "It takes your settings, your profiles and the points.")),
-    el("label", {}, share, t("It is for someone else")),
-    el("p", { className: "note" }, t("Then it goes without your username, your accounts, who you block, your profiles and the points.")),
-  ], files.length ? [[`${t("Everything")} (${howManyFiles(files.length)})`, everything], [t("Only the settings"), alone]] : [[t("Save"), alone]]);
+  ask("Export", [
+    el("label", {}, personal, t("Include my personal information")),
+    el("p", { className: "note" }, t("Your username, your accounts, who you block, your profiles and the points. Never passwords.")),
+  ], files.length ? [[`${t("Everything")} (${howManyFiles(files.length)})`, everything], [t("Only the settings"), alone]] : [[t("Export"), alone]]);
 }
 
 /** Puts back the files. The ones here with the same name and something else inside stay: the new one gets another name, also in `copy`. */
@@ -144,10 +143,10 @@ async function restoreCopy(file) {
     await load();
     const missing = usedIn(config).filter(f => !files.includes(f));
     if (missing.length) notify(`${t("Your rules use files that are not on this computer:")} ${missing.slice(0, 5).map(fileName).join(", ")}${missing.length > 5 ? "…" : ""}`);
-    flash(t("Restored ✓"));
+    flash(t("Imported ✓"));
   };
-  ask("Restore a copy", [
+  ask("Import", [
     el("p", {}, t(copy.shared ? "Its settings replace yours. Your username, your accounts, who you block, your profiles and the points stay." : "Replace the current settings and points with those of the copy?")),
     ...inside.length ? [el("p", {}, `${t("It also brings:")} ${howManyFiles(inside.length)}.`)] : [],
-  ], inside.length ? [[t("Everything"), restore(true)], [t("Only the settings"), restore(false)]] : [[t("Restore"), restore(false)]]);
+  ], inside.length ? [[t("Everything"), restore(true)], [t("Only the settings"), restore(false)]] : [[t("Import"), restore(false)]]);
 }

@@ -127,6 +127,9 @@ pub struct Factory {
     /// And a single one.
     pub point: String,
     pub points_command: String,
+    pub top_command: String,
+    pub shop_command: String,
+    pub give_command: String,
 }
 
 pub fn factory(code: &str) -> Factory {
@@ -141,16 +144,19 @@ pub fn factory(code: &str) -> Factory {
         points: text(&phrases, "points"),
         point: text(&phrases, "point"),
         points_command: text(&commands, "points"),
+        top_command: text(&commands, "top"),
+        shop_command: text(&commands, "shop"),
+        give_command: text(&commands, "give"),
         phrases: serde_json::from_value(phrases.into()).unwrap_or_default(),
     }
 }
 
 /// For the panel to restore the factory phrases of a language, named like the settings, and to offer its variables.
-/// `words`: what every variable is called in any language.
+/// `words`: what every variable is called in any language. `shop`: the commands of what the panel offers for points.
 pub fn default_phrases(code: &str) -> Value {
     let f = factory(code);
     let words: Map<String, Value> = words("variables").into_iter().map(|(word, name)| (word, name.into())).collect();
-    json!({"phrases": f.phrases, "goal_message": f.goal, "end_message": f.end, "variables": group(code, "variables"), "words": words})
+    json!({"phrases": f.phrases, "goal_message": f.goal, "end_message": f.end, "variables": group(code, "variables"), "words": words, "shop": group(code, "shop")})
 }
 
 /// (word, name) of a part in every language at once. Read only the first time.
@@ -221,6 +227,9 @@ mod tests {
             points: c.points.name,
             point: c.points.one,
             points_command: c.points.command,
+            top_command: c.points.top_command,
+            shop_command: c.points.shop_command,
+            give_command: c.points.give_command,
         };
         assert_eq!(factory("en"), written);
         assert_eq!(factory("xx"), written);
@@ -245,7 +254,7 @@ mod tests {
                 for piece in phrase.as_str().unwrap().split('{').skip(1) {
                     let word = piece.split(['}', '|']).next().unwrap();
                     // The ones of the games are filled in apart.
-                    let of_games = ["points", "result", "team", "item", "answer"].contains(&word);
+                    let of_games = ["points", "result", "team", "item", "answer", "other", "command"].contains(&word);
                     assert!(variable(word).is_some() || of_games, "{code}, {name}: {word}");
                 }
             }
@@ -259,7 +268,7 @@ mod tests {
             read(code).unwrap().get(which).map(|g| g.as_object().unwrap().keys().cloned().collect()).unwrap_or_default()
         };
         for (code, _) in BUILT_IN {
-            for which in ["phrases", "variables", "commands", "overlay", "songs"] {
+            for which in ["phrases", "variables", "commands", "shop", "overlay", "songs"] {
                 assert_eq!(keys(code, which), keys(BASE, which), "{code}: {which}");
             }
             let texts = keys(code, "texts");

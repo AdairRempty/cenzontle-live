@@ -51,6 +51,12 @@ const MAX_PENDING_EVENTS: usize = 200;
 const MAX_RECENT: usize = 50;
 const REMEMBER_MS: u64 = 60_000;
 const BASIC_ALERT_SECONDS: u32 = 4;
+const SECONDS_OF_A_LIST: u32 = 8;
+/// What was asked for only shows if the alerts that are left take no longer than this.
+const ALERTS_WAIT_MS: u64 = 4000;
+const MAX_IN_SHOP: usize = 8;
+/// In `Points::answers`, what is not for one person.
+const EVERYONE: i64 = -1;
 const REPEAT_NOTICE_MS: u64 = 60_000;
 const MAX_NOTICES: usize = 10;
 /// Who already wrote, for the rules about a first message: a table of 600 KB, and only if there is one.
@@ -88,6 +94,10 @@ struct Alert {
     seconds: u32,
     from: Option<Arc<Event>>,
     hidden: bool,
+    /// Someone asked for it with a command: it leaves as soon as another one comes.
+    asked: bool,
+    /// A list under the text, in three columns.
+    rows: Vec<[String; 3]>,
 }
 
 /// What is playing right now, for the avatar and the audio overlay.
@@ -200,6 +210,8 @@ struct Inner {
     /// Which one of several came out the last time, for each rule or moment.
     last_sounds: HashMap<String, usize>,
     points: Points,
+    /// When the alerts of the live end, and when what someone asked for does. One of the live takes the place of the second.
+    screen_until: [u64; 2],
     /// The moderators who wrote: they can't be blocked from the chat.
     bosses: Vec<(Platform, String)>,
     /// When each reminder was last said.
@@ -295,7 +307,8 @@ impl Inner {
         if self.alerts.len() == MAX_ALERTS {
             self.alerts.pop_front();
         }
-        self.alerts.push_back(Alert { n, nick: nick.into(), text, image: image.into(), seconds, from: None, hidden: false });
+        self.alerts.push_back(Alert { n, nick: nick.into(), text, image: image.into(), seconds, from: None, hidden: false, asked: false, rows: vec![] });
+        self.screen_until = [self.screen_until[0].max(self.now) + u64::from(seconds) * 1000, 0];
         self.alerts.back_mut().unwrap()
     }
 
@@ -306,6 +319,11 @@ impl Inner {
         let r = rule.as_ref().map(|(_, r)| r);
         // Tests, which come without a person number, are free.
         let charged = r.filter(|r| r.cost > 0 && r.when == "chat" && self.config.points.enabled && e.who.id != 0).map(|r| r.cost);
+        if let Some(r) = r.filter(|r| r.cost > 0 && notices::has_message(&r.phrase))
+            && matches!(&notices::without_command(e, r).kind, Kind::Chat(t) if t.is_empty())
+        {
+            return self.tell_usage(&e.who, &format!("{} …", r.filter), x);
+        }
         if let Some(cost) = charged
             && let Err(missing) = self.points.pay(e.who.id, cost)
         {
@@ -363,20 +381,29 @@ impl Inner {
                 self.rules_used_by.insert((i, e.who.id), x.now);
             }
         }
-        let text = notices::phrase(e, &self.config, Some(r.phrase.as_str()).filter(|f| !f.trim().is_empty()), false);
+        let plain = notices::without_command(e, r);
+        let own_phrase = Some(r.phrase.as_str()).filter(|f| !f.trim().is_empty());
+        let text = notices::phrase(if own_phrase.is_some() { &plain } else { e }, &self.config, own_phrase, false);
         if r.seconds > 0 {
             self.alert(&e.who.nick, text.clone(), &r.image, r.seconds).from = Some(e.clone());
         }
         let payment = charged.map(|cost| Payment::new(&e.who, cost));
         let mut done = self.activate(r, notices::class(&e.kind), &text, value(&e.kind), || data_of(e, &self.config), payment.as_ref(), x);
         if !r.minecraft.is_empty() {
-            done &= x.job(Action::Minecraft(game::command(&r.minecraft, e, &self.config)), payment.as_ref());
+            done &= x.job(Action::Minecraft(game::command(&r.minecraft, &plain, &self.config)), payment.as_ref());
         }
         if !r.counter.is_empty() {
             // Five roses are five.
             self.count(&r.counter, Change::Add(if let Kind::Gift { count, .. } = &e.kind { *count } else { 1 }));
         }
         done &= !r.wheel || self.spin_wheel(&e.who.nick, x);
+        if r.timer > 0 {
+            self.timer.adjust(r.timer.into(), x.now);
+        }
+        if !r.effect.is_empty() {
+            let photo = if self.config.photos { e.who.photo.as_str() } else { "" };
+            done &= self.stats.effects.show(&r.effect, (&e.who.nick, photo), &self.config.effects);
+        }
         // What other programs are doing now may still fail: then they give it back themselves.
         if !done {
             self.refund(payment.as_ref(), x);
@@ -682,12 +709,16 @@ impl Inner {
                 return true;
             }
         }
-        if self.config.points.enabled && t.trim().to_lowercase() == self.config.points.command {
-            let balance = self.points.of(e.who.id);
-            self.tell_points("balance", &e.who, balance, x);
+        if self.config.points.enabled && self.about_points(&e.who, t, x) {
             return true;
         }
-        match x.songs.chat(e, &self.config) {
+        let (c, points, who) = (&self.config, &mut self.points, &e.who);
+        let mut pay = |cost: u32| match cost {
+            _ if cost == 0 || !c.points.enabled || who.id == 0 => Ok(None),
+            _ => points.pay(who.id, cost).map(|()| Some(Payment::new(who, cost))),
+        };
+        match x.songs.chat(e, c, &mut pay) {
+            Response::Missing(n) => self.tell_points("missing", &e.who, n, x),
             Response::NotForUs => return false,
             Response::Silent => {}
             Response::With(note) => self.song(note, x),
@@ -784,16 +815,131 @@ impl Inner {
         self.points.earn(who, earned);
     }
 
-    /// Answers someone about their points, in the chat and out loud.
+    /// The commands about points. false if it is none of them.
+    fn about_points(&mut self, who: &Person, t: &str, x: &Context) -> bool {
+        let c = &self.config;
+        let is = |command: &str| notices::without_prefix(t, command) == Some("");
+        if is(&c.points.command) {
+            let balance = self.points.of(who.id);
+            self.tell_points("balance", who, balance, x);
+            return true;
+        }
+        // Whoever already had a rule with that command keeps it.
+        let free = |command: &str| !c.rules.iter().any(|r| r.when == "chat" && r.filter == command);
+        if is(&c.points.top_command) && free(&c.points.top_command) {
+            let best = self.points.on_screen(c);
+            let row = |(i, p): (usize, &Value)| [format!("{}.", i + 1), p["nick"].as_str().unwrap_or_default().into(), p["value"].to_string()];
+            let rows = best.as_array().into_iter().flatten().enumerate().map(row).collect();
+            return self.tell_list("top", languages::text(&c.language, "overlay", "points"), rows, x);
+        }
+        if is(&c.points.shop_command) && free(&c.points.shop_command) {
+            let title = languages::text(&c.language, "overlay", "shop").replace("{points}", &c.points.name);
+            return self.tell_list("shop", title, self.shop(), x);
+        }
+        let Some(rest) = notices::without_prefix(t, &c.points.give_command).filter(|_| c.points.give && free(&c.points.give_command)) else { return false };
+        let example = format!("{} {} 50", c.points.give_command, languages::text(&c.language, "overlay", "someone"));
+        match points::who_and_how_many(rest) {
+            Some((name, count)) if who.id != 0 => self.give(who, name, count, x),
+            _ => self.tell_usage(who, &example, x),
+        }
+        true
+    }
+
+    fn give(&mut self, who: &Person, name: &str, count: u32, x: &Context) {
+        let other = self.points.called(name).filter(|o| o.id != who.id && !notices::person_blocked(o, &self.config));
+        let Some(other) = other else {
+            let phrase = languages::text(&self.config.language, "phrases", "unknown");
+            return self.answer("unknown", who, &phrase, x);
+        };
+        if let Err(missing) = self.points.pay(who.id, count) {
+            return self.tell_points("missing", who, missing, x);
+        }
+        self.points.give(other.id, "", count.into());
+        let phrase = languages::text(&self.config.language, "phrases", "given").replace("{other}", &other.nick);
+        let phrase = self.with_points(&phrase, count.into());
+        self.answer("given", who, &phrase, x);
+    }
+
+    /// What there is to buy: its command, what it does and its price.
+    fn shop(&self) -> Vec<[String; 3]> {
+        let bought = self.config.rules.iter().filter(|r| r.when == "chat" && r.cost > 0 && !r.filter.is_empty());
+        let songs = Some(&self.config.songs).filter(|s| s.enabled && s.cost > 0);
+        let song = songs.map(|s| [s.command.clone(), languages::text(&self.config.language, "overlay", "asks"), s.cost.to_string()]);
+        let rows = bought.map(|r| [r.filter.clone(), self.what_it_does(r).unwrap_or_default(), r.cost.to_string()]);
+        rows.chain(song).take(MAX_IN_SHOP).collect()
+    }
+
+    /// false if there is nothing to tell: then it is a message like any other.
+    fn tell_list(&mut self, what: &'static str, title: String, rows: Vec<[String; 3]>, x: &Context) -> bool {
+        if rows.is_empty() {
+            return false;
+        }
+        // It is the same for everybody, so one at a time is enough.
+        if self.points.answers(EVERYONE, what, x.now) {
+            let told: Vec<_> = rows.iter().map(|r| r.iter().filter(|t| !t.is_empty()).cloned().collect::<Vec<_>>().join(" ")).collect();
+            self.log("points", "", format!("{title}: {}", told.join(" · ")));
+            if self.points_on_screen() {
+                self.card("", title, rows, SECONDS_OF_A_LIST);
+            } else {
+                let said = clean(&format!("{title}: {}", told[..told.len().min(3)].join(", ")));
+                x.queue.discardable(said.clone(), &said);
+            }
+        }
+        true
+    }
+
+    /// A phone by itself has no overlays: there, everything is said.
+    fn points_on_screen(&self) -> bool {
+        self.config.points.on_screen && !cfg!(target_os = "android")
+    }
+
+    /// Something that was asked for, on the screen. With alerts waiting it is left out: those are of the live.
+    fn card(&mut self, nick: &str, text: String, rows: Vec<[String; 3]>, seconds: u32) -> Option<&mut Alert> {
+        let [live, asked] = self.screen_until;
+        let until = live.max(asked).max(self.now);
+        if until > self.now + ALERTS_WAIT_MS {
+            return None;
+        }
+        self.alert(nick, text, "", seconds);
+        self.screen_until = [live, until + u64::from(seconds) * 1000];
+        let a = self.alerts.back_mut()?;
+        a.rows = rows;
+        a.asked = true;
+        Some(a)
+    }
+
+    fn tell_usage(&mut self, who: &Person, command: &str, x: &Context) {
+        let phrase = languages::text(&self.config.language, "phrases", "usage").replace("{command}", command);
+        self.answer("usage", who, &phrase, x);
+    }
+
+    fn with_points(&self, phrase: &str, count: i64) -> String {
+        let p = &self.config.points;
+        notices::fill_in(phrase, &[("count", count.to_string(), count)]).replace("{points}", if count == 1 { &p.one } else { &p.name })
+    }
+
+    /// Answers someone about their points.
     fn tell_points(&mut self, what: &'static str, who: &Person, count: i64, x: &Context) {
+        let phrase = self.with_points(&languages::text(&self.config.language, "phrases", what), count);
+        self.answer(what, who, &phrase, x);
+    }
+
+    /// In the chat, out loud and on the screen. `phrase`: only {nick} is left to fill in.
+    fn answer(&mut self, what: &'static str, who: &Person, phrase: &str, x: &Context) {
         if !self.points.answers(who.id, what, x.now) {
             return;
         }
-        let (p, nick) = (&self.config.points, &who.nick);
-        let phrase = notices::fill_in(&languages::text(&self.config.language, "phrases", what), &[("count", count.to_string(), count)]);
-        let phrase = phrase.replace("{points}", if count == 1 { &p.one } else { &p.name });
+        let nick = &who.nick;
         let said = clean(&phrase.replace("{nick}", &notices::said_nick(nick, &self.config)));
-        self.log("points", nick, phrase.replace("{nick}", nick));
+        let text = phrase.replace("{nick}", nick);
+        if self.points_on_screen() {
+            let place = if what == "balance" && self.points.of(who.id) > 0 { format!(" · #{}", self.points.place(who.id)) } else { String::new() };
+            let from = Arc::new(Event { who: who.clone(), kind: Kind::Join });
+            if let Some(a) = self.card(nick, format!("{text}{place}"), vec![], BASIC_ALERT_SECONDS) {
+                a.from = Some(from);
+            }
+        }
+        self.log("points", nick, text);
         x.queue.discardable(said.clone(), &said);
     }
 
@@ -942,7 +1088,10 @@ impl Inner {
     }
 
     fn song(&mut self, note: Note, x: &Context) {
-        self.log("song", &note.nick, note.text);
+        if !note.text.is_empty() {
+            self.log("song", &note.nick, note.text);
+        }
+        self.refund(note.refund.as_ref(), x);
         if let Some(said) = note.said {
             x.queue.discardable(said.clone(), &said);
         }
@@ -1117,16 +1266,25 @@ impl Inner {
         goals
     }
 
+    /// For the audience, in a few words. None if it can't be told from the rule.
+    fn what_it_does(&self, r: &Rule) -> Option<String> {
+        let t = |which: &str| Some(languages::text(&self.config.language, "overlay", which));
+        match r {
+            _ if !r.label.is_empty() => Some(r.label.clone()),
+            _ if r.wheel => t("spins"),
+            _ if !r.counter.is_empty() => Some(format!("+1 {}", r.counter)),
+            _ if r.timer > 0 => Some(t("minutes")?.replace("{n}", &format!("{}:{:02}", r.timer / 60, r.timer % 60))),
+            _ if !r.effect.is_empty() => t(&r.effect),
+            _ if r.cost > 0 && notices::has_message(&r.phrase) => t("says"),
+            _ if r.cost > 0 && !r.sounds.files.is_empty() => t("plays"),
+            _ => None,
+        }
+    }
+
     /// What each gift and command does, for the audience to know. What has no name of its own is said if it can be told from
     /// the rule; the rest is not shown.
     fn what_gifts_do(&self) -> Value {
         let c = &self.config;
-        let does = |r: &Rule| match r {
-            _ if !r.label.is_empty() => Some(r.label.clone()),
-            _ if r.wheel => Some(languages::text(&c.language, "overlay", "spins")),
-            _ if !r.counter.is_empty() => Some(format!("+1 {}", r.counter)),
-            _ => None,
-        };
         c.rules
             .iter()
             .filter(|r| r.when == "gift" && (!r.filter.is_empty() || r.min > 1) || r.when == "chat" && !r.filter.is_empty())
@@ -1137,7 +1295,7 @@ impl Inner {
                 };
                 let min = if r.when == "gift" { r.min } else { 0 };
                 let cost = if c.points.enabled && r.cost > 0 { format!("{} {}", r.cost, c.points.name) } else { String::new() };
-                Some(json!({"name": name, "min": min, "cost": cost, "does": does(r)?}))
+                Some(json!({"name": name, "min": min, "cost": cost, "does": self.what_it_does(r)?}))
             })
             .take(MAX_IN_MENU)
             .collect()
@@ -1688,15 +1846,9 @@ impl State {
     /// Something to draw in one of the overlays that move just for show, to see how it looks. Nothing is read nor counted.
     pub fn try_effect(&self, which: &str) -> Result<(), &'static str> {
         self.change(|i, _| {
-            let c = &i.config.effects;
-            // Only that one: whoever has the three on is trying one.
-            let one =
-                effects::Settings { jar: which == "jar" && c.jar, fireworks: which == "fireworks" && c.fireworks, hearts: which == "hearts" && c.hearts, ..*c };
-            if !(one.jar || one.fireworks || one.hearts) {
+            if !i.stats.effects.show(which, ("Test", ""), &i.config.effects) {
                 return Err("Turn it on first.");
             }
-            i.stats.effects.likes(15, &one);
-            i.stats.effects.gift("", 5, one.fireworks_from.into(), ("Test", ""), &one);
             Ok(())
         })
     }
@@ -1994,7 +2146,10 @@ impl State {
                     .iter()
                     .map(|a| match a.hidden {
                         true => json!({"n": a.n, "hidden": true}),
-                        false => i.with_photos(json!({"n": a.n, "nick": a.nick, "text": a.text, "image": a.image, "seconds": a.seconds}), a.from.as_ref()),
+                        false => i.with_photos(
+                            json!({"n": a.n, "nick": a.nick, "text": a.text, "image": a.image, "seconds": a.seconds, "asked": a.asked, "rows": a.rows}),
+                            a.from.as_ref(),
+                        ),
                     })
                     .collect(),
                 "gifters" => i.stats.top_gifters.on_screen(&i.config),
@@ -2028,7 +2183,9 @@ impl State {
                 }),
                 _ => Value::Null,
             };
-            json!({"data": data, "style": i.config.style.of(module, own), "language": i.config.language, "v": i.version})
+            let mut style = i.config.style.of(module, own);
+            style["animated"] = (i.config.effects.games == effects::Form::Animated && effects::GAMES.contains(&module)).into();
+            json!({"data": data, "style": style, "language": i.config.language, "v": i.version})
         })
     }
 
@@ -3096,11 +3253,123 @@ mod tests {
     }
 
     #[test]
+    fn points_are_shown_given_and_spent() {
+        let chat = |t: &str| Kind::Chat(t.into());
+        let mut c = Config::for_language("es");
+        c.points = points::Settings { enabled: true, per_message: 0.0, ..c.points };
+        c.effects.hearts = true;
+        let rule = |filter: &str, cost| Rule { when: "chat".into(), filter: filter.into(), cost, ..Default::default() };
+        c.rules = vec![
+            Rule { phrase: "{nick}: {mensaje}".into(), seconds: 5, ..rule("!decir", 10) },
+            Rule { timer: 60, ..rule("!tiempo", 20) },
+            Rule { effect: "hearts".into(), ..rule("!corazones", 5) },
+            Rule { effect: "fireworks".into(), ..rule("!fuegos", 5) },
+            rule("!gratis", 0),
+        ];
+        let (e, _rx) = state(c.clone());
+        e.with(|i, _| {
+            i.points.forget_everyone();
+            i.points.earn(&ev(1, Kind::Join).who, 100.0);
+            i.points.earn(&ev(2, Kind::Join).who, 50.0);
+        });
+        let have = |id| e.with(|i, _| i.points.of(id));
+        let last = || log_of(&e).pop().unwrap();
+        // Each one as if the alert before had already gone.
+        let alert = || {
+            e.with(|i, _| {
+                i.screen_until = [0; 2];
+                i.alerts.pop_back().map(|a| (a.text, a.rows))
+            })
+        };
+        send(&e, 2, chat("!puntos"));
+        assert_eq!((last(), alert()), ("u2 tiene 50 puntos".into(), Some(("u2 tiene 50 puntos · #2".into(), vec![]))));
+        send(&e, 2, chat("!TOP"));
+        let row = |a: &str, b: &str, c: &str| [a, b, c].map(String::from);
+        assert_eq!(alert(), Some(("Más puntos".into(), vec![row("1.", "u1", "100"), row("2.", "u2", "50")])));
+        send(&e, 2, chat("!tienda"));
+        let (title, rows) = alert().unwrap();
+        assert_eq!(
+            (title.as_str(), rows.len(), &rows[0], &rows[1]),
+            ("Canjea tus puntos", 4, &row("!decir", "Tu mensaje en pantalla", "10"), &row("!tiempo", "Suma 1:00 al temporizador", "20"))
+        );
+        send(&e, 3, chat("!tienda"));
+        assert_eq!(alert(), None, "it was told a moment ago");
+
+        send(&e, 1, chat("!dar @u2 30"));
+        assert_eq!((have(1), have(2), last(), alert().is_some()), (70, 80, "u1 le dio 30 puntos a u2".into(), true));
+        for (text, answer) in
+            [("!dar @nadie 5", "u1, no encuentro a esa persona"), ("!dar @u2", "u1, escribe !dar @persona 50"), ("!dar @u2 500", "u1, te faltan 430 puntos")]
+        {
+            send(&e, 1, chat(text));
+            assert_eq!((last().as_str(), have(1), have(2)), (answer, 70, 80), "{text}");
+        }
+        while alert().is_some() {}
+
+        // Without a message there is nothing to pay for.
+        send(&e, 2, chat("!decir"));
+        assert_eq!((have(2), last().as_str()), (80, "u2, escribe !decir …"));
+        while alert().is_some() {}
+        send(&e, 2, chat("!decir hola a todos"));
+        assert_eq!((have(2), alert().unwrap().0.as_str()), (70, "u2: hola a todos"));
+        let left = || e.with(|i, x| i.timer.remaining(x.now));
+        let before = left();
+        send(&e, 2, chat("!tiempo"));
+        assert_eq!((have(2), left() - before), (50, 60_000));
+        send(&e, 2, chat("!corazones"));
+        assert_eq!((have(2), e.public("hearts")["data"].clone()), (45, json!({"likes": 15})));
+        send(&e, 2, chat("!fuegos"));
+        assert_eq!((have(2), last().as_str()), (45, "u2, se te devuelven 5 puntos"), "they are off");
+
+        // What was asked for does not make the alerts of the live wait.
+        e.with(|i, _| i.alerts.clear());
+        send(&e, 1, chat("!decir una"));
+        send(&e, 2, chat("!decir otra"));
+        send(&e, 3, chat("!puntos"));
+        assert_eq!((e.with(|i, _| i.alerts.len()), last().as_str()), (2, "u3 tiene 0 puntos"));
+        // Turned off, and with a rule that already had that command, it is a message like any other.
+        c.points.give = false;
+        c.rules.push(rule("!top", 0));
+        put(&e, c);
+        send(&e, 4, chat("!top"));
+        assert_eq!(last(), "!top");
+        send(&e, 4, chat("!dar @u2 5"));
+        assert_eq!(last(), "!dar @u2 5");
+    }
+
+    #[test]
+    fn a_song_costs_points_and_gives_them_back() {
+        let mut c = Config::for_language("es");
+        c.points = points::Settings { enabled: true, per_message: 0.0, ..c.points };
+        c.songs = songs::Settings { enabled: true, cost: 30, wait: 0, per_person: 0, ..c.songs };
+        let (e, _rx) = state(c);
+        e.with(|i, _| {
+            i.points.forget_everyone();
+            i.points.earn(&ev(1, Kind::Join).who, 70.0);
+        });
+        let have = || e.with(|i, _| i.points.of(1));
+        let ask = |t: &str| send(&e, 1, Kind::Chat(t.into()));
+        ask("!cancion");
+        assert_eq!(have(), 70, "it says how it is asked for");
+        ask("!cancion uno");
+        assert_eq!(have(), 40);
+        ask("!cancion uno");
+        assert_eq!(have(), 40, "it was already there");
+        ask("!cancion dos");
+        assert_eq!(have(), 10);
+        ask("!cancion tres");
+        assert_eq!((have(), log_of(&e).pop().unwrap().as_str()), (10, "u1, te faltan 20 puntos"));
+        ask("!quitar");
+        assert_eq!(have(), 40, "removed by who asked for it");
+        songs::run_command("/songs-clear", b"", &e).unwrap();
+        assert_eq!(have(), 70, "or by the streamer");
+    }
+
+    #[test]
     fn trying_an_effect_only_moves_that_one() {
         let mut c = Config { read_gifts: true, basic_alerts: true, ..Config::for_language("en") };
         let (e, _rx) = state(c.clone());
         assert!(e.try_effect("jar").is_err(), "off");
-        c.effects = effects::Settings { jar: true, fireworks: true, hearts: true, fireworks_from: 7_000 };
+        c.effects = effects::Settings { jar: true, fireworks: true, hearts: true, fireworks_from: 7_000, ..c.effects };
         put(&e, c);
         let drawn = |e: &State| ["jar", "fireworks", "hearts"].map(|m| e.public(m)["data"].clone());
         assert!(e.try_effect("wheel").is_err());

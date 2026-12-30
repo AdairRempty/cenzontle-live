@@ -258,6 +258,12 @@ mitad de un directo, ábrela otra vez: todo sigue donde iba.
 
 ![Ruleta, duelo entre dos equipos, subasta y puntos](games.webp)
 
+Vienen **sencillas**, que es como menos memoria gastan. Arriba de **Dinámicas**, **Cómo se ven en tu directo** las cambia a **Animadas**:
+pájaros que jalan una cuerda o corren por los votos, una ruleta con luces, un martillo, un podio. Cambia al momento, sin pegar ningún
+enlace otra vez. Cada una gasta hasta 15 MB más en OBS, y al volver a las sencillas se liberan.
+
+![Las mismas dinámicas, animadas](animated.webp)
+
 #### Temporizador
 
 <img src="timer.webp" width="400" alt="El temporizador, sus botones y cuánto suma cada cosa">
@@ -363,15 +369,29 @@ TikTok no siempre dice cuánto falta: entonces no sale el reloj.
 
 #### Puntos
 
-<img src="points.webp" width="400" alt="Puntos: activarlos, cómo se llaman, el comando y quién tiene">
+<img src="points.webp" width="400" alt="Puntos: activarlos, cómo se llaman, qué pueden comprar y quién tiene">
 
 1. Actívalos. El público los gana participando.
 2. Ponles nombre, como «monedas».
-3. Con este comando, cada quien ve los suyos.
+3. Pulsa lo que pueden comprar: un mensaje en pantalla, un giro de la ruleta, un sonido, un minuto más en el temporizador, fuegos
+   artificiales o corazones. Cada uno queda arriba con su comando y su precio, y puedes cambiar los dos. **Cambiar** abre lo demás: qué
+   sonido, cuánto dura, cada cuánto.
 4. Aquí ves a todos, buscas a alguien por su nick o su @usuario, y das o quitas con un clic.
 
-En una regla para un comando, **Precio en puntos** hace que cueste. Si no se puede hacer, como una escena con OBS cerrado, se
-devuelven.
+El público escribe esto en el chat, y la respuesta sale en el overlay **Alertas**:
+
+| Comando | Qué hace |
+| --- | --- |
+| `!puntos` | Cuántos tiene y en qué lugar va |
+| `!top` | Quién tiene más |
+| `!tienda` | Qué pueden comprar, con su comando y su precio |
+| `!dar @ana 50` | Le da a Ana 50 de los suyos |
+
+En **Comandos del chat** puedes cambiarlos, impedir que se den puntos entre ellos o dejar las respuestas solo para la voz. Un regalo nunca
+espera a estas respuestas: se quitan de la pantalla en cuanto llega.
+
+También puedes vender cualquier otra cosa: en una regla para un comando, llena **Precio en puntos**. Las canciones tienen el suyo en
+**Canciones**. Si lo que pagaron no se puede hacer, como una escena con OBS cerrado o una canción que rechazas, se devuelven.
 
 ### Usar comandos en Minecraft
 
@@ -550,20 +570,19 @@ Si dice que otro programa ya las usa, elige otras. Para un Stream Deck, usa [com
 
 ### Cambiar de computadora
 
-![Copia de seguridad: guardar una copia y recuperarla](backup.webp)
+![Copia de seguridad: exportar e importar](backup.webp)
 
-En **Ajustes** › **Copia de seguridad**, guarda una copia (1). En la otra computadora, recupérala en el mismo sitio (2). Lleva tus ajustes y los
+En **Ajustes** › **Copia de seguridad**, pulsa **Exportar** (1). En la otra computadora, pulsa **Importar** en el mismo sitio (2). Lleva tus ajustes y los
 puntos de todos. No lleva contraseñas, el permiso de Spotify, voces ni el historial.
-
-![Qué guardar: si es para otra persona, todo o solo los ajustes](backup-what.webp)
-
-- **Todo** (2) lleva también tus sonidos, imágenes y videos, en un .zip. **Solo los ajustes** (3) los deja fuera. Al recuperarla pregunta lo mismo.
-- **Es para otra persona** (1) deja fuera tu usuario, tus cuentas, a quién bloqueas, tus perfiles y los puntos, y lleva solo los archivos que
-  usan tus reglas. Quien la recupera conserva lo suyo.
-- Si ya hay un archivo con el mismo nombre y no es igual, se quedan los dos.
-
 Tampoco las direcciones de tus webhooks, porque quien tenga una puede usarla: en otra computadora, escríbelas de nuevo en tus
 reglas.
+
+![Qué exportar: con o sin información personal, todo o solo los ajustes](backup-what.webp)
+
+- **Todo** (2) lleva también tus sonidos, imágenes y videos, en un .zip. **Solo los ajustes** (3) los deja fuera. Al importar pregunta lo mismo.
+- **Incluir mi información personal** (1) es tu usuario, tus cuentas, a quién bloqueas, tus perfiles y los puntos. Para dárselo a
+  alguien, quita la marca: así lleva solo los archivos que usan tus reglas, y quien lo importa conserva su información.
+- Si ya hay un archivo con el mismo nombre y no es igual, se quedan los dos.
 
 ### Actualizarla o quitarla
 

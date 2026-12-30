@@ -2,6 +2,7 @@
 //! are kept between lives in `points.json`, and only take memory while they are turned on.
 
 use crate::config::Config;
+use crate::languages::Factory;
 use crate::tiktok::Person;
 use crate::{config, notices, paths, text};
 use serde::{Deserialize, Serialize};
@@ -31,6 +32,17 @@ pub struct Settings {
     pub one: String,
     /// What people type to know how many they have.
     pub command: String,
+    /// The commands that came in 1.2.4: empty in older settings, they take the ones of the language.
+    #[serde(default)]
+    pub top_command: String,
+    #[serde(default)]
+    pub shop_command: String,
+    #[serde(default)]
+    pub give_command: String,
+    /// People can give theirs to each other.
+    pub give: bool,
+    /// The answers also show in the overlay of the alerts.
+    pub on_screen: bool,
     /// Points each thing gives.
     pub per_message: f64,
     pub per_diamond: f64,
@@ -47,6 +59,11 @@ impl Default for Settings {
             name: "points".into(),
             one: "point".into(),
             command: "!points".into(),
+            top_command: "!top".into(),
+            shop_command: "!shop".into(),
+            give_command: "!give".into(),
+            give: true,
+            on_screen: true,
             per_message: 1.0,
             per_diamond: 1.0,
             per_follow: 10.0,
@@ -58,21 +75,30 @@ impl Default for Settings {
 }
 
 impl Settings {
-    /// `name`, `one` and `command`: the ones of the language.
-    pub fn normalize(mut self, name: &str, one: &str, command: &str) -> Self {
+    /// `factory`: that of the language.
+    pub fn normalize(mut self, factory: &Factory) -> Self {
+        let (name, one) = (&factory.points, &factory.point);
         self.name = self.name.trim().to_string();
         self.one = self.one.trim().to_string();
-        self.command = self.command.trim().to_lowercase();
+        if self.name.is_empty() {
+            self.name = name.clone();
+        }
         // Without them nobody could ask, or every message would be asking.
-        for (field, factory) in [(&mut self.name, name), (&mut self.command, command)] {
-            if field.is_empty() {
-                *field = factory.into();
+        for (command, factory) in [
+            (&mut self.command, &factory.points_command),
+            (&mut self.top_command, &factory.top_command),
+            (&mut self.shop_command, &factory.shop_command),
+            (&mut self.give_command, &factory.give_command),
+        ] {
+            *command = command.trim().to_lowercase();
+            if command.is_empty() {
+                *command = factory.clone();
             }
         }
         // Whoever only changed the name to "coins" does not want "1 point".
-        if self.name == name && self.one.is_empty() {
-            self.one = one.into();
-        } else if self.name != name && (self.one.is_empty() || self.one == one) {
+        if self.name == *name && self.one.is_empty() {
+            self.one = one.clone();
+        } else if self.name != *name && (self.one.is_empty() || self.one == *one) {
             self.one = without_s(&self.name).into();
         }
         for n in [&mut self.per_message, &mut self.per_diamond, &mut self.per_follow, &mut self.per_share, &mut self.per_100_likes, &mut self.per_subscription]
@@ -261,6 +287,29 @@ impl Points {
         found.iter().map(|(id, a)| json!({"id": id.to_string(), "nick": a.nick, "username": a.username, "value": a.total / 100})).collect()
     }
 
+    /// How many have more, plus one.
+    pub fn place(&mut self, id: i64) -> usize {
+        let own = self.people().get(&id).map_or(0, |a| a.total);
+        1 + self.people().values().filter(|a| a.total > own).count()
+    }
+
+    /// Who is called like that: by their username or, if it can only be one person, by their nick, which is what TikTok writes
+    /// when mentioning someone.
+    pub fn called(&mut self, name: &str) -> Option<Person> {
+        let name = name.trim().trim_start_matches('@');
+        let username = name.to_lowercase();
+        let person = |(id, a): (&i64, &Account)| Person { id: *id, nick: a.nick.to_string(), username: a.username.to_string(), ..Default::default() };
+        if username.is_empty() {
+            return None;
+        }
+        if let Some(found) = self.people().iter().find(|(_, a)| *a.username == *username) {
+            return Some(person(found));
+        }
+        let name = text::to_search(name);
+        let mut same = self.people().iter().filter(|(_, a)| text::to_search(&a.nick) == name);
+        same.next().filter(|_| same.next().is_none() && !name.is_empty()).map(person)
+    }
+
     /// For the overlay: without the blocked ones, nor those who have none.
     pub fn on_screen(&mut self, c: &Config) -> Value {
         let list = self.list("", 50).into_iter();
@@ -309,6 +358,14 @@ impl Points {
     }
 }
 
+/// "@ana 50" or "50 @ana": who and how many.
+pub fn who_and_how_many(text: &str) -> Option<(&str, u32)> {
+    let text = text.trim();
+    let amount = |t: &str| t.parse().ok().filter(|n| *n > 0);
+    let last = text.rsplit_once(char::is_whitespace).and_then(|(who, n)| Some((who.trim(), amount(n)?)));
+    last.or_else(|| text.split_once(char::is_whitespace).and_then(|(n, who)| Some((who.trim(), amount(n)?))))
+}
+
 /// Whether someone of `list` is blocked.
 pub fn blocked(p: &Value, c: &Config) -> bool {
     let word = |k: &str| p[k].as_str().unwrap_or_default();
@@ -343,7 +400,7 @@ mod tests {
 
     #[test]
     fn what_a_single_one_is_called() {
-        let one = |name: &str, one: &str| Settings { name: name.into(), one: one.into(), ..Default::default() }.normalize("puntos", "punto", "!puntos").one;
+        let one = |name: &str, one: &str| Settings { name: name.into(), one: one.into(), ..Default::default() }.normalize(&crate::languages::factory("es")).one;
         for (name, now, expected) in [
             ("puntos", "", "punto"),
             ("puntos", "puntito", "puntito"),
@@ -356,6 +413,23 @@ mod tests {
         ] {
             assert_eq!(one(name, now), expected, "{name}");
         }
+    }
+
+    #[test]
+    fn giving_to_someone() {
+        for (text, expected) in [("@ana 50", Some(("@ana", 50))), (" 50  @ana ", Some(("@ana", 50))), ("Ana María 7", Some(("Ana María", 7)))] {
+            assert_eq!(who_and_how_many(text), expected, "{text}");
+        }
+        assert!(["", "@ana", "50", "@ana 0", "@ana -5", "@ana 1.5", "@ana 99999999999"].iter().all(|t| who_and_how_many(t).is_none()));
+        let mut p = empty();
+        for (id, nick, username, points) in [(1, "Ana 🌸", "ana.1", 5.0), (2, "Beto", "beto", 9.0), (3, "BETO", "otro", 9.0)] {
+            p.earn(&who(id, nick, username), points);
+        }
+        let mut id = |name: &str| p.called(name).map(|q| q.id);
+        assert_eq!((id("@ANA.1"), id("@Ana 🌸"), id("@beto"), id("@otro")), (Some(1), Some(1), Some(2), Some(3)));
+        assert_eq!((id("@nadie"), id("@"), id("")), (None, None, None));
+        p.earn(&who(4, "beto", "x"), 1.0);
+        assert_eq!((p.place(1), p.place(2), p.place(3), p.place(99)), (3, 1, 1, 5));
     }
 
     #[test]

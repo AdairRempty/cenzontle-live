@@ -20,11 +20,24 @@ pub struct Settings {
     /// From how many diamonds there are fireworks.
     pub fireworks_from: u32,
     pub hearts: bool,
+    /// How those of `GAMES` are drawn.
+    pub games: Form,
 }
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum Form {
+    Light,
+    /// As a scene that moves: animated.js.
+    Animated,
+}
+
+/// The overlays that have both forms.
+pub const GAMES: [&str; 8] = ["raffle", "poll", "wheel", "duel", "auction", "quiz", "race", "battle"];
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { jar: false, fireworks: false, fireworks_from: 100, hearts: false }
+        Settings { jar: false, fireworks: false, fireworks_from: 100, hearts: false, games: Form::Light }
     }
 }
 
@@ -77,6 +90,15 @@ impl Effects {
         if c.hearts {
             self.hearts = self.hearts.saturating_add(n);
         }
+    }
+
+    /// Moves one of the three, because someone asked for it. false if it is off.
+    pub fn show(&mut self, which: &str, who: (&str, &str), c: &Settings) -> bool {
+        // Only that one: whoever has the three on asked for one.
+        let one = Settings { jar: which == "jar" && c.jar, fireworks: which == "fireworks" && c.fireworks, hearts: which == "hearts" && c.hearts, ..*c };
+        self.likes(15, &one);
+        self.gift("", 5, one.fireworks_from.into(), who, &one);
+        one.jar || one.fireworks || one.hearts
     }
 
     /// Those just turned off leave nothing behind.

@@ -58,6 +58,10 @@
   #alerts .alert { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 1.4em; animation: skip .4s cubic-bezier(.2, 1.6, .5, 1); }
   #alerts.left .alert { align-items: flex-start; }
   #alerts.right .alert { align-items: flex-end; }
+  /* The answer to !top or !shop: three columns. */
+  .rows { display: grid; grid-template-columns: auto 1fr auto; gap: .15em .6em; margin-top: .3em; font-size: .75em; text-align: left; }
+  .rows > div { overflow-wrap: anywhere; }
+  .rows .last { text-align: right; font-variant-numeric: tabular-nums; }
   #alerts .own { max-width: 100%; max-height: 60vh; }
   #alerts .drawing { width: auto; height: 5em; margin: 0; }
   #alerts .photo { width: 1.8em; height: 1.8em; }
@@ -205,6 +209,7 @@ function alertOf(a) {
     children.push(own);
   } else children.push(...fromTikTok("drawing", a.drawing));
   children.push(el("box", "", ...fromTikTok("photo", a.photo), ...withNick(a.nick, a.text)));
+  if (a.rows?.length) children[children.length - 1].append(el("rows", "", ...a.rows.flatMap(r => r.map((cell, i) => el(i === 2 ? "last" : a.rows[0][0] === "1." === (i === 1) ? "nick" : "", cell)))));
   return el("alert", "", ...children);
 }
 
@@ -506,7 +511,9 @@ const paint = {
     queue.push(...fresh(d, false));
     queue.splice(0, queue.length, ...queue.filter(a => !outside.has(a.n)));
     queue.splice(0, queue.length - 10); // better to lose alerts than to show them minutes late
-    if (showing && !outside.has(showing.n)) return;
+    // What someone asked for leaves as soon as something of the live comes.
+    if (queue.some(a => !a.asked)) queue.splice(0, queue.length, ...queue.filter(a => !a.asked));
+    if (showing && !outside.has(showing.n) && !(showing.asked && queue.length)) return;
     clearTimeout(change);
     if (showing || queue.length || example()) nextAlert();
   },
@@ -558,7 +565,7 @@ const LEAST = { feed: [150, 100], credits: [270, 200], fireworks: [270, 300], he
 /** In a scene the letters follow their box: with the room of `ROOM` they are as chosen, and with twice the area, 1.4 times as large. In
     the chat only the width counts: a taller one is for more messages. */
 function withBox() {
-  const [wide, tall] = [innerWidth, innerHeight].map(n => n / zoom()), [usual, high] = ROOM[module];
+  const [wide, tall] = [innerWidth, innerHeight].map(n => n / zoom()), [usual, high] = (style.animated && DRAWN_ROOM[module]) || ROOM[module];
   const grown = Math.sqrt(wide / usual * (module === "feed" ? 1 : tall / high)), least = LEAST[module];
   return least ? Math.min(grown, wide / least[0], tall / least[1]) : grown;
 }
@@ -602,7 +609,8 @@ function stylize(e) {
 
 // What goes along with the voice needs to know before the rest.
 const IN_VOICE = ["avatar", "audio", "subtitles", "scene"].includes(module);
-let before = {}, said = "", now;
+let before = {}, said = "", now, drawn = false;
+const load = src => new Promise((onload, onerror) => document.head.append(Object.assign(document.createElement("script"), { src, onload, onerror })));
 async function receive(d) {
   said = "";
   if (module === "scene") {
@@ -613,6 +621,12 @@ async function receive(d) {
   if (d.language !== language) {
     texts = await (await fetch("/language.json?l=" + d.language)).json();
     language = d.language;
+  }
+  if (!d.style.animated !== !drawn) {
+    // Going back to the light ones, starting over gives back all of the memory.
+    if (drawn) return location.reload();
+    await load("/animated.js");
+    drawn = true;
   }
   const look = JSON.stringify([d.style, d.language, zoom()]);
   // `t` advances by itself: it does not count as a change.
@@ -662,8 +676,8 @@ function begin() {
 }
 // Whoever does not use the effects does not even download them.
 const needed = [...["jar", "fireworks", "hearts", "race"].includes(module) ? ["/effects.js"] : [], ...options.has("view") && module !== "scene" ? ["/samples.js"] : []];
-(function next() {
-  if (!needed.length) return begin();
-  document.head.append(Object.assign(document.createElement("script"), { src: needed.shift(), onload: next }));
+(async () => {
+  for (const file of needed) await load(file);
+  begin();
 })();
 </script>

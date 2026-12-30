@@ -81,6 +81,10 @@ estilos ya hechos los cambian todos con un clic. También puedes elegir los colo
 
 ![Carrera de canicas, frasco de regalos, fuegos artificiales y corazones](effects.webp)
 
+Vienen sencillas, para gastar la menor memoria. Si tu computadora puede, enciende las animadas:
+
+![Las mismas dinámicas, animadas: pájaros que jalan una cuerda o corren por los votos, una ruleta con luces y un martillo](animated.webp)
+
 Un regalo puede girar la ruleta, sumar a un equipo, pujar, dar minutos al temporizador, cambiar la escena de OBS, pulsar
 una tecla en tu juego o llamar a un monstruo en Minecraft.
 
@@ -126,6 +130,7 @@ nada. En Android también funciona sola, sin computadora.
 | Windows: la ventana propia del panel | 120 a 140 MB | Solo mientras está abierta |
 | Voz robótica | Casi nada | Mientras habla |
 | Voz natural | 100 a 190 MB | Mientras habla, y hasta 45 s después |
+| Dinámicas animadas | Hasta 15 MB cada una, en OBS | Solo si las enciendes |
 
 Lo que no usas no se carga: OBS, canciones, puntos o dinámicas no cuestan nada apagados. **Para gastar lo mínimo:** cierra
 el panel cuando todo esté listo, o marca «Abrir este panel en mi navegador» si siempre tienes uno abierto.

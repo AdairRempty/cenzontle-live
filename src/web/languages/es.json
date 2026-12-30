@@ -24,7 +24,10 @@
     "quiz": "¡{nick} acertó! Era {answer}.",
     "quiz_nobody": "Nadie acertó. Era {answer}.",
     "prediction": "¡Era {answer}! Aciertos: {count}",
-    "race": "¡{nick} ganó la carrera!"
+    "race": "¡{nick} ganó la carrera!",
+    "given": "{nick} le dio {count} {points} a {other}",
+    "unknown": "{nick}, no encuentro a esa persona",
+    "usage": "{nick}, escribe {command}"
   },
   "variables": {
     "nick": "nick",
@@ -40,7 +43,18 @@
     "skip": "!saltar",
     "mute": "!silenciar",
     "block": "!bloquear",
-    "points": "!puntos"
+    "points": "!puntos",
+    "top": "!top",
+    "shop": "!tienda",
+    "give": "!dar"
+  },
+  "shop": {
+    "message": "!decir",
+    "wheel": "!girar",
+    "sound": "!sonido",
+    "timer": "!tiempo",
+    "fireworks": "!fuegos",
+    "hearts": "!corazones"
   },
   "overlay": {
     "spins": "Gira la ruleta",
@@ -86,7 +100,15 @@
     "credits_moderators": "Moderadores",
     "credits_thanks": "¡Gracias por verme!",
     "battle_rival": "Rival",
-    "battle_helpers": "Quienes más ayudan:"
+    "battle_helpers": "Quienes más ayudan:",
+    "shop": "Canjea tus {points}",
+    "someone": "@persona",
+    "says": "Tu mensaje en pantalla",
+    "minutes": "Suma {n} al temporizador",
+    "fireworks": "Fuegos artificiales",
+    "hearts": "Corazones",
+    "asks": "Pide una canción",
+    "plays": "Suena algo"
   },
   "songs": {
     "empty": "escribe {} y el nombre de la canción",
@@ -837,9 +859,6 @@
     "Every (min)": "Cada (min)",
     "Read": "Leer",
     "Backup": "Copia de seguridad",
-    "Save a copy": "Guardar una copia",
-    "Restore a copy": "Recuperar una copia",
-    "Restored ✓": "Recuperado ✓",
     "Replace the current settings and points with those of the copy?": "¿Cambiar los ajustes y puntos actuales por los de la copia?",
     "That file is not a copy made by this app.": "Ese archivo no es una copia hecha por esta app.",
     "Alert on screen": "Alerta en pantalla",
@@ -1135,10 +1154,6 @@
     "Search for a rule": "Buscar una regla",
     "Search for a file": "Buscar un archivo",
     "Of your settings, and also of your sounds, images and videos if you want. It leaves without your webhook addresses.": "De tus ajustes, y también de tus sonidos, imágenes y videos si quieres. Sale sin las direcciones de tus webhooks.",
-    "What do you want to save?": "¿Qué quieres guardar?",
-    "It takes your settings, your profiles and the points.": "Lleva tus ajustes, tus perfiles y los puntos.",
-    "It is for someone else": "Es para otra persona",
-    "Then it goes without your username, your accounts, who you block, your profiles and the points.": "Así va sin tu usuario, tus cuentas, a quién bloqueas, tus perfiles ni los puntos.",
     "Everything": "Todo",
     "Only the settings": "Solo los ajustes",
     "Saving…": "Guardando…",
@@ -1147,6 +1162,30 @@
     "The copy is damaged.": "La copia está dañada.",
     "Your rules use files that are not on this computer:": "Tus reglas usan archivos que no están en esta computadora:",
     "Its settings replace yours. Your username, your accounts, who you block, your profiles and the points stay.": "Sus ajustes reemplazan los tuyos. Se quedan tu usuario, tus cuentas, a quién bloqueas, tus perfiles y los puntos.",
-    "It also brings:": "También trae:"
+    "It also brings:": "También trae:",
+    "Export": "Exportar",
+    "Import": "Importar",
+    "Imported ✓": "Importado ✓",
+    "Include my personal information": "Incluir mi información personal",
+    "Your username, your accounts, who you block, your profiles and the points. Never passwords.": "Tu usuario, tus cuentas, a quién bloqueas, tus perfiles y los puntos. Nunca contraseñas.",
+    "How they look in your live": "Cómo se ven en tu directo",
+    "Simple: the least memory": "Sencillas: la menor memoria",
+    "Animated": "Animadas",
+    "What they can buy": "Qué pueden comprar",
+    "Commands of the chat": "Comandos del chat",
+    "See theirs": "Ver los suyos",
+    "Who has the most": "Quién tiene más",
+    "Give to someone": "Dar a alguien",
+    "They can give points to each other": "Pueden darse puntos entre ellos",
+    "Show the answers in the “Alerts” overlay": "Mostrar las respuestas en el overlay «Alertas»",
+    "Add time to the timer": "Sumar tiempo al temporizador",
+    "Fireworks or hearts": "Fuegos artificiales o corazones",
+    "Seconds it adds to the timer": "Segundos que suma al temporizador",
+    "What moves": "Qué se mueve",
+    "Message on screen": "Mensaje en pantalla",
+    "One minute more": "Un minuto más",
+    "Nothing yet": "Nada todavía",
+    "Change": "Cambiar",
+    "First add what can come out of the wheel.": "Primero agrega lo que puede salir en la ruleta."
   }
 }

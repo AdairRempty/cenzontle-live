@@ -271,6 +271,10 @@ pub struct Rule {
     pub streamerbot: String,
     /// Spin the wheel.
     pub wheel: bool,
+    /// Seconds it adds to the timer.
+    pub timer: u32,
+    /// "fireworks" or "hearts": what moves in that overlay.
+    pub effect: String,
     /// Points it costs whoever types the command.
     pub cost: u32,
     /// Name of the counter it adds to.
@@ -828,6 +832,9 @@ impl Config {
             (&mut self.points.name, before.points, now.points),
             (&mut self.points.one, before.point, now.point),
             (&mut self.points.command, before.points_command, now.points_command),
+            (&mut self.points.top_command, before.top_command, now.top_command),
+            (&mut self.points.shop_command, before.shop_command, now.shop_command),
+            (&mut self.points.give_command, before.give_command, now.give_command),
         ] {
             if *current == before {
                 *current = now;
@@ -881,6 +888,10 @@ impl Config {
             r.vts = r.vts.trim().to_string();
             r.webhook = r.webhook.trim().to_string();
             r.keys = r.keys.trim().to_lowercase();
+            r.timer = r.timer.min(24 * 3600);
+            if !["fireworks", "hearts"].contains(&r.effect.as_str()) {
+                r.effect.clear();
+            }
             r.keys_ms = r.keys_ms.min(crate::game::MAX_HOLD_MS);
             r.minecraft = r.minecraft.trim().to_string();
             r.streamerbot = r.streamerbot.trim().to_string();
@@ -909,9 +920,9 @@ impl Config {
             self.obs_address = Self::default().obs_address;
         }
         let factory = languages::factory(&self.language);
-        self.someone = factory.someone;
         self.songs = self.songs.normalize(&factory.song_command, &factory.remove_command);
-        self.points = self.points.normalize(&factory.points, &factory.point, &factory.points_command);
+        self.points = self.points.normalize(&factory);
+        self.someone = factory.someone;
         self.style.lines = self.style.lines.clamp(1, 30);
         if self.style.look.len() > 20 || !self.style.look.bytes().all(|b| b.is_ascii_lowercase()) {
             self.style.look.clear();

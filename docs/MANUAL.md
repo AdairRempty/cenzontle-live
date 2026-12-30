@@ -253,6 +253,12 @@ middle of a live, open it again: everything goes on where it was.
 
 ![Wheel, duel between two teams, auction and points](games.webp)
 
+They come **simple**, which uses the least memory. At the top of **Games**, **How they look in your live** changes them to **Animated**:
+birds that pull a rope or race for votes, a wheel with lights, a gavel, a podium. It changes at once, and without pasting any link again.
+Each one takes up to 15 MB more in OBS, and going back to simple gives it back.
+
+![The same games, animated](animated.webp)
+
 #### Timer
 
 <img src="timer.webp" width="400" alt="The timer, its buttons and how much each thing adds">
@@ -357,15 +363,28 @@ TikTok does not say how long is left every time: then the clock does not show.
 
 #### Points
 
-<img src="points.webp" width="400" alt="Points: turning them on, what they are called, the command and who has them">
+<img src="points.webp" width="400" alt="Points: turning them on, what they are called, what they can buy and who has them">
 
 1. Turn them on. Your audience earns them by taking part.
 2. Give them a name, such as “coins”.
-3. With this command, each person sees theirs.
+3. Press what they can buy: a message on screen, a spin of the wheel, a sound, a minute more on the timer, fireworks or hearts. Each
+   one stays above with its command and its price, and you can change both. **Change** opens the rest: which sound, how long, how often.
 4. Here you see everyone, find someone by nick or @username, and give or take away with a click.
 
-In a rule for a command, **Price in points** makes it cost. If it cannot be done, such as an OBS scene with OBS closed, they are
-given back.
+Your audience writes these in the chat, and the answer shows in the overlay **Alerts**:
+
+| Command | What it does |
+| --- | --- |
+| `!points` | How many they have and their place |
+| `!top` | Who has the most |
+| `!shop` | What they can buy, with its command and its price |
+| `!give @ana 50` | Gives 50 of theirs to Ana |
+
+In **Commands of the chat** you can change them, stop people from giving points to each other, or leave the answers only for the voice. A
+gift never waits for these answers: they leave the screen as soon as it comes.
+
+Anything else can also be sold: in a rule for a command, fill in **Price in points**. Songs have theirs in **Songs**. If what they paid for
+cannot be done, such as an OBS scene with OBS closed or a song that you decline, they are given back.
 
 ### Use commands in Minecraft
 
@@ -546,19 +565,18 @@ If it says that another program already uses them, choose others. For a Stream D
 
 ### Move to another computer
 
-![Backup: saving a copy and restoring it](backup.webp)
+![Backup: exporting and importing](backup.webp)
 
-In **Settings** › **Backup**, save a copy (1). On the other computer, restore it in the same place (2). It takes your settings and
+In **Settings** › **Backup**, press **Export** (1). On the other computer, press **Import** in the same place (2). It takes your settings and
 everyone's points. It does not take passwords, Spotify's permission, voices or the history.
-
-![What to save: if it is for someone else, everything or only the settings](backup-what.webp)
-
-- **Everything** (2) also takes your sounds, images and videos, in a .zip. **Only the settings** (3) leaves them out. Restoring asks the same.
-- **It is for someone else** (1) leaves out your username, your accounts, who you block, your profiles and the points, and takes only the
-  files that your rules use. Whoever restores it keeps their own.
-- If a file with the same name is already there and is not the same, both stay.
-
 Nor the addresses of your webhooks, because whoever has one can use it: on another computer, type them again in your rules.
+
+![What to export: with or without personal information, everything or only the settings](backup-what.webp)
+
+- **Everything** (2) also takes your sounds, images and videos, in a .zip. **Only the settings** (3) leaves them out. Importing asks the same.
+- **Include my personal information** (1) is your username, your accounts, who you block, your profiles and the points. To give it to
+  someone, untick it: then it takes only the files that your rules use, and whoever imports it keeps their own information.
+- If a file with the same name is already there and is not the same, both stay.
 
 ### Update or remove it
 

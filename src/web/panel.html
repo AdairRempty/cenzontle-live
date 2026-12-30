@@ -181,6 +181,10 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   ul.list > li > :first-child { flex: 1 1 14em; min-width: 0; overflow-wrap: anywhere; }
   #shortcuts li { flex-wrap: nowrap; }
   #shortcuts li > input { flex: none; width: 11em; max-width: 45%; }
+  #shop > li > :first-child { flex-basis: 7em; }
+  #shop > li > .row { flex: 1 0 100%; flex-wrap: nowrap; }
+  #shop input { min-width: 0; }
+  #shop [type=number] { width: 6em; }
   ul.list.double > li { flex-wrap: nowrap; }
   #urls > li:has(.effect) { flex-wrap: wrap; }
   #urls .effect { flex: 1 0 100%; order: 1; font-size: .9em; }
@@ -578,6 +582,9 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
 
     <div data-page="activities">
       <h2>Games</h2>
+      <div class="box" data-for-overlay style="margin-bottom: 14px"><label>How they look in your live <select name="effects.games">
+        <option value="light">Simple: the least memory</option>
+        <option value="animated"></option></select></label></div>
       <div class="boxes columns">
         <div class="box" data-for-overlay>
           <h3>Stream timer</h3>
@@ -657,8 +664,20 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
             <div class="fields">
               <label>What they are called <input name="points.name"></label>
               <label>A single one <input name="points.one"></label>
-              <label>Command <input name="points.command"></label>
             </div>
+            <h4>What they can buy</h4>
+            <ul id="shop" class="list"></ul>
+            <div id="shop-add" class="row"></div>
+            <details><summary>Commands of the chat</summary>
+              <div class="fields" style="margin-top: 10px">
+                <label>See theirs <input name="points.command"></label>
+                <label>Who has the most <input name="points.top_command"></label>
+                <label>What they can buy <input name="points.shop_command"></label>
+                <label>Give to someone <input name="points.give_command"></label>
+              </div>
+              <label><input type="checkbox" name="points.give">They can give points to each other</label>
+              <label data-for-overlay><input type="checkbox" name="points.on_screen">Show the answers in the “Alerts” overlay</label>
+            </details>
             <details><summary>How many each thing gives</summary>
               <div class="fields" style="margin-top: 10px">
                 <label>Per message <input type="number" name="points.per_message" min="0" step="any" required></label>
@@ -704,6 +723,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
             <label>Request command <input name="songs.command" required></label>
             <label>Remove command <input name="songs.remove_command" required></label>
             <label>Required gift <input name="songs.gift" list="gifts-list" placeholder="none"></label>
+            <label id="songs-cost">Price in points <input type="number" name="songs.cost" min="0" required></label>
             <label>Songs in the list <input type="number" name="songs.max" min="1" max="100" required></label>
           </div>
           <label><input type="checkbox" name="songs.approve">I approve each one</label>
@@ -905,8 +925,8 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
         <h3>Backup</h3>
         <p class="note">Of your settings, and also of your sounds, images and videos if you want. It leaves without your webhook addresses.</p>
         <div class="row">
-          <button type="button" id="backup" data-icon="download">Save a copy</button>
-          <button type="button" id="restore" data-icon="upload">Restore a copy</button>
+          <button type="button" id="backup" data-icon="download">Export</button>
+          <button type="button" id="restore" data-icon="upload">Import</button>
           <input type="file" id="restore-file" hidden accept=".json,.zip,application/json,application/zip">
         </div>
       </div>
@@ -1043,6 +1063,7 @@ function openIt() {
   openScene(asked === "overlays");
   if (asked === "history-page") attempt(showHistory);
   if (asked === "settings") attempt(showProfiles);
+  if (asked === "activities" && config.rules) setShop();
   if (asked === "settings" && environment.can_remote) attempt(showRemote); else openRemote(false);
   if (["gifts", "alerts", "songs", "activities"].includes(asked)) attempt(loadGifts);
   if (asked === "alerts" && panel?.obs?.phase === "connected") attempt(async () => { await loadOBS(); await send("/obs-refresh"); });
@@ -1229,6 +1250,7 @@ function paint() {
   setPronunciation();
   setRules();
   setReminders();
+  setShop();
   setGiftGoals();
   setQuestions();
   setSounds();
@@ -1254,7 +1276,7 @@ function updatePreviews() {
   $("#only-if-they-stay").hidden = !form.elements.read_joins.checked;
   for (const c of document.querySelectorAll(".own-colors")) c.hidden = !form.elements[`style.overlays.${editing}.own_colors`].checked;
   $("#on-close").hidden = environment.windows && form.elements.panel_in_browser.checked;
-  $("#quiz-prize").hidden = $("#with-points").hidden = !form.elements["points.enabled"].checked;
+  $("#quiz-prize").hidden = $("#with-points").hidden = $("#songs-cost").hidden = !form.elements["points.enabled"].checked;
   setVoiceUse();
   showPhrases();
   checkLimits();
@@ -1303,7 +1325,7 @@ async function save() {
   flash(t("Saved ✓"));
 }
 document.addEventListener("change", e => {
-  if (e.target.form !== form || !e.target.name && !e.target.closest("#rules, #sounds, #reminders, #gift-goals, #questions, .limit")) return;
+  if (e.target.form !== form || !e.target.name && !e.target.closest("#rules, #shop, #sounds, #reminders, #gift-goals, #questions, .limit")) return;
   accountChanged(e.target);
   updatePreviews();
   attempt(async () => {
@@ -2040,6 +2062,8 @@ const ACTIONS = {
   screen: { name: "Alert on screen", empty: { seconds: 0, image: "" }, first: { seconds: 5 } },
   phrase: { name: "Phrase", empty: { phrase: "" } },
   wheel: { name: "Spin the wheel", empty: { wheel: false }, first: { wheel: true }, available: () => config.wheel.length },
+  timer: { name: "Add time to the timer", empty: { timer: 0 }, first: { timer: 60 } },
+  effect: { name: "Fireworks or hearts", empty: { effect: "" }, first: { effect: "hearts" } },
   obs: { name: "OBS", empty: { obs: "", obs_target: "", obs_seconds: 0 }, first: { obs: "scene", obs_seconds: 10 }, available: () => config.obs },
   vts: { name: "VTube Studio", empty: { vts: "" }, available: () => !environment.no_speakers },
   keys: { name: "Press keys", empty: { keys: "", keys_ms: 0 }, available: () => environment.windows && !environment.no_speakers },
@@ -2053,7 +2077,7 @@ const ACTIONS = {
   cost: { name: "Price in points", empty: { cost: 0 }, first: { cost: 100 }, available: r => config.points.enabled && r.when === "chat" },
 };
 /** What nobody would see on a phone by itself. */
-const IN_AN_OVERLAY = ["screen", "wheel", "counter", "label"];
+const IN_AN_OVERLAY = ["screen", "wheel", "timer", "effect", "counter", "label"];
 const uses = (r, action) => ACTIONS[action].used?.(r) ?? Object.entries(ACTIONS[action].empty).some(([k, empty]) => r[k] !== empty);
 /** The rules that are open, with the actions just added to each one even if they are still empty. */
 const openOnes = new Map();
@@ -2172,7 +2196,7 @@ function keysOf(e) {
 const summary = r => [t(WHEN[r.when] ?? r.when), r.filter, r.min > 0 && "≥ " + r.min, r.who && t(GROUPS[r.who] ?? r.who)].filter(Boolean).join(" · ");
 /** What it does, to recognize it among many without opening it. */
 function does(r) {
-  const sounds = r.sounds.files.map(f => fileName(f).replace(/\.wav$/, "")), others = ["phrase", "wheel", "obs", "vts", "keys", "minecraft", "streamerbot", "webhook", "counter"].filter(a => uses(r, a));
+  const sounds = r.sounds.files.map(f => fileName(f).replace(/\.wav$/, "")), others = ["phrase", "wheel", "timer", "effect", "obs", "vts", "keys", "minecraft", "streamerbot", "webhook", "counter"].filter(a => uses(r, a));
   return [sounds.slice(0, 3).join(", ") + (sounds.length > 3 ? ` +${sounds.length - 3}` : ""), ...others.map(a => t(ACTIONS[a].name))].filter(Boolean).join(" · ");
 }
 const ruleBox = i => $(`#rules [data-rule="${i}"]`);
@@ -2190,6 +2214,7 @@ function setRules() {
         if (key === "when") r.filter = ""; // a gift is not a command, nor a person
         if (key === "filter" && AIMED.includes(r.when) && r.filter.trim()) control.value = r.filter = "@" + r.filter.trim().replace(/^@/, "");
         describe();
+        if (key === "effect") config.effects[r.effect] = true; // off, it would do nothing
         if (key === "obs") {
           if (OBS_LIST[r.obs]?.[1] !== ruleBox(i)?.querySelector("[data-obs]")?.dataset.obs) r.obs_target = ""; // a scene is not a source
         }
@@ -2220,6 +2245,8 @@ function setRules() {
       }), field("seconds", "Seconds on screen", undefined, { ...numeric, max: 60 })],
       phrase: () => [wide(field("phrase", "Phrase", undefined, { placeholder: t("empty = the usual one") }))],
       wheel: () => [el("span", { textContent: t("Spin the wheel") })],
+      timer: () => [field("timer", "Seconds it adds to the timer", undefined, { ...numeric, max: 86400 })],
+      effect: () => [field("effect", "What moves", el("select", {}, ...["fireworks", "hearts"].map(m => new Option(`${t(MOVES[m])} · ${upTo(m)}`, m))))],
       obs() {
         const on = OBS_LIST[r.obs], s = el("select");
         const what = field("obs", "OBS", el("select", {}, ...Object.entries(IN_OBS).map(([v, n]) => new Option(t(n), v))));
@@ -2260,6 +2287,7 @@ function setRules() {
     const missing = Object.keys(ACTIONS).filter(a => !shown.includes(a) && !(environment.android && IN_AN_OVERLAY.includes(a)) && (ACTIONS[a].available?.(r) ?? true));
     const change = (action, values, focus) => {
       Object.assign(r, values);
+      if (values?.effect) turnOn(values.effect);
       openOnes.set(r, recent);
       redraw(focus);
       attempt(save);
@@ -2316,8 +2344,9 @@ $("#rule-search").oninput = findRules;
 onEnter($("#rule-search"), { click: findRules });
 const testRule = r => r.when === "goal" ? send("/test-goal")
   : send("/simulate", { kind: r.when, who: AIMED.includes(r.when) ? r.filter : "", message: (AIMED.includes(r.when) ? "" : r.filter) + " " + $("#test").value, gift: r.filter || "Rose", count: r.when === "likes" ? r.min : 1, diamonds: r.min });
+const emptyRule = when => Object.assign({ when, filter: "", min: 0 }, ...Object.values(ACTIONS).map(a => a.empty));
 $("#new-rule").onclick = () => {
-  const r = Object.assign({ when: "gift", filter: "", min: 0 }, ...Object.values(ACTIONS).map(a => a.empty), environment.android ? {} : ACTIONS.screen.first);
+  const r = Object.assign(emptyRule("gift"), environment.android ? {} : ACTIONS.screen.first);
   config.rules.push(r);
   openOnes.set(r, new Set(["sound", "phrase"]));
   $("#rule-search").value = "";
@@ -2325,6 +2354,60 @@ $("#new-rule").onclick = () => {
   ruleBox(config.rules.length - 1).querySelector("select").focus();
   attempt(save);
 };
+
+// ---- What points buy: rules for a command with a price ----
+const MOVES = { fireworks: "Fireworks", hearts: "Hearts" };
+function turnOn(effect) {
+  config.effects[effect] = true;
+  form.elements["effects." + effect].checked = true;
+}
+/** Ready with one click. Each one, the button and how its rule starts. */
+const REWARDS = {
+  message: ["Message on screen", () => ({ cost: 50, phrase: factory.phrases.chat, seconds: environment.android ? 0 : 6, wait_each: 30 })],
+  wheel: ["Spin the wheel", () => ({ cost: 100, wheel: true })],
+  sound: ["Sound", () => ({ cost: 30, sounds: { ...noSounds(), files: [":applause", ":drums", ":sad"] }, wait: 10 })],
+  timer: ["One minute more", () => ({ cost: 200, timer: 60 })],
+  fireworks: ["Fireworks", () => ({ cost: 300, effect: "fireworks", wait: 10 })],
+  hearts: ["Hearts", () => ({ cost: 40, effect: "hearts", wait: 5 })],
+};
+/** As its button calls it, if it does nothing else. */
+const sold = r => r.effect ? t(MOVES[r.effect]) : /\{/.test(r.phrase) && r.seconds ? t("Message on screen") : does(r);
+const isSold = r => r.when === "chat" && r.cost > 0;
+function setShop() {
+  $("#shop").replaceChildren(...config.rules.filter(isSold).map(r => {
+    const i = config.rules.indexOf(r), what = r.label || sold(r) || t("Nothing yet");
+    const field = (key, text, extra) => {
+      const control = el("input", { value: r[key], ...extra });
+      control.ariaLabel = `${t(text)}: ${what}`;
+      control.dataset.key = key;
+      control.addEventListener("change", () => {
+        r[key] = key === "cost" ? Math.max(1, Math.round(Number(control.value) || 1)) : control.value.trim() || r[key];
+        control.value = r[key];
+        setRules();
+      });
+      return control;
+    };
+    return el("li", {}, el("span", { textContent: what }),
+      buttonFor("Change", what, () => { openOnes.set(r, openOnes.get(r) ?? new Set()); setRules(); location.hash = "alerts"; setTimeout(() => { ruleBox(i)?.scrollIntoView(); ruleBox(i)?.querySelector("select")?.focus(); }); }),
+      buttonFor("Remove", what, () => remove(what, () => config.rules.splice(config.rules.indexOf(r), 1))),
+      el("div", { className: "row" }, field("filter", "Command", { className: "grows" }), field("cost", "Price in points", { type: "number", min: 1 }), el("span", { textContent: config.points.name })));
+  }));
+  $("#shop-add").replaceChildren(...Object.entries(REWARDS).filter(([k]) => !environment.android || ["message", "sound"].includes(k)).map(([k, [name, start]]) => {
+    const command = factory.shop[k], effect = EFFECTS[k] && !config.effects[k];
+    return buttonWith("add", name, () => {
+      if (k === "wheel" && !config.wheel.length) {
+        notify(t("First add what can come out of the wheel."));
+        return $("#wheel input").focus();
+      }
+      config.rules.push({ ...emptyRule("chat"), filter: command, ...start() });
+      if (EFFECTS[k]) turnOn(k);
+      setRules();
+      setShop();
+      $("#shop > :last-child [data-key=cost]").focus();
+      attempt(save);
+    }, { className: "small", hidden: config.rules.some(r => r.when === "chat" && r.filter === command), title: effect ? upTo(k) : "", "data-reward": k });
+  }));
+}
 
 // ---- Activities ----
 $("#raffle-open").onclick = () => attempt(() => send("/raffle", { word: $("#raffle-word").value })).then(() => now.hurry());
@@ -2917,8 +3000,9 @@ const OVERLAYS = {
   jar: "Gift jar", fireworks: "Fireworks", hearts: "Hearts",
 };
 /** Those that move just for show, and the memory that was measured in each one: see docs/ARCHITECTURE.md. */
-const EFFECTS = { jar: 60, fireworks: 25, hearts: 40 };
-const upTo = m => t("up to {n} MB more in OBS").replace("{n}", EFFECTS[m]);
+const EFFECTS = { jar: 60, fireworks: 25, hearts: 40 }, GAMES = 15;
+const upTo = m => t("up to {n} MB more in OBS").replace("{n}", EFFECTS[m] ?? GAMES);
+$("[name='effects.games']").options[1].text = `${t("Animated")}: ${upTo()}`;
 /** `r` changes with every copy: when a different link is pasted, LIVE Studio reloads the overlay. */
 function urlOf(m) { return link(m, `${$("#green").checked ? "&background=green" : ""}&r=${Date.now().toString(36)}`); }
 $("#main-view").onclick = () => open(urlOf("scene") + "&view", "_blank");

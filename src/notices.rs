@@ -4,6 +4,7 @@ use crate::config::{Config, Rule};
 use crate::text::{clean, readable, undecorated, without_accents};
 use crate::tiktok::{Event, Kind, Person};
 use crate::{gifts, languages, moderation, people, phonetics, voice};
+use std::borrow::Cow;
 use std::collections::HashMap;
 
 /// What to read for an event. `key`: what is compared to avoid reading repeats; None if it is important and
@@ -110,8 +111,24 @@ pub fn fill_in(template: &str, data: &[(&str, String, i64)]) -> String {
     output + rest
 }
 
+/// The event without the command of the rule: in "!say hello", the message is "hello".
+pub fn without_command<'a>(e: &'a Event, r: &Rule) -> Cow<'a, Event> {
+    match &e.kind {
+        Kind::Chat(t) if r.when == "chat" && !r.filter.is_empty() => {
+            let rest = without_prefix(t, &r.filter).unwrap_or(t).to_string();
+            Cow::Owned(Event { who: e.who.clone(), kind: Kind::Chat(rest) })
+        }
+        _ => Cow::Borrowed(e),
+    }
+}
+
+/// Whether a phrase says what the person wrote.
+pub fn has_message(phrase: &str) -> bool {
+    phrase.split('{').skip(1).any(|p| p.split('}').next().and_then(languages::variable) == Some("message"))
+}
+
 /// The message without the command it starts with. None if it does not start like that.
-fn without_prefix<'a>(text: &'a str, prefix: &str) -> Option<&'a str> {
+pub fn without_prefix<'a>(text: &'a str, prefix: &str) -> Option<&'a str> {
     let text = text.trim_start();
     if prefix.is_empty() {
         return Some(text);
@@ -173,7 +190,7 @@ fn says_blocked(text: &str, c: &Config) -> bool {
 /// kind of notice is on.
 pub fn reading(e: &Event, c: &Config, rule: Option<&Rule>) -> Option<Reading> {
     if let Some(r) = rule.filter(|r| !r.phrase.trim().is_empty()) {
-        return Some(Reading { text: phrase(e, c, Some(&r.phrase), true), key: None });
+        return Some(Reading { text: phrase(&without_command(e, r), c, Some(&r.phrase), true), key: None });
     }
     let read = match &e.kind {
         Kind::Chat(_) => c.read_chat && people::is_heard(&e.who, c),

@@ -81,6 +81,10 @@ size, or change everything with your own CSS.
 
 ![Marble race, gift jar, fireworks and hearts](docs/effects.webp)
 
+They come simple, to use the least memory. If your computer can take it, turn on the animated ones:
+
+![The same games, animated: birds that pull a rope or race for votes, a wheel with lights and a gavel](docs/animated.webp)
+
 A gift can spin the wheel, give to a team, bid, add minutes to the timer, change the scene in OBS, press a key in your
 game or call a monster in Minecraft.
 
@@ -126,6 +130,7 @@ nothing to install. On Android it also works on its own, without a computer.
 | Windows: the panel's own window | 120 to 140 MB | Only while it is open |
 | Robotic voice | Almost none | While it speaks |
 | Natural voice | 100 to 190 MB | While it speaks, and up to 45 s later |
+| Animated games | Up to 15 MB each, in OBS | Only if you turn them on |
 
 What you do not use is not loaded: OBS, songs, points or the games cost nothing while they are off. **To use the least:**
 close the panel once everything is ready, or tick “Open this panel in my browser” if you always have one open.

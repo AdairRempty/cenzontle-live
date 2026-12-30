@@ -1,7 +1,7 @@
 // The images in the README and the guides, taken from the real app with the simulated live:
 //   cargo build --release && node tests/screenshots.js
 // In English they go to docs/ and in Spanish to docs/es/. Each language is a run of its own: `screenshots.js es`.
-// `screenshots.js es <program> steps` only takes those of the steps of the manual, which are the quickest.
+// `screenshots.js es <program> steps` only takes those of the steps of the manual, which are the quickest, and `animated` that of the animated games.
 const { spawn } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 const { chromium } = require('playwright');
 if (!['en', 'es'].includes(process.argv[2])) {
@@ -24,6 +24,8 @@ const closeIt = () => children.forEach(h => h.kill());
 /** Phone frame around a screenshot or a document. */
 const phone = (inside, wide, high) => `<div style="width:${wide}px;height:${high}px;border:9px solid #05060a;outline:2px solid #4a4e5c;border-radius:38px;overflow:hidden;box-shadow:0 24px 70px #000b;position:relative;flex:none;background:#16171b">${inside}</div>`;
 const image = (png, style) => `<img src="data:image/png;base64,${png.toString('base64')}" style="display:block;${style}">`;
+const layer = (m, style) => `<iframe src="${U}/overlay?m=${m}" style="position:absolute;border:0;${style}"></iframe>`;
+const card = (m, name, style) => `<div style="position:relative;border:1px solid #ffffff22;border-radius:16px;background:#0007;overflow:hidden;${style}"><div style="padding:14px 18px;font-weight:600;color:#cfd2dc">${name}</div>${layer(m, 'left:8px;right:0;top:46px;width:calc(100% - 16px);height:calc(100% - 52px)')}</div>`;
 const BACKGROUND = 'margin:0;height:100vh;font:16px sans-serif;color:#fff;background:radial-gradient(90% 120% at 15% 0,#4a2440,transparent 60%),radial-gradient(80% 120% at 95% 100%,#163f49,transparent 60%),#121318';
 
 (async () => {
@@ -103,7 +105,7 @@ const BACKGROUND = 'margin:0;height:100vh;font:16px sans-serif;color:#fff;backgr
     step('duel', 'activities', '#duel', ['#duel label:nth-of-type(1) input', '#duel label:nth-of-type(2) input', '#duel button']),
     step('auction', 'activities', '#auction', ['#auction input', '#auction button']),
     step('credits', 'activities', '#credits', ['#credits button', '[name="credits.message"]', 'label:has([name="credits.after_timer"])']),
-    step('points', 'activities', box('[name="points.enabled"]'), ['label:has([name="points.enabled"])', '[name="points.name"]', '[name="points.command"]', '#points-people summary']),
+    step('points', 'activities', box('[name="points.enabled"]'), ['label:has([name="points.enabled"])', '[name="points.name"]', '#shop-add', '#points-people summary'], { before: async p => { for (const k of ['message', 'timer']) await p.click(`[data-reward=${k}]`); } }),
     step('minecraft', 'activities', box('#minecraft-connect'), ['[name=minecraft_address]', '#minecraft-password', '#minecraft-connect']),
     step('requests', 'songs', box('[name="songs.command"]'), ['[name="songs.command"]', '[name="songs.gift"]', 'label:has([name="songs.approve"])', '.audience:has([name="songs.who.everyone"])']),
     step('guide', 'start', '#first-steps', []),
@@ -138,8 +140,9 @@ const BACKGROUND = 'margin:0;height:100vh;font:16px sans-serif;color:#fff;backgr
   const place = (x, y, wide, tall) => ({ x, y, wide, tall });
   await send('/config', { scene: { shape: 'tall', places: { alerts: place(7, 11, 86, 14), goals: place(7, 26, 42, 16), gifters: place(51, 26, 42, 16), feed: place(7, 44, 60, 25) } } });
   // Four at a time, as each one only looks.
-  await Promise.all([0, 1, 2, 3].map(async n => { for (let i = n; i < inOrder.length; i += 4) await inOrder[i](); }));
+  if (process.argv[4] !== 'animated') await Promise.all([0, 1, 2, 3].map(async n => { for (let i = n; i < inOrder.length; i += 4) await inOrder[i](); }));
   if (process.argv[4] === 'steps') return b.close();
+  if (process.argv[4] === 'animated') return animated();
 
   await send('/timer');
   await send('/poll', { question: say('What do we play today?', '¿Qué jugamos hoy?'), options: ['Minecraft', 'Mario Kart'] });
@@ -160,6 +163,24 @@ const BACKGROUND = 'margin:0;height:100vh;font:16px sans-serif;color:#fff;backgr
     await c.close();
   }
 
+  /** The last one, as it leaves the games changed. */
+  async function animated() {
+    await send('/config', { effects: { games: 'animated' } });
+    for (const what of ['duel', 'auction', 'poll', 'race']) await send(`/${what}-remove`);
+    await send('/poll', { question: say('What do we play today?', '¿Qué jugamos hoy?'), options: ['Minecraft', 'Mario Kart'] });
+    await send('/duel', { teams: [{ name: say('Red', 'Rojo'), gift: 'Rose' }, { name: say('Blue', 'Azul'), gift: 'Finger Heart' }], minutes: 5 });
+    await send('/auction', { item: say('A drawing', 'Un dibujo'), minutes: 5 });
+    await send('/race', { word: say('me', 'yo') });
+    await send('/quiz', { game: 'letters' });
+    for (let i = 0; i < 50 && (await fetch(U + '/state?m=race').then(r => r.json())).data.runners.length < 5; i++) await sleepFor(500);
+    await send('/race-start');
+    await send('/wheel');
+    await sleepFor(1000);
+    await compose('animated.webp', 1280, 860, `<div style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:18px;padding:30px 40px;height:800px">
+      ${[['wheel', say('Wheel', 'Ruleta')], ['race', say('Marble race', 'Carrera de canicas')], ['auction', say('Auction', 'Subasta')], ['duel', say('Duel', 'Duelo')], ['poll', say('Poll', 'Encuesta')], ['quiz', say('Chat game', 'Juego de chat')]].map(([m, n]) => card(m, n, '')).join('')}</div>`);
+    await b.close();
+  }
+
   const live = await capture('/mobile', 390, 800), desktop = await capture('/#voice', 1280, 860);
   await compose('cover.webp', 1280, 720, `<div style="position:absolute;left:50px;top:22px;border-radius:12px;overflow:hidden;outline:1px solid #4a4e5c;box-shadow:0 24px 70px #000a">${image(desktop, 'width:1010px')}</div>
     <div style="position:absolute;right:46px;top:84px">${phone(image(live, 'width:100%'), 270, 552)}</div>`);
@@ -171,7 +192,6 @@ const BACKGROUND = 'margin:0;height:100vh;font:16px sans-serif;color:#fff;backgr
   await compose('phone.webp', 1280, 640, `<div style="display:flex;justify-content:center;gap:34px;padding-top:38px">${screens.map(x => phone(image(x, 'width:100%'), 268, 548)).join('')}</div>`);
 
   // The real overlays, placed over a drawn live.
-  const layer = (m, style) => `<iframe src="${U}/overlay?m=${m}" style="position:absolute;border:0;${style}"></iframe>`;
   const person = `<svg viewBox="0 0 330 640" style="position:absolute;inset:0;width:100%;height:100%"><defs><linearGradient id="a" x2="0" y2="1"><stop stop-color="#3b2a6b"/><stop offset="1" stop-color="#b2456e"/></linearGradient></defs><rect width="330" height="640" fill="url(#a)"/><circle cx="60" cy="110" r="70" fill="#ffffff12"/><circle cx="290" cy="220" r="95" fill="#ffffff10"/><path d="M45 640c0-150 40-215 120-215s120 65 120 215z" fill="#241a3d"/><circle cx="165" cy="330" r="66" fill="#f0b795"/><path d="M95 335c-8-75 25-105 70-105s80 30 70 105c-12-45-35-58-70-58s-58 13-70 58z" fill="#2b1b33"/><path d="M98 322a67 67 0 0 1 134 0" fill="none" stroke="#e8e8f0" stroke-width="9"/><rect x="88" y="315" width="20" height="38" rx="9" fill="#e8e8f0"/><rect x="222" y="315" width="20" height="38" rx="9" fill="#e8e8f0"/></svg>`;
   await compose('overlays.webp', 1280, 720, `<div style="display:flex;gap:44px;align-items:center;padding:36px 60px">
     ${phone(person + layer('goals', 'left:0;top:14px;width:100%;height:230px;zoom:.62') + layer('alerts', 'left:0;top:150px;width:100%;height:200px;zoom:.8') + layer('feed', 'left:0;bottom:0;width:100%;height:330px;zoom:.72'), 330, 640)}
@@ -179,7 +199,6 @@ const BACKGROUND = 'margin:0;height:100vh;font:16px sans-serif;color:#fff;backgr
 
   await send('/wheel');
   await sleepFor(1500);
-  const card = (m, name, style) => `<div style="position:relative;border:1px solid #ffffff22;border-radius:16px;background:#0007;overflow:hidden;${style}"><div style="padding:14px 18px;font-weight:600;color:#cfd2dc">${name}</div>${layer(m, 'left:8px;right:0;top:46px;width:calc(100% - 16px);height:calc(100% - 52px)')}</div>`;
   await compose('games.webp', 1280, 640, `<div style="display:grid;grid-template-columns:470px 1fr 1fr;grid-template-rows:1fr 1fr;gap:18px;padding:36px 60px;height:568px">
     ${card('wheel', say('Wheel', 'Ruleta'), 'grid-row:1/3')}${card('duel', say('Duel', 'Duelo'), 'grid-column:2/4')}${card('auction', say('Auction', 'Subasta'), '')}${card('points', say('Points', 'Puntos'), '')}</div>`);
 
@@ -254,5 +273,5 @@ const BACKGROUND = 'margin:0;height:100vh;font:16px sans-serif;color:#fff;backgr
     await p.click('.account[data-platform=twitch] summary');
   });
   await part('person.webp', 'read', '#robot', p => p.addStyleTag({ content: '#robot[hidden] { display: block !important }' }));
-  await b.close();
+  await animated();
 })().then(closeIt, e => { closeIt(); console.error(e); process.exit(1); });

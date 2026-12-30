@@ -5,6 +5,27 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions
 [Semantic Versioning](https://semver.org).
 
+## [1.2.4] - 2026-12-30
+
+### Added
+
+- The wheel, duels, auctions, polls, giveaways, chat games, the marble race and the battle scoreboard can be **animated**: birds that pull a
+  rope or race for votes, a wheel with lights, a gavel, a podium. They come simple, which uses the least memory, and it is changed in
+  **Games**. Each one takes up to 15 MB more in OBS.
+- **Points can be spent on more things**, ready with one click: a message on screen, the wheel, a sound, a minute more on the timer, fireworks
+  or hearts. Songs can have a price too, given back if they will not play.
+- Commands for the chat, with the answer on the screen: `!top`, `!shop`, `!give @ana 50`, and `!points` with their place.
+- Two new actions for any rule: add time to the timer, and fireworks or hearts.
+
+### Changed
+
+- In a rule for a command, `{message}` no longer includes the command: with `!say hello`, it is “hello”.
+- The backup says **Export** and **Import**, and asks whether to include your personal information, instead of who it is for.
+
+### Fixed
+
+- Closing the app just as TikTok's window opened could leave that window, or its data, behind.
+
 ## [1.2.3] - 2026-12-28
 
 ### Added
