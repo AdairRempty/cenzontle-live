@@ -17,6 +17,9 @@ const app = spawn(process.argv[2] ?? path.join(__dirname, '../target/release/cen
     if (i > 60) throw new Error('the app does not answer');
     await new Promise(r => setTimeout(r, 250));
   }
+  // With something in the main overlay, so that its editor has everything that can be used in it.
+  const frame = (x, y, wide, tall) => ({ frame: { x, y, wide, tall } });
+  await fetch(U + '/config', { method: 'POST', headers: { 'X-Panel': '1' }, body: JSON.stringify({ scene: { places: { goals: frame(76, 173, 500, 200), feed: frame(76, 500, 700, 500), gifters: { ...frame(600, 173, 327, 387), locked: true } }, order: ['goals', 'gifters', 'feed'] } }) });
   const b = await chromium.launch({ executablePath: process.env.CHROME });
   let bad = 0;
   const both = ['/help', '/terms', '/overlay?m=goals&view'];

@@ -110,16 +110,16 @@ async function layers(p, shape, b, U) {
   const picture = p.frames().find(f => f.url().includes('m=scene'));
   for (const m of all) {
     await p.click(`#layers [data-layer=${m}][data-act=choose]`);
-    const { front, sliders, box } = await p.evaluate(m => {
+    const { front, numbers, box } = await p.evaluate(m => {
       const e = document.querySelector(`.piece[data-m=${m}]`);
       if (!e) return { box: 'none' };
       e.scrollIntoView({ block: 'center' });
       const r = e.getBoundingClientRect();
-      return { box: r.width > 10 && r.height > 8 ? '' : `${r.width}x${r.height}`, sliders: document.querySelectorAll('#chosen input[type=range]').length, front: document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.piece') === e };
+      return { box: r.width > 10 && r.height > 8 ? '' : `${r.width}x${r.height}`, numbers: document.querySelectorAll('#chosen [data-number]').length, front: document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.piece') === e };
     }, m);
     if (box) wrong(`the box of ${m}: ${box}`);
     if (!front) wrong(`${m} can't be reached with the mouse`);
-    if (!(sliders >= 4)) wrong(`${m} has no sliders`);
+    if (!(numbers >= 3)) wrong(`${m} has no numbers for its size and its place`);
     if (!await picture.evaluate(m => document.querySelector(`iframe[name=${m}]`)?.contentDocument.getElementById(m)?.childNodes.length, m) && !['fireworks'].includes(m)) wrong(`nothing of ${m} is seen in the picture`);
   }
   const order = await p.evaluate(() => config.scene.order.join());
@@ -153,14 +153,15 @@ const measure = all => Object.fromEntries(all.map(m => {
   return [m, { letters, out: out.map(n => n / letters) }];
 }));
 
-/** With any box, everything has to be inside, with letters as large as fit. */
+/** What was placed before 1.2.5: with any room, everything has to be inside of it, with letters as large as fit. And since then: wherever
+    it is put, everything is inside of the live, with the letters that were chosen. */
 async function sizes(all, shape, b, U) {
   const p = await b.newPage({ viewport: shape === 'wide' ? { width: 1920, height: 1080 } : { width: 1080, height: 1920 } }), before = {};
   const { config } = await fetch(U + '/config').then(r => r.json());
+  const put = places => fetch(U + '/config', { method: 'POST', headers: { 'X-Panel': '1' }, body: JSON.stringify({ scene: { ...config.scene, places } }) });
   await p.goto(U + '/overlay?m=scene&view');
   for (const [wide, tall] of [[100, 100], [30, 20], [100, 12], [18, 60], [12, 9]]) {
-    const places = Object.fromEntries(all.map(m => [m, { x: 0, y: 0, wide, tall }]));
-    await fetch(U + '/config', { method: 'POST', headers: { 'X-Panel': '1' }, body: JSON.stringify({ scene: { ...config.scene, places } }) });
+    await put(Object.fromEntries(all.map(m => [m, { x: 0, y: 0, wide, tall }])));
     await p.waitForFunction(([all, w]) => all.every(m => {
       const inside = frameOf(m)?.contentWindow;
       return inside?.document.getElementById(m)?.childNodes.length && Math.abs(inside.innerWidth - innerWidth * w / 100) < 2;
@@ -184,6 +185,22 @@ async function sizes(all, shape, b, U) {
       if (!wrong.length || Date.now() > until) break;
     }
     for (const w of wrong) bad.add(`${shape}: ${w}`);
+  }
+  const [W, H] = shape === 'wide' ? [1920, 1080] : [1080, 1920];
+  for (const [across, down] of [[0, 0], [.5, .5], [1, 1]]) {
+    await put(Object.fromEntries(all.map(m => [m, { frame: { x: across * (W - 300), y: down * (H - 200), wide: 300, tall: 200, letters: 100 } }])));
+    let wrong;
+    for (const until = Date.now() + 10000; ; await pause(300)) {
+      wrong = await p.evaluate(all => all.flatMap(m => {
+        const f = frameOf(m), e = f?.contentDocument?.getElementById(m);
+        if (!e?.childNodes.length) return m === 'fireworks' ? [] : [`${m} is not seen`];
+        const o = f.getBoundingClientRect(), r = BOXES.includes(m) ? new DOMRect(0, 0, o.width, o.height) : e.getBoundingClientRect(), letters = parseFloat(f.contentDocument.documentElement.style.getPropertyValue('--size'));
+        return [...o.x + r.x < -1 || o.y + r.y < -1 || o.x + r.right > innerWidth + 1 || o.y + r.bottom > innerHeight + 1 ? [`${m} gets out of the live`] : [],
+          ...!BOXES.includes(m) && Math.abs(letters - 44) > .6 ? [`the letters of ${m} are not those that were chosen: ${letters}`] : []];
+      }), all);
+      if (!wrong.length || Date.now() > until) break;
+    }
+    for (const w of wrong) bad.add(`${shape}, put at ${100 * across} %: ${w}`);
   }
   await p.close();
 }

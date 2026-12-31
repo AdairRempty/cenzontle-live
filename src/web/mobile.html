@@ -27,6 +27,8 @@
   button:disabled { opacity: .5; cursor: default; }
   button:active:enabled { transform: scale(.96); background: #2d3039; }
   button.primary { background: var(--accent); border-color: var(--accent); color: #1a0a10; font-weight: 600; }
+  /* While the account is asked for, connecting is the only main button. */
+  #start:not([hidden]) ~ #listen { background: var(--box); border-color: var(--border); color: inherit; font-weight: inherit; }
   button[aria-pressed=true] { background: var(--highlight); border-color: var(--highlight); color: #1d1333; font-weight: 600; }
   svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   a { color: #8fd8ff; }
@@ -38,10 +40,8 @@
   header { display: flex; gap: 10px; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--line); }
   header > div { flex: 1; min-width: 0; }
   #state { font-size: 13.5px; color: var(--soft); display: block; }
-  #state::before { content: "●"; margin-right: 5px; }
-  #state[data-phase=off]::before { content: "○"; }
-  #state[data-phase=now] { color: var(--ok); }
-  #state[data-phase=wait] { color: var(--highlight); }
+  #state[data-phase=live] { color: var(--ok); }
+  #state[data-phase=connecting] { color: var(--highlight); }
   #state[data-phase=down] { color: var(--bad); }
   #connection { min-height: 44px; }
 
@@ -58,6 +58,9 @@
   #live-alerts { padding: 10px 14px 0; display: grid; gap: 10px; }
   #live-alerts:not(:has(> :not([hidden]))) { padding: 0; }
   #feed { overflow-y: auto; overscroll-behavior: contain; padding: 10px 14px; overflow-wrap: anywhere; font-size: 17px; }
+  #live #button-search { width: calc(100% - 28px); margin: 10px 14px 0; }
+  #live #pressed.none { padding: 0 14px 10px; }
+  #live #my-buttons { padding: 10px 14px; border-top: 1px solid var(--line); }
   #feed:empty::before { content: attr(data-empty); color: var(--soft); }
   #feed > div { padding: 3px 0; animation: login .18s ease-out; content-visibility: auto; contain-intrinsic-height: auto 30px; }
   #feed b { color: #7fe9e4; font-weight: 600; unicode-bidi: isolate; }
@@ -91,10 +94,16 @@
   .three-columns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .three-columns button { padding: 8px 4px; white-space: nowrap; }
   .two-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  #raffle-state:empty, #raffle-winner:empty { display: none; }
-  #raffle-winner { font-size: 26px; font-weight: 650; text-align: center; color: var(--highlight); overflow-wrap: anywhere; }
-  .bar { height: 8px; border-radius: 4px; background: #3b3e48; margin-top: 4px; }
-  .bar div { height: 100%; border-radius: 4px; background: var(--accent); transition: width .2s; }
+  /* What can be done with a game: each one as wide as its name needs, and together they fill the line. */
+  .game-steps, #running, .titled { flex-wrap: wrap; }
+  .game-steps > button { flex: 1 1 auto; }
+  .game-steps > .primary { flex-basis: 100%; }
+  .titled { align-items: baseline; }
+  /* The same dot as in the menu says that it goes on. */
+  #running { flex: 1; }
+  #running > span { display: none; }
+  #running button { min-height: 44px; padding-inline: 10px; font-size: 15px; }
+  #running button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
   .links { gap: 0; padding: 0; }
   .links a { display: flex; gap: 12px; align-items: center; min-height: 52px; padding: 8px 14px; color: inherit; text-decoration: none; }
   .links a + a { border-top: 1px solid var(--line); }
@@ -115,11 +124,16 @@
 
   #buttonsBar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 8px 10px; border-top: 1px solid var(--line); }
   #buttonsBar button { min-height: 54px; padding: 4px; font-size: 15px; }
+  /* On top of the others, so that none moves from under the finger. */
+  #buttonsBar #clear-queue { grid-column: 1 / -1; min-height: 44px; }
+  #clear-queue:not(.needed) { display: none; }
   nav { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: #1b1c21; }
   nav a { display: grid; justify-items: center; gap: 2px; padding: 7px 0 6px; min-height: 54px; font-size: 12.5px; color: var(--soft); text-decoration: none; border-top: 3px solid transparent; }
   nav a[aria-current] { color: #fff; border-color: var(--accent); font-weight: 600; }
   nav a[aria-current] svg { color: var(--accent); }
   nav a b { position: absolute; translate: 18px; background: var(--highlight); color: #1d1333; border-radius: 9px; padding: 0 6px; }
+  /* Something is going on: only a dot, so that it is not taken for the songs that wait. */
+  nav a b[data-running] { translate: -17px 1px; width: 10px; height: 10px; padding: 0; overflow: hidden; background: var(--ok); font-size: 0; }
   #notice { position: fixed; inset: auto 12px calc(132px + env(safe-area-inset-bottom)); z-index: 2; display: flex; gap: 10px; align-items: center; background: #343741; border: 1px solid var(--border); border-radius: 12px; padding: 10px 6px 10px 14px; box-shadow: 0 6px 24px #000a; }
   #notice span { flex: 1; }
   #notice button { border: 0; background: none; }
@@ -129,8 +143,6 @@
     .switchBox input { appearance: auto; width: 26px; height: 26px; }
     .switchBox input::after { content: none; }
     button[aria-pressed=true] { outline: 3px solid Highlight; outline-offset: -4px; }
-    .bar { border: 1px solid; }
-    .bar div { background: Highlight; forced-color-adjust: none; }
   }
   /* A phone with the page zoomed to 200%. */
   @media (max-width: 340px) { #stats dt { font-size: 10.5px; } #buttonsBar { gap: 5px; padding-inline: 6px; } #buttonsBar button { gap: 5px; font-size: 14px; } nav a { font-size: 11.5px; } }
@@ -148,6 +160,7 @@
     body { grid-template: "head head" auto "page controls" minmax(0, 1fr) "page nav" auto / minmax(0, 1fr) 250px; }
     header { grid-area: head; padding-block: 4px; } main { grid-area: page; } nav { grid-area: nav; }
     #buttonsBar { grid-area: controls; grid-template-columns: 1fr; align-content: center; border-top: 0; border-left: 1px solid var(--line); }
+    #clear-queue:not(.needed) { display: flex; visibility: hidden; }
     #notice { inset: auto 262px 12px 12px; }
   }
   /* Panel inside OBS: narrow and sometimes very short. */
@@ -161,7 +174,7 @@
   @media (min-width: 721px) and (min-height: 521px) { body { max-width: 640px; margin: auto; border-inline: 1px solid var(--line); } }
 </style>
 <header>
-  <div><h1><button id="title" title="My accounts"><img src="/icon.svg" alt="" width="24" height="24"><span>Cenzontle Live</span></button></h1><span id="state" role="status"></span></div>
+  <div><h1><button id="title" title="My accounts"><img src="/icon.svg" alt="" width="24" height="24"><span>Cenzontle Live</span></button></h1><span id="state" class="phase" role="status"></span></div>
   <button id="connection" class="primary">Connect</button>
 </header>
 <main tabindex="-1">
@@ -180,8 +193,9 @@
         <div class="row"><button type="button" id="visit" class="primary" style="white-space: nowrap">Open TikTok</button><span class="note">It closes by itself. You don't need to sign in.</span></div>
       </div>
     </div>
-    <div id="feed" tabindex="0" role="log" aria-live="off" aria-label="Chat and events" data-empty="Chat, gifts and events will show up here."></div>
+    <div id="feed" tabindex="0" role="log" aria-live="off" aria-label="Chat and events" aria-description="Arrow keys to choose a message, Enter to open it." data-empty="Chat, gifts and events will show up here. Press one to block it or skip it."></div>
     <button id="at-end" hidden>See what's new</button>
+    <div id="my-buttons" role="group" aria-label="My buttons" hidden></div><span id="pressed" class="only-heard" role="status"></span>
   </section>
 
   <section id="obs" hidden>
@@ -221,13 +235,14 @@
       <label class="switchBox"><span>Anyone who has gifted</span><input type="checkbox" name="audience.gifters"></label>
       <label class="switchBox"><span>Fan club</span><input type="checkbox" name="audience.club"></label>
       <label class="switchBox" id="club-level"><span>From level</span><select name="audience.club_level"></select></label>
+      <p id="nobody-heard" class="bad" role="status"></p>
       <label class="switchBox"><span>Moderators can type !skip, !mute and !block @user</span><input type="checkbox" name="mod_commands"></label>
     </div>
     <div class="box links"><a href="/#voice">All voices</a></div>
   </section>
 
   <section id="activities" hidden>
-    <h2>Games</h2>
+    <div class="row titled"><h2>Games</h2></div>
     <div class="box">
       <label class="switchBox"><h2 id="songs-title">Songs</h2><input type="checkbox" id="songs-enabled" aria-labelledby="songs-title"></label>
       <div id="songs-in-use" class="box" style="padding: 0; border: 0" hidden>
@@ -237,30 +252,12 @@
     </div>
     <div class="box" data-for-overlay>
       <h2>Timer</h2>
-      <div id="clock" class="large">00:00:00</div>
+      <div id="clock" class="large" role="timer" aria-label="Stream timer">00:00:00</div>
       <button data-command="timer" id="clock-button" class="primary"></button>
       <div id="timer-time"></div>
-      <button data-command="timer-reset" data-confirm="Set the timer back to its starting minutes?">Reset</button>
     </div>
-    <div class="box">
-      <h2>Giveaway</h2>
-      <p id="raffle-state"></p>
-      <p id="raffle-winner" role="status"></p>
-      <form id="raffle" class="row"><input class="grows" aria-label="Word to enter" placeholder="Word to enter" enterkeyhint="go" required><button data-icon="try-it">Open</button></form>
-      <div class="two-columns" id="raffle-buttons" hidden><button data-command="winner" class="primary" data-icon="winner">Pick a winner</button><button data-command="raffle-remove" data-icon="erase" data-confirm="Remove the giveaway? The list of participants is lost.">Remove</button></div>
-    </div>
-    <div class="box" data-for-overlay>
-      <h2>Poll</h2>
-      <form id="poll" class="box" style="padding: 0; border: 0">
-        <label>Question <input name="question" enterkeyhint="next"></label>
-        <div id="options" class="two-columns"></div>
-        <div class="two-columns"><button type="button" id="another-option" data-icon="add">Add option</button><button class="primary" data-icon="try-it">Open</button></div>
-      </form>
-      <div id="results" hidden></div>
-      <p id="poll-closed" class="note" role="status"></p>
-      <div id="poll-right" hidden></div>
-      <div class="two-columns" id="poll-buttons" hidden><button data-command="poll-close" data-icon="ready">Close voting</button><button data-command="poll-remove" data-icon="erase" data-confirm="Remove the poll? The votes are lost.">Remove</button></div>
-    </div>
+    <div class="box"><h2>Giveaway</h2><div id="raffle"></div></div>
+    <div class="box" data-for-overlay><h2>Poll</h2><div id="poll"></div></div>
     <div class="box"><h2>Chat games</h2><div id="quiz"></div></div>
     <div class="box" data-for-overlay><h2>Marble race</h2><div id="race"></div></div>
     <div class="box" data-for-overlay id="counters"><h2>Counters</h2></div>
@@ -272,6 +269,7 @@
   </section>
 
   <section id="more" hidden>
+    <div class="box" id="profiles" hidden><label>Profile <select></select></label><p class="note"></p></div>
     <h2>More settings</h2>
     <div class="box links" id="links"></div>
     <h2>Test without going live</h2>
@@ -285,15 +283,16 @@
   </section>
 </main>
 <div id="buttonsBar" role="region" aria-label="Stream voice">
-  <button data-command="pause" aria-pressed="false" data-icon="pause" title="Messages wait"><span>Pause</span></button>
+  <button data-command="clear" id="clear-queue" data-icon="clear"><span>Clear queue</span></button>
+  <button data-command="pause" aria-pressed="false" data-icon="pause" title="Pause: messages wait"><span>Pause</span></button>
   <button data-command="skip" data-icon="skip"><span>Skip</span></button>
-  <button data-command="mute" aria-pressed="false" data-icon="silence" title="Messages are dropped"><span>Mute</span></button>
+  <button data-command="mute" aria-pressed="false" data-icon="silence" title="Mute: messages are dropped"><span>Mute</span></button>
 </div>
 <nav aria-label="Sections">
   <a href="#live" data-icon="now">Live</a>
   <a href="#obs" data-icon="obs" hidden>OBS</a>
   <a href="#voice" data-icon="voice">Voice</a>
-  <a href="#activities" data-icon="activities">Games<b hidden data-to-approve></b></a>
+  <a href="#activities" data-icon="activities">Games<b hidden data-running></b><b hidden data-to-approve></b></a>
   <a href="#more" data-icon="more">More</a>
 </nav>
 <div id="notice" hidden><span role="alert"></span><button id="notice-button" hidden></button><button aria-label="Dismiss" data-icon="remove"></button></div>
@@ -305,6 +304,7 @@
 <script src="/games.js"></script>
 <script>
 translate();
+nameBoxes();
 for (const e of document.querySelectorAll("[data-icon]")) e.prepend(icon(e.dataset.icon));
 const main = $("main"), feed = $("#feed");
 $("#title").append(icon("phrases"));
@@ -334,6 +334,7 @@ function openIt() {
   for (const a of document.querySelectorAll("nav a")) a.hash === "#" + which.id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   main.scrollTop = 0;
   if (which.id === "live") atEnd();
+  if (which.id === "more") attempt(showProfiles);
 }
 addEventListener("hashchange", openIt);
 // Without filling the history: the Back button leaves the app, it does not go through the sections.
@@ -363,12 +364,6 @@ function addToChat(lines) {
 }
 
 // ---- What changes live ----
-const COUNTERS = { viewers: "Watching", diamonds: "Diamonds", likes: "Likes", followers: "Followers", messages: "Messages" };
-const figures = Object.fromEntries(Object.entries(COUNTERS).map(([k, name]) => {
-  const dd = el("dd", { textContent: "0" });
-  $("#stats").append(el("div", {}, el("dt", { textContent: t(name) }), dd));
-  return [k, dd];
-}));
 const draw = (b, drawing, text) => { if (b.dataset.drawing !== drawing + text) { b.dataset.drawing = drawing + text; b.replaceChildren(icon(drawing), t(text)); } };
 function receive(d) {
   panel = d;
@@ -380,34 +375,20 @@ function receive(d) {
   write($("#connection"), t(!enabled ? "Connect" : d.waiting ? "Stop waiting" : "Disconnect"));
   $("#connection").className = enabled ? "" : "primary";
   write($("#state"), t(d.connected ? d.platforms.tiktok?.phase === "live" ? "Live now" : "Connected" : d.waiting ? "Not live" : enabled ? "Connecting…" : "Disconnected"));
-  $("#state").dataset.phase = d.connected ? "now" : d.waiting ? "off" : enabled ? "wait" : "";
+  $("#state").dataset.phase = d.connected ? "live" : d.waiting ? "waiting" : enabled ? "connecting" : "";
   $("#robot").hidden = !d.robot || !environment.can_visit;
   $("[data-command=pause]").setAttribute("aria-pressed", d.paused);
   $("[data-command=mute]").setAttribute("aria-pressed", d.muted);
   write($("[data-command=skip] span"), t("Skip") + (d.pending ? ` (${d.pending})` : ""));
-  for (const k in figures) write(figures[k], short(d.stats[k]));
+  // Skipping a few is quick. It stays until there are none, so that it does not come and go.
+  if (!d.pending || d.pending > 3) $("#clear-queue").classList.toggle("needed", d.pending > 3);
+  write($("#clear-queue span"), `${t("Clear queue")} (${d.pending})`);
+  showFigures(d);
   addToChat(sync(feed, d));
   last = d.counter;
 
   tick();
   draw($("#clock-button"), d.timer.running ? "pause" : "try-it", d.timer.running ? "Pause" : d.timer.remaining ? "Resume" : "Start");
-  const s = d.raffle;
-  write($("#raffle-state"), s.word && `«${s.word}» · ${t("Participants")}: ${s.participants}`);
-  write($("#raffle-winner"), s.winner);
-  $("[data-command=winner]").disabled = !s.participants;
-  $("#raffle").hidden = !!s.word;
-  $("#raffle-buttons").hidden = !s.word;
-  const e = d.poll, available = e.options.length > 0, total = e.options.reduce((n, o) => n + o.votes, 0) || 1;
-  $("#poll").hidden = available;
-  $("#results").hidden = $("#poll-buttons").hidden = !available;
-  $("[data-command=poll-close]").disabled = !e.open;
-  write($("#poll-closed"), available && !e.open ? t("Voting closed") : "");
-  showRight(e);
-  if (available) $("#results").replaceChildren(el("b", { textContent: e.question }), ...e.options.map((o, i) => {
-    const full = el("div");
-    full.style.width = 100 * o.votes / total + "%";
-    return el("div", { textContent: `${i === e.right ? "✅ " : ""}${i + 1}. ${o.text}: ${o.votes}` }, el("div", { className: "bar" }, full));
-  }));
   setGames(panel);
   const o = d.obs, withOBS = o?.phase === "connected", tab = $("nav a[href='#obs']"), bad = withOBS && (o.reconnecting || o.missed > 2);
   tab.hidden = !withOBS && location.hash !== "#obs"; // if it closes while in use, it does not disappear under the finger
@@ -419,8 +400,8 @@ function receive(d) {
   setSongs(d.songs);
   write($("#resources"), d.ram ? `${t("The app uses")} ${d.ram + (d.voice_ram ?? 0) + (d.window_ram ?? 0)} MB RAM` : "");
   // Something was changed from another device.
-  const typing = saving || Object.keys(pending).length || document.activeElement?.matches("input:not([type=checkbox], [type=range]), select");
-  if (version !== undefined && (reloadPage || d.config !== version && !typing)) { reloadPage = false; attempt(load); }
+  const typing = saving || Object.keys(pending).length || document.activeElement?.matches("input:not([type=checkbox], [type=range], #button-search), select");
+  if (version !== undefined && (reloadPage || d.config !== version && !typing)) { reloadPage = false; attempt(async () => { await load(); if (!$("#more").hidden) await showProfiles(); }); }
 }
 let cut = false;
 const showOBS = obsControl($("#obs-control"), (command, data) => { navigator.vibrate?.(12); attempt(() => send(command, data)); });
@@ -459,7 +440,7 @@ onSend($("#start"), async () => {
 });
 $("#start select").append(...Object.entries(PLATFORMS).map(([key, { name }]) => new Option(name, key)));
 /** The channels that are on, as in the panel. */
-const accounts = () => !config ? [] : Object.keys(PLATFORMS).filter(key => config.platforms[key].on).map(key => key === "tiktok" ? config.username : config.platforms[key].channel).filter(Boolean);
+const accounts = () => myAccounts().map(channelOf);
 function showName() {
   const names = panel?.username != null ? Object.keys(PLATFORMS).flatMap(key => panel.platforms[key]?.channel ?? []) : accounts();
   write($("#title span"), names.length ? `@${names[0]}${names.length > 1 ? ` +${names.length - 1}` : ""}` : "Cenzontle Live");
@@ -473,19 +454,9 @@ function askUsername(yes) {
   $("#start input").focus();
 }
 $("#title").onclick = () => accounts().length ? openSheet("/#accounts", t("My accounts"), $("#title")) : askUsername($("#start").hidden);
-onSend($("#say"), async () => { const c = $("#say input"); if (c.value.trim()) await send("/say", { text: c.value }); c.value = ""; });
-onSend($("#raffle"), () => send("/raffle", { word: $("#raffle input").value }));
-onSend($("#poll"), () => send("/poll", { question: $("[name=question]").value, options: [...document.querySelectorAll("#options input")].map(c => c.value) }));
-function anotherOption() {
-  const n = $("#options").childElementCount + 1, field = el("input", { "aria-label": `${t("Option")} ${n}`, placeholder: `${t("Option")} ${n}` });
-  $("#options").append(field);
-  $("#another-option").hidden = n >= 9;
-  return field;
-}
-anotherOption(); anotherOption();
-$("#another-option").onclick = () => anotherOption().focus();
+onSend($("#say"), async () => { const c = $("#say input"); if (c.value.trim()) await hear("/say", { text: c.value }); c.value = ""; });
 for (const [kind, name] of [["chat", "Chat"], ["gift", "Gift"], ["follow", "Follower"]])
-  $("#simulate").append(button(t(name), () => attempt(() => send("/simulate", { kind, message: t("Voice on"), gift: "Rose", diamonds: 1, count: 1 })).then(() => location.replace("#live"))));
+  $("#simulate").append(button(t(name), () => attempt(() => hear("/simulate", { kind, message: t("Voice on"), gift: "Rose", diamonds: 1, count: 1 })).then(() => location.replace("#live"))));
 
 // ---- Settings: they save themselves. ----
 let saving = 0;
@@ -508,6 +479,7 @@ $("#club-level select").replaceChildren(...Array.from({ length: 50 }, (_, i) => 
 const settings = document.querySelectorAll("#voice [name]");
 /** Where a setting is: "audience.everyone" is inside `audience`. */
 const within = c => { const [from, sub] = c.name.split("."); return sub ? [config[from], sub] : [config, from]; };
+const nobodyHeard = () => write($("#nobody-heard"), config.read_chat && ["everyone", "followers", "subscribers", "moderators", "gifters", "club"].every(k => !config.audience[k]) ? t("Nobody's chat is read: tick at least one.") : "");
 const showValue = c => { if (c.type === "range") c.closest("label").querySelector("output").textContent = c.name.endsWith("volume") ? c.value + " %" : Number(c.value) + "×"; };
 let soon, pending = {};
 for (const c of settings) c.addEventListener("input", () => {
@@ -515,6 +487,7 @@ for (const c of settings) c.addEventListener("input", () => {
   if (sub) config[from][sub] = value;
   pending[from] = sub ? config[from] : value;
   showValue(c);
+  nobodyHeard();
   clearTimeout(soon);
   soon = setTimeout(() => { const changes = pending; pending = {}; attempt(() => save(changes)); }, c.type === "range" ? 250 : 0);
 });
@@ -524,16 +497,32 @@ async function load() {
   const languages = [...new Set([...environment.catalog.map(([v]) => v.split("_")[0]), "ja", "ko", config.language])];
   $("[name=language]").replaceChildren(...languages.map(i => new Option(languageName(i), i)).sort((a, b) => a.text.localeCompare(b.text)));
   for (const c of settings) { const [place, key] = within(c); if (c.type === "checkbox") c.checked = place[key]; else c.value = place[key]; showValue(c); }
+  nobodyHeard();
   document.body.classList.toggle("on-phone", environment.android); // hides what the audience could only follow in an overlay
   onlySpokenGames(environment.android);
   $("#start").hidden = !!accounts().length;
   $("#or-remote").hidden = !environment.android || !!accounts().length;
   $("#stop-remote").hidden = !controlling();
   $("#connection").hidden = !accounts().length;
-  if (panel) showName();
+  if (panel) {
+    showName();
+    showFigures(panel);
+  }
   setLinks();
   setListening();
+  setMyButtons();
 }
+/** To change to another one in the middle of the live. They are made in Settings. */
+async function showProfiles(back) {
+  const found = await savedProfiles(), list = $("#profiles select");
+  if (!found) return;
+  const { names, used, changed } = found;
+  $("#profiles").hidden = !names.length;
+  list.replaceChildren(...used ? [] : [new Option(t("Choose"), "", true, true)], ...names.map(n => new Option(n, n, false, n === used)));
+  write($("#profiles .note"), changed ? t("In use, with changes") : "");
+  if (back) list.focus();
+}
+$("#profiles select").onchange = async e => await attempt(() => useProfile(e.target.value, async back => { await load(); await showProfiles(back); })) || showProfiles();
 /** The Android app shows the page of a computer. */
 const controlling = () => navigator.userAgent.includes("CenzontleLive") && !environment.android;
 $("#stop-remote").onclick = () => location.href = "/control-stop"; // the app catches this address

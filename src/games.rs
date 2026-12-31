@@ -75,6 +75,18 @@ impl Timer {
         self.add_up(seconds, now);
     }
 
+    /// What the audience adds with `add`. From `hours` on it does not grow (0: no limit), and what was already above stays.
+    /// false if it did not change.
+    pub fn up_to(&mut self, hours: u32, now: u64, add: impl FnOnce(&mut Self)) -> bool {
+        let before = self.remaining(now);
+        add(self);
+        let most = before.max(u64::from(hours) * 3_600_000);
+        if hours > 0 && self.remaining(now) > most {
+            self.set(most as f64 / 1000.0, now);
+        }
+        self.remaining(now) != before
+    }
+
     /// The exact time that is left. It does not start or pause it.
     pub fn set(&mut self, seconds: f64, now: u64) {
         let ms = ((seconds * 1000.0).max(0.0) as u64).min(Self::LIMIT_MS);
@@ -110,6 +122,8 @@ pub fn seconds_for(t: &crate::tiktok::Kind, c: &config::Timer) -> f64 {
     }
 }
 
+/// Winners that are sent to the pages. Nobody gives so many prizes, and the first ones were already said.
+const SHOWN_WINNERS: usize = 20;
 /// How many people can be in a giveaway, a poll or a duel. They fit in a few MB; beyond that, nobody else gets in.
 const MAX_PLAYERS: usize = 50_000;
 
@@ -125,8 +139,9 @@ pub struct Raffle {
     /// The number, the nick and the handle.
     participants: HashMap<i64, (String, String)>,
     winner: String,
-    /// Of the last one, as they wrote it.
-    winner_nick: String,
+    /// All of them, in the order in which they came out: the number, the nick and how they are named.
+    #[serde(default)]
+    winners: Vec<(i64, String, String)>,
 }
 
 impl Raffle {
@@ -138,10 +153,23 @@ impl Raffle {
         *self = Raffle { word: word.trim().to_lowercase(), open: true, ..Default::default() };
     }
 
+    /// Nobody else gets in, and whoever did is still there.
+    pub fn close(&mut self) {
+        self.open = false;
+    }
+
+    /// For whoever did not make it in time. Closed again, nobody has come out yet this time.
+    pub fn open_again(&mut self) {
+        self.open = !self.is_new();
+        self.winner.clear();
+    }
+
     /// true if the message was an entry.
     pub fn join(&mut self, who: &Person, message: &str) -> bool {
         let entry = self.open && same(message, &self.word);
-        if entry && (self.participants.len() < MAX_PLAYERS || self.participants.contains_key(&who.id)) {
+        // Opened again, whoever already won stays out.
+        let won = || self.winners.iter().any(|(id, ..)| *id == who.id);
+        if entry && (self.participants.len() < MAX_PLAYERS || self.participants.contains_key(&who.id)) && !won() {
             self.participants.insert(who.id, (who.nick.clone(), who.username.clone()));
         }
         entry
@@ -157,14 +185,17 @@ impl Raffle {
         self.open = false;
         let (nick, username) = self.participants.remove(&id)?;
         // Two people can have the same nick, and only one of them won.
-        let repeated = !username.is_empty() && (self.winner_nick == nick || self.participants.values().any(|(n, _)| *n == nick));
+        let mut others = self.participants.values().map(|(n, _)| n).chain(self.winners.iter().map(|(_, n, _)| n));
+        let repeated = !username.is_empty() && others.any(|n| *n == nick);
         self.winner = if repeated { format!("{nick} (@{username})") } else { nick.clone() };
-        self.winner_nick = nick;
+        self.winners.push((id, nick, self.winner.clone()));
         Some(&self.winner)
     }
 
     pub fn json(&self) -> Value {
-        json!({"word": self.word, "open": self.open, "participants": self.participants.len(), "winner": self.winner})
+        let (left, won) = (self.participants.len(), self.winners.len());
+        let last: Vec<_> = self.winners[won.saturating_sub(SHOWN_WINNERS)..].iter().map(|(.., name)| name).collect();
+        json!({"word": self.word, "open": self.open, "participants": left + won, "left": left, "winner": self.winner, "winners": last})
     }
 }
 
@@ -177,24 +208,61 @@ pub struct Poll {
     votes: HashMap<i64, (u8, Box<str>)>,
     /// In a prediction, the one that turned out to be true.
     right: Option<usize>,
+    /// When it closes by itself, if it was given a time.
+    #[serde(default)]
+    end: Option<u64>,
 }
+
+/// How a poll ended: the most voted, None if there was a tie, and its percentage.
+pub type Voted = (Option<String>, u32);
 
 impl Poll {
     pub fn is_new(&self) -> bool {
         self.options.is_empty()
     }
 
-    pub fn open(&mut self, question: &str, options: Vec<String>) -> Result<(), &'static str> {
+    pub fn go_on(&mut self, before: u64, now: u64) {
+        go_on(&mut self.end, before, now);
+    }
+
+    /// `minutes`: None, until it is closed by hand.
+    pub fn open(&mut self, question: &str, options: Vec<String>, minutes: Option<f64>, now: u64) -> Result<(), &'static str> {
         let options: Vec<_> = options.iter().map(|o| o.trim().to_string()).filter(|o| !o.is_empty()).take(9).collect();
         if options.len() < 2 {
             return Err("A poll needs at least two options.");
         }
-        *self = Poll { question: question.trim().into(), options, open: true, ..Default::default() };
+        let end = minutes.map(duration).transpose()?.map(|ms| now + ms);
+        *self = Poll { question: question.trim().into(), options, open: true, end, ..Default::default() };
         Ok(())
     }
 
-    pub fn close(&mut self) {
-        self.open = false;
+    pub fn next(&self) -> Option<u64> {
+        self.end
+    }
+
+    /// How it ended, only once, when its time is over.
+    pub fn step(&mut self, now: u64) -> Option<Voted> {
+        self.end.filter(|e| *e <= now).and_then(|_| self.close())
+    }
+
+    /// Nobody else can vote. None if it was already closed or nobody had voted.
+    pub fn close(&mut self) -> Option<Voted> {
+        self.end = None;
+        if !std::mem::take(&mut self.open) || self.votes.is_empty() {
+            return None;
+        }
+        let (count, total) = (self.count(), self.votes.len() as u32);
+        let most = count.iter().copied().max()?;
+        let mut ahead = count.iter().zip(&self.options).filter(|(n, _)| **n == most).map(|(_, o)| o.clone());
+        let one = ahead.next();
+        Some((one.filter(|_| ahead.next().is_none()), (200 * most + total) / (2 * total)))
+    }
+
+    /// The votes of each option.
+    fn count(&self) -> Vec<u32> {
+        let mut count = vec![0; self.options.len()];
+        self.votes.values().for_each(|(i, _)| count[usize::from(*i)] += 1);
+        count
     }
 
     pub fn remove(&mut self) {
@@ -220,16 +288,14 @@ impl Poll {
         if option >= self.options.len() || self.right.is_some() {
             return Err("That answer can't be given.");
         }
-        (self.open, self.right) = (false, Some(option));
+        (self.open, self.right, self.end) = (false, Some(option), None);
         let winners = self.votes.iter().filter(move |(_, (i, _))| usize::from(*i) == option).map(|(id, (_, nick))| (*id, &**nick));
         Ok((&self.options[option], winners))
     }
 
-    pub fn json(&self) -> Value {
-        let mut count = vec![0u32; self.options.len()];
-        self.votes.values().for_each(|(i, _)| count[usize::from(*i)] += 1);
-        let options: Vec<_> = self.options.iter().zip(count).map(|(o, n)| json!({"text": o, "votes": n})).collect();
-        json!({"question": self.question, "open": self.open, "options": options, "right": self.right})
+    pub fn json(&self, now: u64) -> Value {
+        let options: Vec<_> = self.options.iter().zip(self.count()).map(|(o, n)| json!({"text": o, "votes": n})).collect();
+        json!({"question": self.question, "open": self.open, "options": options, "right": self.right, "t": self.end.map(|e| e.saturating_sub(now))})
     }
 }
 
@@ -323,7 +389,7 @@ pub struct Duel {
     exists: bool,
 }
 
-/// The longest a duel or an auction can be.
+/// The longest a poll, a duel or an auction can be.
 const MAX_MINUTES: f64 = 24.0 * 60.0;
 
 fn duration(minutes: f64) -> Result<u64, &'static str> {
@@ -490,6 +556,16 @@ mod tests {
         assert_eq!((t.remaining(9000), t.next().is_some()), (90_000, false));
         t.set(f64::NAN, 0);
         assert_eq!(t.remaining(0), 0);
+        // What the audience adds, with a limit of two hours.
+        t.set(7_000.0, 0);
+        assert!(t.up_to(2, 0, |t| t.adjust(500.0, 0)));
+        assert_eq!(t.remaining(0), 7_200_000);
+        assert!(!t.up_to(2, 0, |t| t.adjust(500.0, 0)), "nothing else fits");
+        t.set(9_000.0, 0); // by hand it can go over it
+        assert!(!t.up_to(2, 0, |t| t.adjust(500.0, 0)));
+        assert_eq!(t.remaining(0), 9_000_000, "and nobody takes it down");
+        assert!(t.up_to(0, 0, |t| t.adjust(500.0, 0)));
+        assert_eq!(t.remaining(0), 9_500_000, "without a limit");
     }
 
     #[test]
@@ -512,6 +588,21 @@ mod tests {
         assert!(s.join(&person(1, "Ana"), "yo") && s.join(&person(2, "Beto"), "yo"));
         c.ignored_users = vec!["Ana id:1".into()];
         assert_eq!(s.choose(&c), Some("Beto"));
+        assert_eq!((s.json()["participants"].clone(), s.json()["left"].clone()), (json!(1), json!(0)), "whoever won still took part");
+        // Closed to explain the prize, and opened again for whoever was late.
+        s.open("yo");
+        assert!(s.join(&person(2, "Beto"), "yo"));
+        s.close();
+        assert!(!s.join(&person(3, "Caro"), "yo") && s.json()["participants"] == 1);
+        assert_eq!(s.choose(&c), Some("Beto"));
+        s.open_again();
+        assert_eq!((s.json()["winner"].clone(), s.json()["winners"].clone()), (json!(""), json!(["Beto"])));
+        assert!(s.join(&person(2, "Beto"), "yo") && s.join(&person(3, "Caro"), "yo"));
+        assert_eq!((s.json()["participants"].clone(), s.choose(&c)), (json!(2), Some("Caro")), "nobody wins twice");
+        assert_eq!((s.json()["winners"].clone(), s.choose(&c)), (json!(["Beto", "Caro"]), None));
+        let mut none = Raffle::default();
+        none.open_again();
+        assert!(!none.join(&person(1, "Ana"), ""));
     }
 
     fn id(id: i64) -> Person {
@@ -522,13 +613,39 @@ mod tests {
     fn poll() {
         let mut e = Poll::default();
         assert!(!e.vote(&id(1), "1"));
-        assert!(e.open("¿?", vec!["Sí".into(), " ".into()]).is_err());
-        e.open("¿Seguimos?", vec!["Sí".into(), "No".into()]).unwrap();
+        let options = || vec!["Sí".to_string(), "No".into(), "Quizá".into()];
+        assert!(e.open("¿?", vec!["Sí".into(), " ".into()], None, 0).is_err() && e.open("¿?", options(), Some(0.0), 0).is_err());
+        e.open("¿Seguimos?", options()[..2].into(), None, 0).unwrap();
         assert!(e.vote(&id(1), "1") && e.vote(&id(1), "NO") && e.vote(&id(2), "sí"));
         assert!(!e.vote(&id(3), "3") && !e.vote(&id(3), "0") && !e.vote(&id(3), "hola"));
-        assert_eq!(e.json()["options"], json!([{"text": "Sí", "votes": 1}, {"text": "No", "votes": 1}]));
-        e.close();
+        assert_eq!(e.json(0)["options"], json!([{"text": "Sí", "votes": 1}, {"text": "No", "votes": 1}]));
+        assert_eq!((e.next(), e.step(u64::MAX)), (None, None), "until it is closed by hand");
+        assert_eq!(e.close(), Some((None, 50)), "a tie");
         assert!(!e.vote(&id(4), "1"));
+        assert_eq!(e.close(), None, "only once");
+        // With a time.
+        e.open("¿?", options(), Some(1.5), 10_000).unwrap();
+        assert_eq!((e.next(), e.json(40_000)["t"].clone()), (Some(100_000), json!(60_000)));
+        for (i, vote) in [(1, "1"), (2, "1"), (3, "2")] {
+            assert!(e.vote(&id(i), vote));
+        }
+        assert_eq!((e.step(99_999), e.step(100_000), e.step(100_001)), (None, Some((Some("Sí".into()), 67)), None));
+        assert!(e.json(100_000)["open"] == false && e.json(100_000)["t"].is_null() && e.next().is_none());
+        // Without votes there is nothing to say, and an answer closes it too.
+        e.open("¿?", options(), Some(1.0), 0).unwrap();
+        assert_eq!(e.step(60_000), None);
+        e.open("¿?", options(), Some(1.0), 0).unwrap();
+        e.vote(&id(1), "2");
+        assert!(e.answer(1).is_ok_and(|(answer, winners)| answer == "No" && winners.count() == 1));
+        assert_eq!((e.next(), e.step(60_000), e.close()), (None, None, None), "it is not said twice");
+    }
+
+    #[test]
+    fn a_live_that_an_older_version_saved() {
+        let r: Raffle = serde_json::from_str(r#"{"word":"yo","open":false,"participants":{"2":["Beto","beto"]},"winner":"Ana","winner_nick":"Ana"}"#).unwrap();
+        assert_eq!((r.json()["participants"].clone(), r.json()["winner"].clone()), (json!(1), json!("Ana")));
+        let p: Poll = serde_json::from_str(r#"{"question":"¿?","options":["a","b"],"open":true,"votes":{"1":[0,"Ana"]},"right":null}"#).unwrap();
+        assert!(p.next().is_none() && p.json(0)["options"][0]["votes"] == 1);
     }
 
     #[test]
@@ -627,7 +744,7 @@ mod tests {
         let mut r = Raffle::default();
         r.open("yo");
         let mut p = Poll::default();
-        p.open("", vec!["a".into(), "b".into()]).unwrap();
+        p.open("", vec!["a".into(), "b".into()], None, 0).unwrap();
         for id in 0..=MAX_PLAYERS as i64 {
             let who = Person { id, nick: "x".into(), ..Default::default() };
             assert!(r.join(&who, "yo") && p.vote(&who, "1"));

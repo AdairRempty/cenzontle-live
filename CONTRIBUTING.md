@@ -83,6 +83,7 @@ In PowerShell: `$env:TTS_TEST_SERVER="127.0.0.1:9000"` before opening the app.
 | `bash tests/container.sh` | The container image, on its own and with HTTPS |
 | `python3 android/test.py [apk]` | The Android app in an emulator |
 | `node tests/screenshots.js` | Makes the pictures of the README and the guides again |
+| `node tests/help-pictures.js` | After that one: leaves small copies of them in the help of the app |
 
 `python3 tools/icon.py` draws the icon again for every system.
 

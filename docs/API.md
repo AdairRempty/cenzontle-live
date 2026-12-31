@@ -72,6 +72,8 @@ data: {"blocked":false,"count":3,"diamonds":15,"gift":"Rose","gift_id":5655,"gif
 | `raffle` | A giveaway chose someone | `nick` |
 | `auction` | An auction ended | `item`; `nick` and `diamonds` of whoever won, empty and 0 if nobody sent anything |
 | `quiz` | Someone won a round of a chat game | `nick`, `answer` |
+| `poll` | A poll closed | `option`: the most voted, `null` if there was a tie; `percent`. Without votes it does not come |
+| `button` | One of the panel's own buttons was pressed | `name` |
 | `prediction` | The right answer of a poll was given | `answer`, `count` |
 | `race` | Someone won the marble race | `nick` |
 | `battle` | A TikTok battle started or ended | `ended`; `sides`: each with `nick`, `points` and `ours` |
@@ -123,8 +125,8 @@ the connection was cut.
 | `/quit` | | Closes the app. Only from its own computer |
 | `/reset` | | Saves the live's figures in the history and starts from zero |
 | `/timer` | | Starts or pauses it. `/timer-set` with `{"seconds": 5400}` puts the exact time, and with `{"add": -60}` it changes it. Also `/timer-more` and `/timer-less` (5 minutes) and `/timer-reset` |
-| `/raffle` | `{"word":"me"}` | Opens a giveaway. `/winner` picks someone and `/raffle-remove` removes it |
-| `/poll` | `{"question":"What do we play?","options":["Chess","Checkers"]}` | From 2 to 9 options. People vote in the chat with the number or the exact text. Then, `/poll-close` and `/poll-remove` |
+| `/raffle` | `{"word":"me"}` | Opens a giveaway. `/winner` picks someone, never the same person twice, and `/raffle-remove` removes it. `/raffle-close` stops new people and `/raffle-reopen` lets them in again |
+| `/poll` | `{"question":"What do we play?","options":["Chess","Checkers"],"minutes":2}` | From 2 to 9 options. People vote in the chat with the number or the exact text. With `minutes` it closes by itself. Then, `/poll-close` and `/poll-remove` |
 | `/poll-answer` | `{"option":1,"points":50}` | For predictions: says which option was right, closes the voting and gives those points to whoever chose it, if they are on. Taking part costs nothing |
 | `/wheel` | | Spins the panel's wheel. If it is already spinning, it queues up |
 | `/duel` | `{"teams":[{"name":"Red"},{"name":"Blue","gift":"Rose"}],"minutes":3}` | Two teams compete with gifts, for up to 24 hours. Then, `/duel-end` and `/duel-remove` |
@@ -132,9 +134,14 @@ the connection was cut.
 | `/quiz` | `{"game":"word"}` | A chat game: `word`, `letters`, `number`, `sum` or `questions`. The first one to answer wins, and another round follows. Then, `/quiz-end` and `/quiz-remove` |
 | `/credits` | | Starts the credits at the end, or stops them |
 | `/race` | `{"word":"go"}` | A marble race: the first 30 people to type the word are in. Then, `/race-start` and `/race-remove` |
-| `/points` | `{"id":"100","give":50}` | Gives points to that person; with a negative number, takes them away |
-| `/counter` | `{"name":"Deaths","add":1}` | Adds to that counter; with a negative number, takes away; and with `{"value":0}` leaves it there. `/counter-new` and `/counter-delete`, with `name` |
-| `/profile-use` | `{"name":"Singing"}` | Changes to that profile. `/profile-save` keeps the current settings with that name, and `/profile-delete` erases it |
+| `/points` | `{"id":"100","give":50}` | Gives points to that person; with a negative number, takes them away. `/points-reset` deletes everyone's, and `/points-undo` brings them back |
+| `/counter` | `{"name":"Deaths","add":1}` | Adds to that counter; with a negative number, takes away; and with `{"value":0}` leaves it there. `/counter-new`, which also takes its `value` and its place in the list, `at`, and `/counter-delete`, with `name` |
+| `/button` | `{"name":"Applause"}` | Presses that button of the panel. `heard` says whether something will sound |
+| `/test-rule` | `{"rule":0}` | Tries that rule, by its place in the settings, without counting anything. Takes `message`. `instead` is the one that would go first in a live, or `null` |
+| `/again` | `{"n":12}` | Reads that line of the panel's chat and shows its alert again |
+| `/song-first` | `{"n":3}` | Puts that requested song before the others |
+| `/profile-use` | `{"name":"Singing"}` | Changes to that profile. `/profile-save` keeps the current settings with that name, or what `profile` brings, and `/profile-delete` erases it |
+| `/restore-undo` | | Brings back what the last imported copy replaced |
 | `/factory-settings` | | Puts the settings back to how they came, except the username, the language and who and what is blocked |
 | `/obs-scene`, `/obs-show`, `/obs-hide`, `/obs-mute` | `{"value":"Game"}` | With OBS connected: goes to that scene, shows or hides that source, or mutes that audio and unmutes it |
 | `/obs-clip`, `/obs-stream`, `/obs-record` | | Saves a clip, starts streaming or starts recording. `/obs-stream-stop` and `/obs-record-stop` stop |
@@ -147,7 +154,7 @@ starts with `!` also runs the command, such as `!song` or `!points`, so that you
 called “Test”, or what `who` says, and has every role.
 
 Commands without data can also be given with the program itself, for example from a Stream Deck button:
-`cenzontle-live --command skip`. If the app has a password, add `--password` or put it in the `TTS_PASSWORD`
+`cenzontle-live --command skip`. Those of OBS, `button` and `profile-use` take a name: `--command "button Applause"`. If the app has a password, add `--password` or put it in the `TTS_PASSWORD`
 variable. In AutoHotkey 2:
 
 ```
@@ -187,8 +194,8 @@ and then. It also brings `language`, that of the live. The values of `m` that ar
 | `goals` | `[{"current":110,"goal":0,"helped":[],"what":"diamonds"},{"current":30,"goal":0,"helped":[],"what":"likes"},{"current":2,"goal":0,"helped":[],"what":"followers"}]`, and for each gift with a goal, `{"current":4,"goal":50,"helped":[],"name":"Rose","what":"gift"}`. `helped`: once reached, the three that helped the most. |
 | `viewers` | `117` |
 | `timer` | `{"remaining":3596802,"running":true}`, in milliseconds |
-| `raffle` | `{"open":true,"participants":0,"winner":"","word":"me"}` |
-| `poll` | `{"open":true,"options":[{"text":"Chess","votes":0},{"text":"Checkers","votes":1}],"question":"What do we play?","right":null}`. `right` is the position of the right answer, from 0 |
+| `raffle` | `{"open":true,"participants":3,"left":2,"winner":"Ana","winners":["Ana"],"word":"me"}`. `left`: those who can still win. `winners`: the latest ones |
+| `poll` | `{"open":true,"options":[{"text":"Chess","votes":0},{"text":"Checkers","votes":1}],"question":"What do we play?","right":null,"t":55000}`. `right` is the position of the right answer, from 0. `t`: milliseconds left, or `null` if it does not close by itself |
 | `wheel` | `{"n":1,"nick":"Ana","options":["Sing","Dance"],"result":1,"t":5576}`. `result` is the position in `options`, and `t` the milliseconds since it started: it stops at 5000. `null` if it is still |
 | `duel` | `{"open":true,"t":174396,"teams":[{"gift":"","members":4,"name":"Red","total":0},{"gift":"Rose","members":2,"name":"Blue","total":5}]}`. `t`: milliseconds left. `null` if there is none |
 | `auction` | `{"item":"A drawing","open":true,"t":114395,"top":[{"nick":"Ana","photo":"","value":5}]}`. `null` if there is none |
@@ -212,6 +219,9 @@ Unix time.
 
 `GET /config` and `GET /panel`, only with permission for everything, are the panel's. Only two of their fields are meant
 for others: `can_visit` and `robot`, [explained above](#when-tiktok-wants-to-check-that-a-person-is-there).
+
+`GET /profiles`, only with permission for everything: `{"names":["Singing"],"used":"Singing","changed":false}`. With `?name=Singing`, what that one
+keeps.
 
 `GET /points?q=ana&n=20`, only with permission for everything: the people with points whose nick or @username contains that
 text, or those with the most if it is empty. `n` is how many, up to 1000. `blocked` says whether that person is blocked.

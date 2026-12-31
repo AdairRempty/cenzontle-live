@@ -54,6 +54,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   .editor fieldset { display: flex; flex-wrap: wrap; gap: 6px 16px; border: 1px solid var(--line); border-radius: 8px; }
   .editor > button { justify-self: start; }
   .fields.two-columns { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .face { width: 96px; height: 96px; object-fit: contain; border: 1px solid var(--line); border-radius: 8px; background: var(--background); }
   .limit { display: flex; flex-direction: column; gap: 6px; align-self: start; }
   .limit > label { display: flex; gap: 8px; align-items: start; }
   .limit > label > input { flex: none; margin-inline: 0; }
@@ -67,20 +68,15 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   #chosen-accounts a { display: flex; gap: 6px; align-items: center; min-height: 32px; padding: 2px 10px; border: 1px solid var(--border); border-radius: 16px; color: inherit; text-decoration: none; }
   #chosen-accounts a:hover { background: var(--box); }
   #chosen-accounts span { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .account-state::before { content: "●"; margin-right: 6px; color: var(--soft); }
-  .account-state[data-phase=live]::before { color: var(--ok); }
-  .account-state[data-phase=connecting]::before { color: var(--highlight); }
-  .account-state[data-phase=waiting]::before { content: "○"; }
   .account { border-top: 1px solid var(--line); padding-top: 12px; }
   .account > .row > label { flex: 0 0 8.5em; display: flex; gap: 8px; align-items: center; }
   .account > .row > input { flex: 1 1 11em; min-width: 0; width: auto; }
   .account details { margin-top: 10px; }
   .account details > div { display: grid; gap: 12px; margin-top: 10px; }
   header .right { margin-left: auto; }
-  #state::before { content: "●"; margin-right: 6px; color: var(--soft); }
-  #state[data-phase=now]::before { color: var(--ok); }
-  #state[data-phase=wait]::before { color: var(--highlight); }
-  #state[data-phase=off]::before { content: "○"; }
+  /* The number goes on its corner: when it changes, no button moves from its place. */
+  header [data-icon] { position: relative; }
+  header [data-icon] b { position: absolute; top: -7px; right: -7px; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--highlight); color: #1d1333; font-size: 12px; line-height: 18px; }
 
   nav { grid-area: nav; position: sticky; top: var(--head); align-self: start; height: calc(100vh - var(--head)); overflow: hidden auto; padding: 14px 8px; display: flex; flex-direction: column; gap: 2px; }
   nav a { color: inherit; text-decoration: none; padding: 7px 10px; border-radius: 6px; display: flex; gap: 10px; align-items: center; border-left: 3px solid transparent; }
@@ -88,6 +84,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   nav a[aria-current] { background: var(--box); border-color: var(--accent); font-weight: 600; }
   nav a[aria-current] svg { color: var(--accent); }
   nav a b { margin-left: auto; background: var(--highlight); color: #1d1333; border-radius: 9px; padding: 0 7px; font-size: 13px; font-weight: 600; }
+  nav a b[data-running] { background: var(--ok); } /* it goes on by itself: nothing is asked of whoever looks */
   nav a.narrow-only { display: none; }
   /* At the bottom, away from what is used all the time. */
   #quit { margin: auto 0 0; padding: 7px 12px; display: flex; gap: 10px; justify-content: flex-start; border-color: transparent; background: none; color: var(--soft); }
@@ -103,6 +100,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   .box { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-wrap: break-word; }
   .box > * + * { margin-top: 12px; }
   .box > h3 + .note { margin-top: 3px; }
+  .box > :empty { margin: 0; }
   small { color: var(--soft); font-weight: 400; font-size: 13px; }
   .link { display: inline-block; padding: 6px 0; }
   #first-steps h4 { margin: 0; font-size: 16px; }
@@ -122,9 +120,13 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   .help { display: inline-flex; vertical-align: middle; margin: -4px 0 0 4px; padding: 6px; border-radius: 6px; color: var(--soft); }
   .help:hover { color: #fff; background: #2d3039; }
   .help svg { width: 20px; height: 20px; }
+  #running { display: inline-flex; margin: 0 0 0 14px; vertical-align: middle; }
+  #running button { min-height: 28px; padding-block: 0; }
+  #running button::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--ok); }
   .boxes:not(.columns) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 14px; align-items: start; }
-  .columns { columns: 2 330px; column-gap: 14px; }
-  .columns > .box { break-inside: avoid; margin-bottom: 14px; }
+  /* Two that stay as they are: with those that balance themselves, opening something moved the box that was being used. */
+  .columns { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+  .columns > div { flex: 1 1 330px; min-width: 0; display: grid; gap: 14px; }
   summary { cursor: pointer; overflow-wrap: anywhere; }
   #sounds:not(:empty) + label { display: block; margin-top: 12px; }
   #rules section:not([hidden]) { display: contents; }
@@ -146,13 +148,18 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   #my-files li > :first-child { display: flex; gap: 10px; align-items: center; }
   #my-files :is(img, video) { width: 44px; height: 44px; object-fit: contain; border-radius: 6px; background: var(--background); flex: none; }
   .action > .fields { flex: 1; }
+  :is(#rules, #sounds) .fields > label:has(> [type=checkbox]), #reminders label:has(> [type=checkbox]):nth-of-type(-n+4) { align-self: end; padding-bottom: 7px; }
   details.box > summary { margin: -6px 0; padding: 6px 0; }
+  .unused > summary { color: var(--soft); }
+  .instead:empty { display: none; }
 
   aside { grid-area: live; position: sticky; top: var(--head); height: calc(100vh - var(--head)); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
   #stats { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 6px 8px; margin: 0; text-align: center; font-size: 11px; color: var(--soft); }
   #stats div { display: flex; flex-direction: column-reverse; min-width: 0; }
   #stats dd { margin: 0; font-size: 17px; font-weight: 600; color: #eceef2; font-variant-numeric: tabular-nums; }
-  #feed { flex: 1; min-height: 160px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; overflow-wrap: anywhere; }
+  .around-feed { flex: 1; min-height: 160px; position: relative; }
+  #feed { position: absolute; inset: 0; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; overflow-wrap: anywhere; }
+  #at-end { position: absolute; bottom: 10px; left: 50%; translate: -50%; border: 0; border-radius: 18px; background: #eceef2; color: #16171b; font-weight: 600; box-shadow: 0 4px 16px #0008; }
   #feed:empty::before { content: attr(data-empty); color: var(--soft); }
   #feed b { color: #7fe9e4; font-weight: 600; unicode-bidi: isolate; }
   #feed .platform { width: 15px; height: 15px; vertical-align: -2px; }
@@ -180,6 +187,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   ul.list > li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
   ul.list > li > :first-child { flex: 1 1 14em; min-width: 0; overflow-wrap: anywhere; }
   #shortcuts li { flex-wrap: nowrap; }
+  #shortcuts .long { max-height: 70vh; overflow-y: auto; }
   #shortcuts li > input { flex: none; width: 11em; max-width: 45%; }
   #shop > li > :first-child { flex-basis: 7em; }
   #shop > li > .row { flex: 1 0 100%; flex-wrap: nowrap; }
@@ -194,58 +202,98 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   #one-by-one > * + * { margin-top: 8px; }
   #urls > li > :first-child { flex: 1 1 0; }
   #urls > li > .editor { flex: 1 0 100%; padding-bottom: 8px; }
-  .scene { display: flex; flex-wrap: wrap; gap: 16px 24px; }
-  .scene > .editor { flex: 1 1 260px; min-width: 0; align-content: start; }
-  .scene > .picture { flex: none; max-width: 100%; }
-  .picture { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; align-self: start; }
-  /* What is being changed stays in sight. */
-  @media (min-width: 1000px) { .scene:not(:has(.wide)) > .picture { position: sticky; top: calc(var(--head) + 12px); } }
+  /* The picture and at its side what is done with it. Standing, it is as large as fits in the window; lying down, or where there is no room
+     at its side, what is done with it goes under it. */
+  #scene { container-type: inline-size; }
+  .scene { --high: calc(100vh - var(--head) - 150px); display: flex; flex-wrap: wrap; gap: 16px 24px; }
+  .scene:has(.wide) { --high: max(180px, 42vh); }
+  .scene > .editor { flex: 99 1 260px; min-width: 0; align-content: start; container-type: inline-size; }
+  .picture { flex: none; width: min(100%, 420px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; align-self: start; }
+  .picture:has(.wide) { flex: 1 1 calc(var(--high) * 16 / 9); }
+  /* What is being changed stays in sight, if it leaves room for the rest. What the keyboard goes to does not end up under it. */
+  @media (min-height: 600px) {
+    .picture:has(.wide) { position: sticky; z-index: 2; top: var(--head); margin-block: -12px; padding-block: 12px; background: var(--background); }
+    .scene:has(.wide) > .editor * { scroll-margin-top: calc(min(var(--high), 100cqw * 9 / 16) + 120px); }
+  }
+  @container (min-width: 564px) { .tools > select { font-size: 14px; } .picture:not(:has(.wide)) { width: clamp(280px, calc(var(--high) * 9 / 16), min(420px, 100cqw - 284px)); position: sticky; top: calc(var(--head) + 12px); } }
+  .picture .note { margin: 0; }
+  .tools { display: flex; gap: 2px; align-items: end; }
+  .tools > select { flex: 1 1 0; min-width: 0; max-width: 260px; margin-right: 6px; padding-inline: 6px 2px; }
   #layers { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
   #layers:empty { display: none; }
-  #layers li { display: flex; align-items: center; gap: 2px; padding: 2px 4px; }
+  #layers li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; padding: 2px 4px; }
   #layers li + li { border-top: 1px solid var(--line); }
   #layers li.chosen { background: var(--box); }
   #layers li.dragged { outline: 2px solid var(--accent); outline-offset: -2px; }
   #layers .hidden-layer .name { text-decoration: line-through; opacity: .75; }
-  #layers .name { flex: 1 1 0; min-width: 0; padding: 4px; border: 0; background: none; justify-content: start; text-align: left; overflow-wrap: anywhere; }
+  #layers .name { flex: 1 1 7em; min-width: 0; padding: 4px; border: 0; background: none; justify-content: start; text-align: left; overflow-wrap: anywhere; white-space: normal; }
   #layers .name[aria-pressed=true] { font-weight: 700; color: inherit; background: none; }
   #layers .icon { border: 0; background: none; }
+  #layers .actions { display: flex; margin-left: auto; }
   #layers .handle { display: grid; place-items: center; width: 28px; min-height: 36px; cursor: grab; touch-action: none; }
-  .picture .note { max-width: 320px; margin: 6px 0 0; }
   .scene h4 { margin: 0; }
-  .stage { position: relative; flex: none; width: 320px; max-width: 100%; aspect-ratio: 9 / 16; align-self: start; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; }
-  .stage.wide { width: 560px; aspect-ratio: 16 / 9; }
+  .editor > .placing { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
+  .align { gap: 2px; }
+  .align > :is(:nth-child(4), :nth-child(7)) { margin-left: 10px; }
+  .stepper { display: flex; gap: 2px; align-items: center; }
+  .stepper > label { flex: 1; }
+  .scene .stepper > input { width: 5em; }
+  .numbers { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px 12px; align-items: end; }
+  @container (max-width: 371px) { .numbers:has(:nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @container (max-width: 345px) { .align { gap: 0; } .align > :is(:nth-child(4), :nth-child(7)) { margin-left: 4px; } }
+  #chosen-note:empty { display: none; }
+  /* With its own level, nothing that is drawn in it goes over the header. */
+  .stage { position: relative; isolation: isolate; aspect-ratio: 9 / 16; }
+  .stage.wide { aspect-ratio: 16 / 9; max-width: calc(var(--high) * 16 / 9); }
+  .screen { position: absolute; inset: 0; overflow: hidden; outline: 1px solid var(--border); border-radius: 6px; }
   .stage iframe { width: 1080px; height: 1920px; border: 0; transform-origin: 0 0; pointer-events: none; }
   .stage.wide iframe { width: 1920px; height: 1080px; }
   .stage .covered { position: absolute; pointer-events: none; background: repeating-linear-gradient(135deg, #ffffff30 0 3px, #ffffff12 3px 9px); }
   .stage .covered span { position: absolute; right: 4px; bottom: 3px; padding: 0 4px; background: #16171b; font-size: 11px; }
   .stage .covered[data-side] span { inset: 50% auto auto 50%; translate: -50% -50%; writing-mode: vertical-rl; padding: 4px 0; white-space: nowrap; }
   .stage:is(.wide, .unshaded) .covered, .stage.wide ~ .shaded, .stage.wide ~ .note .shaded { display: none; }
-  .stage .piece { position: absolute; min-height: 0; padding: 0; display: flex; align-items: end; background: none; border: 1px dashed #8fd8ff; border-radius: 0; font-size: 11px; line-height: 1.2; cursor: move; touch-action: none; container-type: size; }
+  /* What it sticks to while it is moved. */
+  .stage .guide { position: absolute; z-index: 99; inset: 0 auto; width: 1px; background: #ff6b92; box-shadow: 0 0 0 1px #16171b99; pointer-events: none; }
+  .stage .guide[data-axis=y] { inset: auto 0; width: auto; height: 1px; }
+  .stage .piece { position: absolute; min-height: 0; padding: 0; background: none; border: 0; border-radius: 0; font-size: 11px; line-height: 1.2; cursor: move; touch-action: none; container-type: size; }
+  /* Its frame goes around it, and not over what is seen. */
+  .stage .piece::before { content: ""; position: absolute; inset: -1px; border: 1px dashed #8fd8ff; pointer-events: none; }
+  /* However small it is, there is something to press. */
+  .stage .piece::after { content: ""; position: absolute; inset: min(0px, calc((100cqh - 24px) / 2)) min(0px, calc((100cqw - 24px) / 2)); }
   .stage .piece:not([aria-pressed=true], :hover, :focus-visible, .pointed) span { display: none; }
-  .stage .piece.pointed { border: 2px solid #fff; }
+  .stage .piece.pointed::before { inset: -2px; border: 2px solid #fff; }
+  .stage .piece[aria-pressed=true] { background: #8fd8ff22; }
+  .stage .piece[aria-pressed=true]::before { inset: -2px; border: 2px solid #8fd8ff; }
+  .stage .piece:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .stage .piece.fixed { pointer-events: none; background: none; }
+  .stage .piece.fixed::before { border-style: dotted; }
   #main-overlay > .row { align-items: end; }
-  /* Outside, so as not to cover what is seen; inside, if there is no room left above. */
-  .stage .piece span { position: absolute; left: 0; bottom: calc(100% + 9px); white-space: nowrap; padding: 0 4px; background: #16171bcc; color: #8fd8ff; pointer-events: none; }
-  .stage .piece[aria-pressed=true] { background: #8fd8ff22; border: 2px solid #8fd8ff; }
-  /* What it is stretched by: each corner and each side. What is seen is smaller than what can be grabbed. */
-  .stage i { position: absolute; display: grid; place-items: center; width: 22px; height: 22px; cursor: nwse-resize; }
-  .stage i::before { content: ""; width: 9px; height: 9px; background: #8fd8ff; border: 1px solid #16171b; border-radius: 2px; }
-  .stage i[data-side*=n] { top: -9px; }
-  .stage i[data-side*=s] { bottom: -9px; }
-  .stage i[data-side*=w] { left: -9px; }
-  .stage i[data-side*=e] { right: -9px; }
-  .stage i:is([data-side=ne], [data-side=sw]) { cursor: nesw-resize; }
-  .stage i:is([data-side=n], [data-side=s]) { left: calc(50% - 11px); cursor: ns-resize; }
-  .stage i:is([data-side=w], [data-side=e]) { top: calc(50% - 11px); cursor: ew-resize; }
-  .stage .piece.high span { bottom: 8px; left: 9px; }
+  /* Outside, so as not to cover what is seen; inside, if there is no room left neither above nor below. */
+  .stage .piece span { position: absolute; z-index: 1; left: 0; bottom: calc(100% + 10px); white-space: nowrap; padding: 0 4px; background: #16171bcc; color: #8fd8ff; pointer-events: none; }
   .stage .piece.right span { left: auto; right: 0; }
-  .stage .piece:not([aria-pressed=true]) i, .stage .piece:not([data-fills*=x]) i:is([data-side=w], [data-side=e]), .stage .piece:not([data-fills*=y]) i:is([data-side=n], [data-side=s]) { display: none; }
-  /* In a small one they would leave nothing to move it by. */
-  @container (max-width: 70px) { .stage i:is([data-side=n], [data-side=s]) { display: none; } }
-  @container (max-height: 70px) { .stage i:is([data-side=w], [data-side=e]) { display: none; } }
-  @container (max-width: 44px) { .stage i[data-side*=w] { display: none; } }
-  @container (max-height: 44px) { .stage i[data-side*=n] { display: none; } }
+  .stage .piece.high span { top: calc(100% + 10px); bottom: auto; }
+  .stage .piece.high.low span { top: 8px; left: 9px; right: auto; }
+  /* What it is stretched by: each corner, square, and each side, longer. What can be grabbed is larger than what is drawn, and almost all
+     of it is outside: in a small one there has to be something left to see and to move it by. */
+  .stage i { --grab: 24px; --out: calc(6px - var(--grab)); --in: 2px; position: absolute; z-index: 2; width: var(--grab); height: var(--grab); cursor: nwse-resize; }
+  .stage i::before { content: ""; position: absolute; width: 10px; height: 10px; inset: calc(50% - 5px); background: #8fd8ff; border: 1px solid #16171b; border-radius: 2px; }
+  .stage i[data-side*=n] { top: var(--out); }
+  .stage i[data-side*=n]::before { inset-block: auto var(--in); }
+  .stage i[data-side*=s] { bottom: var(--out); }
+  .stage i[data-side*=s]::before { inset-block: var(--in) auto; }
+  .stage i[data-side*=w] { left: var(--out); }
+  .stage i[data-side*=w]::before { inset-inline: auto var(--in); }
+  .stage i[data-side*=e] { right: var(--out); }
+  .stage i[data-side*=e]::before { inset-inline: var(--in) auto; }
+  .stage i:is([data-side=w], [data-side=e])::before { width: 7px; height: 18px; inset-block: calc(50% - 9px); border-radius: 4px; }
+  .stage i:is([data-side=n], [data-side=s])::before { width: 18px; height: 7px; inset-inline: calc(50% - 9px); border-radius: 4px; }
+  .stage i:is([data-side=ne], [data-side=sw]) { cursor: nesw-resize; }
+  .stage i:is([data-side=n], [data-side=s]) { --in: 3.5px; left: calc(50% - var(--grab) / 2); cursor: ns-resize; }
+  .stage i:is([data-side=w], [data-side=e]) { --in: 3.5px; top: calc(50% - var(--grab) / 2); cursor: ew-resize; }
+  .stage .piece:not([aria-pressed=true]) i, .stage .fixed i { display: none; }
+  @media (pointer: coarse) { .stage i { --grab: 44px; } }
+  @container (max-width: 35px) { .stage i:is([data-side=n], [data-side=s]) { display: none; } }
+  @container (max-height: 35px) { .stage i:is([data-side=w], [data-side=e]) { display: none; } }
   ul.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
   ul.chips li { display: flex; align-items: center; background: var(--box); border-radius: 6px; padding-left: 10px; overflow-wrap: anywhere; }
   ul.chips button { width: 32px; min-height: 32px; margin-left: 2px; }
@@ -260,20 +308,25 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   .joined { flex-wrap: nowrap; }
   .joined > .grows { flex-basis: 0; }
   #history { font-size: 13.5px; }
-  #history td:not(:first-child), #history th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+  #history tr > :not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+  #history tr[id] > td, #history thead td { border-top: 0; text-align: left; overflow-wrap: anywhere; }
   .scenes { display: flex; flex-wrap: wrap; gap: 6px; max-height: 118px; overflow-y: auto; }
   #obs-control { display: grid; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
   .clocks { font-variant-numeric: tabular-nums; }
   .smaller span { display: none; } /* the name shows when the pointer goes over it */
   progress { width: 100%; accent-color: var(--accent); }
+  /* At hand while the list goes on being looked at. */
+  #download:not([hidden]) { position: sticky; top: var(--head); z-index: 1; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: #25272e; }
+  #download-text { flex: 1 1 10em; font-variant-numeric: tabular-nums; }
   .large { font-size: 30px; font-variant-numeric: tabular-nums; }
-  #raffle-winner { font-size: 24px; font-weight: 650; color: var(--highlight); overflow-wrap: anywhere; }
-  #raffle-winner:empty, #poll-closed:empty { display: none; }
   /* So that the fixed header does not cover what is browsed with the keyboard. */
   html { scroll-padding: calc(var(--head) + 11px) 0 80px; }
   @media (forced-colors: active) { button[aria-pressed=true] { outline: 3px solid Highlight; outline-offset: -4px; } }
 
-  @media (max-width: 1240px) { header [data-icon] span { display: none; } header [data-icon] { padding: 6px 11px; } }
+  /* Their names are no longer seen, but they are still theirs. */
+  @media (max-width: 1240px) { header [data-icon] { padding: 6px 11px; } header [data-icon] span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+  /* With this little height, what stays in its place would cover what is read. */
+  @media (max-height: 420px) { :root { --head: 0px !important; } header { position: static; } }
   @media (max-width: 1080px) {
     body { grid-template: "head head" auto "nav page" 1fr / 156px minmax(0, 1fr); }
     aside { grid-area: page; display: none; }
@@ -307,6 +360,14 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
     #gifts-table tr { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; border-top: 1px solid var(--line); padding: 10px 0; }
     #gifts-table td:not(.actions) { grid-column: 1 / -1; }
     #gifts-table td.actions { grid-area: 1 / 2; }
+    #history table, #history tbody, #history tbody th, #history td { display: block; border: 0; padding: 0; }
+    #history thead { display: none; }
+    #history tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; border-top: 1px solid var(--line); padding: 12px 0; }
+    #history tr[id] { border-top: 0; padding-top: 0; }
+    #history tr > :is(th, .actions, [colspan]) { grid-column: 1 / -1; width: auto; text-align: left; }
+    #history td[data-name] { display: flex; justify-content: space-between; gap: 8px; }
+    #history td[data-name]::before { content: attr(data-name); color: var(--soft); text-align: left; }
+    #history button { min-height: 40px; padding-inline: 14px; }
   }
 </style>
 <header>
@@ -315,13 +376,13 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   <h1><img src="/icon.svg" alt="" width="28" height="28">Cenzontle Live</h1>
   <div id="chosen-accounts" class="row"></div>
   <button id="connection" class="primary">Connect</button>
-  <span id="state" role="status"></span>
+  <span id="state" class="phase" role="status"></span>
   <span id="brief" class="ok" role="status"></span>
   <div class="row right" role="group" aria-label="Stream voice">
-    <button data-command="pause" aria-pressed="false" data-icon="pause" title="Messages wait"><span>Pause</span></button>
-    <button data-command="mute" aria-pressed="false" data-icon="silence" title="Messages are dropped"><span>Mute</span></button>
+    <button data-command="pause" aria-pressed="false" data-icon="pause" title="Pause: messages wait"><span>Pause</span></button>
+    <button data-command="mute" aria-pressed="false" data-icon="silence" title="Mute: messages are dropped"><span>Mute</span></button>
     <button data-command="skip" data-icon="skip" title="Skip message"><span>Skip message</span></button>
-    <button data-command="clear" data-icon="clear" title="Clear queue"><span>Clear queue</span></button>
+    <button data-command="clear" data-icon="clear" title="Clear queue"><span>Clear queue</span><b hidden></b></button>
   </div>
 </header>
 
@@ -332,7 +393,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   <a href="#phrases"><span>Phrases</span></a>
   <a href="#gifts"><span>Gifts</span><b hidden></b></a>
   <a href="#alerts"><span>Alerts</span></a>
-  <a href="#activities"><span>Games</span></a>
+  <a href="#activities"><span>Games</span><b hidden data-running></b></a>
   <a href="#songs"><span>Songs</span><b hidden data-to-approve></b></a>
   <a href="#overlays"><span>Overlays</span></a>
   <a href="#vtuber"><span>VTuber</span></a>
@@ -404,14 +465,14 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
             <li><button type="button" id="guide-test" data-icon="try-it"><span>Send a test message</span></button> <span>It should show up there.</span></li>
           </ol>
         </div>
-        <div data-step="alerts" data-for-overlay hidden>
+        <div data-step="alerts" data-for-overlay data-for-tiktok hidden>
           <h4>An alert when a gift arrives</h4>
           <ol>
             <li>It goes in the link you already added: there is nothing else to paste.</li>
             <li><button type="button" id="guide-gift" data-icon="try-it"><span>Send a test gift</span></button> <span>It should show up there.</span></li>
           </ol>
         </div>
-        <div data-step="goal" data-for-overlay hidden>
+        <div data-step="goal" data-for-overlay data-for-tiktok hidden>
           <h4>A goal for this live</h4>
           <div class="row"><label>Goal <select id="guide-goal"><option value="follower_goal">New followers</option><option value="like_goal">Likes</option><option value="diamond_goal">Diamonds</option></select></label>
             <label>How many <input type="number" id="guide-goal-number" min="1" step="1" required></label></div>
@@ -443,6 +504,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
             <label id="only-if-they-stay"><input type="checkbox" name="joins_only_if_they_stay">Only if they interact</label>
           </div>
         </div>
+        <p class="note" data-elsewhere hidden>Only chat arrives from Twitch, YouTube and Kick.</p>
       </div>
       <div class="box">
         <h3>Who to read</h3>
@@ -455,6 +517,8 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
           <label><input type="checkbox" name="audience.club">Fan club</label>
           <label class="club-level">From level <input type="number" name="audience.club_level" min="1" max="99" required></label>
         </div>
+        <p class="note" data-elsewhere hidden>For TikTok. The others have their own choice: <a href="#accounts">My accounts</a></p>
+        <p id="nobody-heard" class="bad" role="status"></p>
         <label><input type="checkbox" name="mod_commands">Moderators can type !skip, !mute and !block @user</label>
       </div>
       <div class="box">
@@ -474,7 +538,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
         <details id="moderation-words"><summary>See what it blocks</summary><div></div></details>
       </div>
       <div class="boxes">
-        <div class="box" data-list="blocked_words"><h3>Blocked words</h3></div>
+        <div class="box" data-list="blocked_words"><h3>Blocked words</h3><p class="note">Also inside other words.</p></div>
         <div class="box" data-list="ignored_users"><h3>Ignored users</h3></div>
         <div class="box" data-list="allowed_words"><h3>Allowed words</h3></div>
       </div>
@@ -504,7 +568,11 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
         <label class="row">Language <select id="cat-language" style="width: auto"></select></label>
         <label><input type="checkbox" id="cat-money" checked>Only those that allow making money</label>
         <label><input type="checkbox" id="cat-light">Only light ones: 20 MB on disk, about 100 MB of RAM while speaking</label>
-        <div id="download" hidden><span id="download-text"></span><progress id="download-bar" max="1" aria-labelledby="download-text"></progress></div>
+        <div id="download" hidden>
+          <span id="download-text"></span>
+          <button type="button" id="download-cancel" data-icon="remove">Cancel</button>
+          <progress id="download-bar" max="1" aria-labelledby="download-text"></progress>
+        </div>
         <p id="windows-voices" hidden><a href="ms-settings:speech">Add free Windows voices</a> <span class="note">For Mexican Spanish: Sabina and Raúl.</span></p>
         <ul id="catalog" class="list" style="margin-top: 14px"></ul>
         <p id="cat-hidden" class="note"></p>
@@ -554,7 +622,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
         <input type="search" id="rule-search" placeholder="Search for a rule" aria-label="Search for a rule" hidden>
         <p id="rules-none" class="note" role="status"></p>
         <div id="rules"></div>
-        <button type="button" id="new-rule" data-icon="add">Add rule</button>
+        <div class="row"><button type="button" id="new-rule" data-icon="add">Add rule</button><button type="button" id="new-button" data-icon="add">Add button</button></div>
       </div>
       <div class="box">
         <h3>Sound of each moment</h3>
@@ -581,6 +649,14 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
         <button type="button" id="streamerbot-connect" data-icon="connect">Connect and read actions</button>
         <div id="streamerbot-actions" class="note" role="status"></div>
       </div>
+      <div class="box" data-desktop-only>
+        <h3>Minecraft</h3>
+        <div class="fields">
+          <label>Address <input name="minecraft_address"></label>
+          <label>Password <input type="password" id="minecraft-password" autocomplete="new-password"></label>
+        </div>
+        <button type="button" id="minecraft-connect" data-icon="connect">Connect</button>
+      </div>
     </div>
 
     <div data-page="activities">
@@ -589,11 +665,11 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
         <option value="light">Simple: the least memory</option>
         <option value="animated"></option></select></label></div>
       <div class="boxes columns">
+        <div>
         <div class="box" data-for-overlay>
           <h3>Stream timer</h3>
-          <div class="row"><span id="clock" class="large">00:00:00</span><button type="button" data-command="timer" id="clock-button" data-icon="try-it"><span>Start</span></button></div>
+          <div class="row"><span id="clock" class="large" role="timer" aria-label="Stream timer">00:00:00</span><button type="button" data-command="timer" id="clock-button" data-icon="try-it"><span>Start</span></button></div>
           <div id="timer-time"></div>
-          <div class="row"><button type="button" data-command="timer-reset" data-icon="restore" data-confirm="Set the timer back to its starting minutes?">Reset</button></div>
           <details><summary>How much time each thing adds</summary>
             <div class="fields" style="margin-top: 10px">
               <label>Starting minutes <input type="number" name="timer.minutes" min="1" max="5940" required></label>
@@ -603,15 +679,16 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
               <label>Per 100 likes <input type="number" name="timer.per_100_likes" min="0" step="any" required></label>
               <label>Per subscription <input type="number" name="timer.per_subscription" min="0" step="any" required></label>
               <label>Message when it ends <input name="timer.end_message"></label>
+              <div class="limit"><label><input type="checkbox" data-limit="24">Never more than (hours)</label><input type="number" name="timer.most_hours" min="1" max="99" aria-label="Never more than (hours)" aria-describedby="most-hours" required><small class="bad" role="alert" hidden></small><small id="most-hours">What the audience adds stops there. By hand it can be more.</small></div>
             </div>
           </details>
         </div>
         <div class="box">
           <h3>Goals</h3>
           <div class="fields">
-            <div class="limit"><label><input type="checkbox" data-limit="1000">Set a diamond goal</label><input type="number" name="diamond_goal" min="1" aria-label="Set a diamond goal" required><small class="bad" role="alert" hidden></small></div>
-            <div class="limit"><label><input type="checkbox" data-limit="10000">Set a like goal</label><input type="number" name="like_goal" min="1" aria-label="Set a like goal" required><small class="bad" role="alert" hidden></small></div>
-            <div class="limit"><label><input type="checkbox" data-limit="50">Set a new follower goal</label><input type="number" name="follower_goal" min="1" aria-label="Set a new follower goal" required><small class="bad" role="alert" hidden></small></div>
+            <div class="limit"><label><input type="checkbox" data-limit="1000">Set a diamond goal</label><input type="number" name="diamond_goal" min="1" aria-label="Set a diamond goal" required><small class="bad" role="alert" hidden></small><small data-goal="diamonds"></small></div>
+            <div class="limit"><label><input type="checkbox" data-limit="10000">Set a like goal</label><input type="number" name="like_goal" min="1" aria-label="Set a like goal" required><small class="bad" role="alert" hidden></small><small data-goal="likes"></small></div>
+            <div class="limit"><label><input type="checkbox" data-limit="50">Set a new follower goal</label><input type="number" name="follower_goal" min="1" aria-label="Set a new follower goal" required><small class="bad" role="alert" hidden></small><small data-goal="followers"></small></div>
           </div>
           <div id="gift-goals"></div>
           <button type="button" id="new-gift-goal" data-icon="add">Set a goal for a gift</button>
@@ -619,39 +696,24 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
           <p class="note">{nick} in the message names those who helped the most.</p>
           <button type="button" data-command="reset" data-icon="restore" data-confirm="Reset this stream's rankings, counts and goals?">Reset rankings and goals</button>
         </div>
-        <div class="box">
-          <h3>Giveaway</h3>
-          <div class="row" id="raffle-new"><input id="raffle-word" class="grows" aria-label="Word to enter" placeholder="Word to enter"><button type="button" id="raffle-open" data-icon="try-it">Open</button></div>
-          <div id="raffle-state"></div>
-          <div id="raffle-winner" role="status"></div>
-          <div class="row" id="raffle-buttons" hidden><button type="button" data-command="winner" data-icon="winner">Pick a winner</button><button type="button" data-command="raffle-remove" data-icon="erase" data-confirm="Remove the giveaway? The list of participants is lost.">Remove</button></div>
-        </div>
-        <div class="box" data-for-overlay>
-          <h3>Poll</h3>
-          <div id="poll-new">
-          <label>Question <input id="poll-question"></label>
-          <div id="poll-options" class="fields" style="margin-block: 12px"></div>
-          <div class="row"><button type="button" id="poll-another" data-icon="add">Add option</button><button type="button" id="poll-open" data-icon="try-it">Open</button></div>
-          </div>
-          <div id="poll-state"></div>
-          <div id="poll-closed" class="note" role="status"></div>
-          <div id="poll-right" hidden></div>
-          <div class="row" id="poll-buttons" hidden><button type="button" data-command="poll-close" data-icon="ready">Close voting</button><button type="button" data-command="poll-remove" data-icon="erase" data-confirm="Remove the poll? The votes are lost.">Remove</button></div>
-        </div>
+        <div class="box"><h3>Giveaway</h3><div id="raffle"></div></div>
+        <div class="box" data-for-overlay><h3>Poll</h3><div id="poll"></div></div>
         <div class="box">
           <h3>Chat games</h3>
           <div id="quiz"></div>
+          <label id="quiz-prize">Points for the winner <input type="number" name="quiz.prize" min="0" required></label>
           <details><summary>My words and questions</summary>
             <div data-list="quiz.words" data-for-overlay><h3 style="margin-top: 10px">Words</h3></div>
             <h3 style="margin-block: 14px 8px">Questions</h3>
             <div id="questions"></div>
             <button type="button" id="new-question" data-icon="add">Add question</button>
-            <label id="quiz-prize">Points for the winner <input type="number" name="quiz.prize" min="0" required></label>
           </details>
         </div>
-        <div class="box" data-for-overlay><h3>Marble race</h3><div id="race"></div></div>
+        </div>
+        <div>
         <div class="box" data-for-overlay id="counters"><h3>Counters</h3></div>
         <div class="box" data-for-overlay id="wheel" data-list="wheel"><h3>Wheel</h3><p class="note">For fun and dares, not for gambling.</p></div>
+        <div class="box" data-for-overlay><h3>Marble race</h3><div id="race"></div></div>
         <div class="box" data-for-overlay id="duel"><h3>Duel</h3></div>
         <div class="box" data-for-overlay id="auction"><h3>Auction</h3></div>
         <div class="box" data-for-overlay id="credits">
@@ -673,11 +735,12 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
             <div id="shop-add" class="row"></div>
             <details><summary>Commands of the chat</summary>
               <div class="fields" style="margin-top: 10px">
-                <label>See theirs <input name="points.command"></label>
-                <label>Who has the most <input name="points.top_command"></label>
-                <label>What they can buy <input name="points.shop_command"></label>
-                <label>Give to someone <input name="points.give_command"></label>
+                <label>See theirs <input name="points.command" aria-describedby="points-commands"></label>
+                <label>Who has the most <input name="points.top_command" aria-describedby="points-commands"></label>
+                <label>What they can buy <input name="points.shop_command" aria-describedby="points-commands"></label>
+                <label>Give to someone <input name="points.give_command" aria-describedby="points-commands"></label>
               </div>
+              <p id="points-commands" class="bad" role="status" data-commands></p>
               <label><input type="checkbox" name="points.give">They can give points to each other</label>
               <label data-for-overlay><input type="checkbox" name="points.on_screen">Show the answers in the “Alerts” overlay</label>
             </details>
@@ -700,16 +763,9 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
               <p id="points-none" class="note" hidden>Nobody.</p>
               <button type="button" id="points-more" hidden>Show more</button>
             </details>
-            <button type="button" id="points-reset" data-command="points-reset" data-icon="erase" data-confirm="Delete everyone's points? This can't be undone.">Delete all points</button>
+            <button type="button" id="points-reset" data-icon="erase">Delete all points</button>
           </div>
         </div>
-        <div class="box" data-desktop-only>
-          <h3>Minecraft</h3>
-          <div class="fields">
-            <label>Address <input name="minecraft_address"></label>
-            <label>Password <input type="password" id="minecraft-password" autocomplete="new-password"></label>
-          </div>
-          <button type="button" id="minecraft-connect" data-icon="connect">Connect</button>
         </div>
       </div>
     </div>
@@ -723,12 +779,13 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
         <div class="box">
           <h3>Requests</h3>
           <div class="fields">
-            <label>Request command <input name="songs.command" required></label>
-            <label>Remove command <input name="songs.remove_command" required></label>
+            <label>Request command <input name="songs.command" required aria-describedby="songs-commands"></label>
+            <label>Remove command <input name="songs.remove_command" required aria-describedby="songs-commands"></label>
             <label>Required gift <input name="songs.gift" list="gifts-list" placeholder="none"></label>
             <label id="songs-cost">Price in points <input type="number" name="songs.cost" min="0" required></label>
             <label>Songs in the list <input type="number" name="songs.max" min="1" max="100" required></label>
           </div>
+          <p id="songs-commands" class="bad" role="status" data-commands></p>
           <label><input type="checkbox" name="songs.approve">I approve each one</label>
           <label><input type="checkbox" name="songs.remove">People can remove their own request</label>
           <label><input type="checkbox" name="songs.announce">Say it out loud</label>
@@ -742,13 +799,14 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
             <label><input type="checkbox" name="songs.who.club">Fan club</label>
             <label class="club-level">From level <input type="number" name="songs.who.club_level" min="1" max="99" required></label>
           </div>
+          <p id="nobody-asks" class="bad" role="status"></p>
           <h3>Limits</h3>
           <div class="fields">
             <div class="limit"><label><input type="checkbox" data-limit="2">Limit songs per person</label><input type="number" name="songs.per_person" min="1" aria-label="Limit songs per person" required><small class="bad" role="alert" hidden></small></div>
             <div class="limit"><label><input type="checkbox" data-limit="60">Make people wait between requests (seconds)</label><input type="number" name="songs.wait" min="1" max="86400" aria-label="Make people wait between requests (seconds)" required><small class="bad" role="alert" hidden></small></div>
           </div>
         </div>
-        <div class="box" data-list="songs.blocked"><h3>Artists and words not allowed</h3></div>
+        <div class="box" data-list="songs.blocked"><h3>Artists and words not allowed</h3><p class="note">Also inside other words.</p></div>
         <div class="box">
           <h3>Spotify <small>optional</small></h3>
           <ol class="steps">
@@ -773,7 +831,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
       <h2>Overlays</h2>
       <div class="box" id="main-overlay">
         <h3>Main overlay</h3>
-        <p class="note">Everything you want to show, in a single link. Add it once to your program, with the width and height you choose here.</p>
+        <p class="note">Everything you want to show, in a single link. Paste it once in your program, with this app open and the width and height chosen here. After that it comes back by itself every time.</p>
         <div class="row">
           <label id="for-program">The links are for <select id="program"><option value="studio">TikTok LIVE Studio</option><option value="other">OBS or another program</option></select></label>
           <button type="button" id="main-copy" class="primary" data-icon="copyText">Copy link</button>
@@ -786,7 +844,8 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
           <p class="note">For when you need one apart. Each link is one more page open in your program, and it takes more memory.</p>
           <ul id="urls" class="list double"></ul>
         </details>
-        <label><input type="checkbox" id="green">Green background</label>
+        <div><label><input type="checkbox" id="green" aria-describedby="green-how">Green background</label>
+          <p id="green-how" class="note">Only if you capture the window and remove the color. Copy the link again.</p></div>
         <label><input type="checkbox" name="photos">Profile and gift pictures</label>
         <button type="button" id="renew-links" hidden>Change links</button>
       </div>
@@ -810,6 +869,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
           <label>Bars <input type="color" name="style.accent_color"></label>
           <label>Installed font <input name="style.font" placeholder="Segoe UI"></label>
         </div>
+        <p class="bad" role="status" data-seen></p>
         <details><summary>Custom CSS</summary>
           <textarea name="style.css" rows="5" spellcheck="false" aria-label="Custom CSS" placeholder=".nick { text-transform: uppercase; }" style="margin-top: 8px"></textarea>
         </details>
@@ -821,9 +881,10 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
       <div class="box">
         <h3>Simple avatar</h3>
         <div class="fields">
-          <div class="row with-upload"><label class="grows">Mouth closed <select name="avatar_closed" data-files="image" data-empty="Included mascot"></select></label><button type="button" data-upload="avatar_closed" data-icon="upload">Upload mine</button></div>
-          <div class="row with-upload"><label class="grows">Mouth open <select name="avatar_open" data-files="image" data-empty="Included mascot"></select></label><button type="button" data-upload="avatar_open" data-icon="upload">Upload mine</button></div>
+          <div class="row with-upload"><img class="face" data-face="0" alt="" loading="lazy"><label class="grows">Mouth closed <select name="avatar_closed" data-files="image" data-empty="Included mascot"></select></label><button type="button" data-upload="avatar_closed" data-icon="upload">Upload mine</button></div>
+          <div class="row with-upload"><img class="face" data-face="1" alt="" loading="lazy"><label class="grows">Mouth open <select name="avatar_open" data-files="image" data-empty="Included mascot"></select></label><button type="button" data-upload="avatar_open" data-icon="upload">Upload mine</button></div>
         </div>
+        <button type="button" id="see-avatar" data-icon="view">View</button>
       </div>
       <div class="box" data-desktop-only>
         <h3>VTube Studio</h3>
@@ -906,7 +967,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
         <p class="note">It asks GitHub when the app opens. It never installs anything by itself.</p>
       </div>
       <div class="box" data-desktop-only>
-        <h3>Keyboard shortcuts</h3>
+        <h3 data-help="programs">Keyboard shortcuts</h3>
         <div id="windows-hotkeys">
           <label><input type="checkbox" name="hotkeys">Use them from any window</label>
           <div id="shortcuts" hidden>
@@ -915,7 +976,7 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
             <p class="bad" id="shortcuts-bad" role="alert"></p>
           </div>
         </div>
-        <p class="note">Stream Deck: <code>cenzontle-live --command skip</code></p>
+        <div class="row note"><span>Stream Deck: <code>cenzontle-live --command skip</code></span><button type="button" id="deck-copy" class="icon" data-icon="copyText" title="Copy" aria-label="Copy"></button></div>
       </div>
       <div class="box">
         <h3>Profiles</h3>
@@ -940,7 +1001,11 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
 <aside aria-label="Live now">
   <div id="obs-control" role="region" aria-label="OBS" hidden></div>
   <dl id="stats"></dl>
-  <div id="feed" tabindex="0" role="log" aria-live="off" aria-label="Chat and events" data-empty="Chat, gifts and events will show up here."></div>
+  <div class="around-feed">
+    <div id="feed" tabindex="0" role="log" aria-live="off" aria-label="Chat and events" aria-description="Arrow keys to choose a message, Enter to open it." data-empty="Chat, gifts and events will show up here. Press one to block it or skip it."></div>
+    <button type="button" id="at-end" hidden>See what's new</button>
+  </div>
+  <div id="my-buttons" role="group" aria-label="My buttons" hidden></div><span id="pressed" class="only-heard" role="status"></span>
   <details><summary>Test without going live</summary>
     <div class="row" id="simulate" style="margin-top: 8px"></div>
   </details>
@@ -957,28 +1022,29 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
 <script src="/people.js"></script>
 <script src="/songs.js"></script>
 <script src="/games.js"></script>
+<script src="/scene.js"></script>
 <script>
 const form = $("#config");
 let config = {}, catalog = [], files = [], panel = null, last = 0, version;
 
 // ---- My accounts: one for each platform ----
-const usernameOf = key => key === "tiktok" ? "username" : `platforms.${key}.channel`;
 for (const [key, { name }] of Object.entries(PLATFORMS)) {
   $("#accounts").append(el("div", { className: "account", role: "group", "aria-label": name, "data-platform": key },
     el("div", { className: "row" }, el("label", {}, el("input", { type: "checkbox", name: `platforms.${key}.on` }), platformIcon(key), name),
       el("input", { name: usernameOf(key), "aria-label": t("Your username on {}").replace("{}", name), placeholder: key === "youtube" ? "@channel or link" : "without @", autocomplete: "off", autocapitalize: "off", spellcheck: false }),
-      el("span", { className: "account-state note" })),
+      el("span", { className: "account-state phase note" })),
     el("details", {}, el("summary", {}, "Its voice and who is read"), el("div", {},
       key === "tiktok" ? "" : el("label", {}, "Read the chat of ", el("select", { name: `platforms.${key}.read` },
         ...[["", "Everyone"], ["subscribers", "Subscribers and moderators"], ["moderators", "Moderators"], ["nobody", "Nobody"]].map(([v, n]) => new Option(n, v)))),
       el("div", { className: "own" })))));
 }
-$("#accounts").append(el("p", { id: "as-visitor", className: "note", hidden: true, textContent: "Twitch, YouTube and Kick are read as a visitor, without an account. If they change their page, that one may stop until we update the app." }));
+$("#accounts").append(el("p", { "data-elsewhere": "", className: "note", hidden: true, textContent: "Twitch, YouTube and Kick are read as a visitor, without an account. If they change their page, that one may stop until we update the app." }));
 /** Saves started and not answered: what arrives meanwhile may be older than them. */
 let savedOnes = 0, saving = 0, unsaved = false;
 
 // ---- Language of the panel. The keys are the texts in English just as they appear above. ----
 translate();
+nameBoxes();
 
 for (const e of document.querySelectorAll("[data-icon]")) e.prepend(icon(e.dataset.icon));
 for (const a of document.querySelectorAll("nav a")) a.prepend(icon(a.dataset.drawing ?? a.hash.slice(1)));
@@ -1006,7 +1072,19 @@ function notify(text, { error = false, button, action } = {}) {
   $("#notice-button").textContent = button ?? "";
   $("#notice-button").onclick = action;
 }
-$("#notice-close").onclick = () => notify("");
+/** Where the keyboard was before it went to the notice. */
+let cameFrom = null;
+$("#notice").addEventListener("focusin", e => { if (!$("#notice").contains(e.relatedTarget)) cameFrom = e.relatedTarget; });
+function dismiss() {
+  const inside = $("#notice").contains(document.activeElement);
+  notify("");
+  if (inside) cameFrom?.checkVisibility?.() ? cameFrom.focus() : goToContent();
+}
+$("#notice-close").onclick = dismiss;
+addEventListener("keydown", e => {
+  // What is open on top, what is being moved and what is being searched for go first.
+  if (e.key === "Escape" && !e.defaultPrevented && !$("#notice").hidden && !moving && !document.querySelector("dialog[open]") && !(e.target.type === "search" && e.target.value)) dismiss();
+});
 $("#visit").onclick = () => attempt(visitTikTok);
 /** Closed once, it does not come back until there is another version. */
 function showUpdate(u) {
@@ -1028,12 +1106,10 @@ async function attempt(f) {
   catch (e) { notify(e.message, { error: true }); return false; }
 }
 
-/**
- *  * Button of a row, repeated many times: only an icon if it is one that everybody knows. The name shows when
- *  the mouse goes over it, and the screen reader also says which row it is for (`what`).
- */
-const ICON_ONLY = { Listen: "listen", Delete: "erase", Remove: "remove", Restore: "restore", View: "view", Settings: "adjust", "Copy link": "copyText",
-  "Bring forward": "forward", "Send backward": "backward", Hide: "view", Show: "hidden" };
+/** Button of a row, repeated many times: only an icon if it is one that everybody knows. The name shows when the mouse goes over it,
+    and the screen reader also says which row it is for (`what`). */
+const ICON_ONLY = { Listen: "listen", Copy: "copyText", Delete: "erase", Remove: "remove", Restore: "restore", View: "view", Settings: "adjust", "Copy link": "copyText",
+  "Bring forward": "forward", "Send backward": "backward", Hide: "view", Show: "hidden", "Fix in its place": "unlocked", Release: "locked" };
 function buttonFor(text, what, action) {
   const drawing = ICON_ONLY[text], name = { "aria-label": `${t(text)}: ${what}` };
   if (!drawing) return button(t(text), action, name);
@@ -1047,8 +1123,7 @@ const fileName = a => SOUNDS[a.slice(1)] && a[0] === ":" ? t(SOUNDS[a.slice(1)])
 const SOUNDS = { bell: "Bell", coin: "Coins", chime: "Chime", fanfare: "Fanfare", pop: "Pop", drums: "Drums", sad: "Sad", applause: "Applause" };
 const isVideo = a => /\.(mp4|webm)$/.test(a);
 const isSound = a => a.endsWith(".wav");
-const simple = s => s.normalize("NFD").replace(/\p{M}/gu, "").replaceAll("’", "'").toLowerCase().trim();
-const say = text => attempt(() => send("/say", { text }));
+const say = text => attempt(() => hear("/say", { text }));
 /** Makes Enter in `field` press `b` instead of submitting the form. */
 const onEnter = (field, b) => field.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); b.click(); } });
 
@@ -1069,6 +1144,7 @@ function openIt() {
   if (asked === "activities" && config.rules) setShop();
   if (asked === "settings" && environment.can_remote) attempt(showRemote); else openRemote(false);
   if (["gifts", "alerts", "songs", "activities"].includes(asked)) attempt(loadGifts);
+  if (asked === "alerts") describeRules(); // a command may have been given to something else
   if (asked === "alerts" && panel?.obs?.phase === "connected") attempt(async () => { await loadOBS(); await send("/obs-refresh"); });
 }
 // Inside the phone view, going back is closing.
@@ -1076,11 +1152,15 @@ if (parent !== window) {
   document.body.classList.add("in-sheet");
   $("#back").onclick = e => { e.preventDefault(); history.back(); };
 }
-$(".skip").onclick = e => { e.preventDefault(); $("main").focus(); };
+$(".skip").onclick = e => { e.preventDefault(); $("main").checkVisibility() ? $("main").focus() : $("#feed").focus(); };
 addEventListener("hashchange", () => {
   openIt();
-  focusOn(pages.find(p => !p.hidden).querySelector("h2"));
+  goToContent();
 });
+/** To what is open. In a narrow window, “Live now” has only the chat. */
+function goToContent() {
+  if ($("main").checkVisibility()) focusOn(pages.find(p => !p.hidden).querySelector("h2")); else $("#feed").focus();
+}
 function focusOn(title) {
   title.tabIndex = -1;
   title.focus({ preventScroll: true });
@@ -1127,7 +1207,7 @@ async function load(if_free) {
   config.rules.forEach((r, i) => wereOpen?.[i] && openOnes.set(r, wereOpen[i]));
   savedOne = structuredClone(config);
   available = d.voices;
-  catalog = d.catalog.map(([voice, [usage, license]]) => ({ voice, usage, license }));
+  catalog = d.catalog.map(([voice, [usage, license], mb]) => ({ voice, usage, license, mb }));
   environment = d;
   $("#windows-hotkeys").hidden = $("#in-browser").hidden = !d.windows;
   $("#window-settings").hidden = !d.windows && !d.android;
@@ -1178,6 +1258,7 @@ async function load(if_free) {
   write("#streamerbot-actions", d.streamerbot_actions.length ? `${t("Actions")}: ${d.streamerbot_actions.join(", ")}` : "");
   $("#backup").hidden = d.android; // its page can't download
   paint();
+  if (stage) forget();
 }
 
 // ---- Moderation: a ready-made list per language, and how much of it applies ----
@@ -1237,6 +1318,26 @@ function checkLimits() {
   }
 }
 
+/** With the same word in both, the app would only ever obey one. Between songs and points, only if both are in use: then it is
+    said, but it does not stop anyone from turning them on. */
+const ONE_OR_THE_OTHER = [["songs.command", "songs.remove_command"],
+  ["points.command", "points.top_command"], ["points.command", "points.shop_command"], ["points.top_command", "points.shop_command"],
+  ...["command", "top_command", "shop_command", "give_command"].map(p => ["songs.remove_command", "points." + p]), ["songs.command", "points.give_command"]];
+function checkCommands() {
+  const field = n => form.elements[n], word = n => simple(field(n).value), part = n => n.split(".")[0];
+  const bothOn = field("songs.enabled").checked && field("points.enabled").checked, inUse = n => n !== "points.give_command" || field("points.give").checked;
+  const same = ONE_OR_THE_OTHER.filter(([a, b]) => word(a) && word(a) === word(b) && (part(a) === part(b) || bothOn && inUse(b)));
+  const text = n => t("“{}” is in two commands: only one would work.").replace("{}", field(n).value.trim());
+  for (const n of new Set(ONE_OR_THE_OTHER.flat())) {
+    field(n).setCustomValidity(same.some(([a, b]) => [a, b].includes(n) && part(a) === part(b)) ? text(n) : "");
+    field(n).setAttribute("aria-invalid", same.flat().includes(n));
+  }
+  for (const note of document.querySelectorAll("[data-commands]")) {
+    const wrong = note.previousElementSibling.querySelector("[aria-invalid=true]");
+    write(note, wrong ? text(wrong.name) : "");
+  }
+}
+
 /** Shows `config` on screen. */
 function paint() {
   setFiles();
@@ -1278,17 +1379,24 @@ function updatePreviews() {
   $("#shortcuts").hidden = !form.elements.hotkeys.checked;
   $("#trial-versions").hidden = environment.from_store || !form.elements.check_updates.checked;
   $("#only-if-they-stay").hidden = !form.elements.read_joins.checked;
+  const nobody = list => !form.querySelector(`[name^="${list}."]:checked`);
+  showSeen();
+  showFaces();
+  write("#nobody-heard", form.elements.read_chat.checked && nobody("audience") ? t("Nobody's chat is read: tick at least one.") : "");
+  write("#nobody-asks", nobody("songs.who") ? t("Nobody can request: tick at least one.") : "");
   for (const c of document.querySelectorAll(".own-colors")) c.hidden = !form.elements[`style.overlays.${editing}.own_colors`].checked;
   $("#on-close").hidden = environment.windows && form.elements.panel_in_browser.checked;
   $("#quiz-prize").hidden = $("#with-points").hidden = $("#songs-cost").hidden = !form.elements["points.enabled"].checked;
   setVoiceUse();
   showPhrases();
   checkLimits();
+  checkCommands();
   for (const row of document.querySelectorAll(".account")) {
     const on = form.elements[`platforms.${row.dataset.platform}.on`].checked;
     row.querySelector("details").hidden = !on;
   }
-  $("#as-visitor").hidden = !document.querySelector(".account:not([data-platform=tiktok]) input[type=checkbox]:checked");
+  const elsewhere = document.querySelector(".account:not([data-platform=tiktok]) input[type=checkbox]:checked");
+  for (const e of document.querySelectorAll("[data-elsewhere]")) e.hidden = !elsewhere;
 }
 form.addEventListener("input", updatePreviews);
 
@@ -1304,6 +1412,7 @@ async function save() {
   }
   for (const c of fields())
     put(c.name, c.type === "checkbox" ? c.checked : c.type === "number" || c.type === "range" ? c.disabled ? 0 : Number(c.value) : c.value);
+  if (stage) noted();
   savedOnes++;
   saving++;
   const previous = lastSave;
@@ -1327,7 +1436,10 @@ async function save() {
   finally { saving--; done(); }
   notify(""); // a previous "Undo" would undo this too
   flash(t("Saved ✓"));
+  if ($("#profiles").childElementCount) attempt(followProfiles);
 }
+/** The profile in use may no longer be as it was saved. */
+const followProfiles = async () => $("[data-page=settings]").hidden || showProfiles();
 document.addEventListener("change", e => {
   if (e.target.form !== form || !e.target.name && !e.target.closest("#rules, #shop, #sounds, #reminders, #gift-goals, #questions, .limit")) return;
   accountChanged(e.target);
@@ -1384,16 +1496,17 @@ function accountChanged(field) {
   }
   if (field === on && on.checked && !username.value.trim()) username.focus();
 }
-const myAccounts = () => Object.keys(PLATFORMS).filter(key => read(`platforms.${key}.on`) && read(usernameOf(key)));
 /** TikTok's chat only exists during a live; the others can be open without one. */
 const phaseOf = (key, phase) => t({ live: key === "tiktok" ? "Live now" : "Connected", connecting: "Connecting…", waiting: "Not live" }[phase] ?? "Disconnected");
 function showAccounts() {
   if (!panel || !config.platforms) return;
+  showFigures(panel);
   const followed = panel.platforms, accounts = myAccounts(), mine = Object.keys(PLATFORMS).filter(key => followed[key] || accounts.includes(key));
   const chips = mine.map(key => [key, followed[key]?.channel ?? read(usernameOf(key)), followed[key]?.phase ?? ""]), box = $("#chosen-accounts"), drawn = JSON.stringify(chips);
   if (box.dataset.drawn !== drawn) {
     box.dataset.drawn = drawn;
-    box.replaceChildren(...chips.length ? chips.map(([key, channel, phase]) => el("a", { href: "#accounts", className: "account-state", "data-phase": phase, title: `${PLATFORMS[key].name}: ${phaseOf(key, phase)}` }, platformIcon(key), el("span", { textContent: channel })))
+    box.replaceChildren(...chips.length ? chips.map(([key, channel, phase]) => el("a", { href: "#accounts", className: "phase", "data-phase": phase, title: `${PLATFORMS[key].name}: ${phaseOf(key, phase)}`,
+      "aria-label": `${PLATFORMS[key].name}, ${channel}: ${phaseOf(key, phase)}` }, platformIcon(key), el("span", { textContent: channel })))
       : [el("a", { href: "#accounts" }, icon("add"), t("Add your account"))]);
   }
   for (const row of document.querySelectorAll(".account")) {
@@ -1434,7 +1547,12 @@ form.addEventListener("keydown", e => {
 });
 // ---- The guide of the first time: each step is kept with “Next” and left as it was with “Skip”. From the help, with #start. ----
 let step = 0, guidePlatform = "tiktok", guideLook = "";
-const steps = () => [...document.querySelectorAll("[data-step]")].filter(e => !(environment.android && "forOverlay" in e.dataset)); // an overlay needs a computer
+/** An overlay needs a computer. Gifts, followers and likes, TikTok: from the others only the chat arrives. */
+const steps = () => {
+  const withTikTok = guidePlatform === "tiktok" || myAccounts().includes("tiktok");
+  return [...document.querySelectorAll("[data-step]")].filter(e => !(environment.android && "forOverlay" in e.dataset) && (withTikTok || !("forTiktok" in e.dataset)));
+};
+const numberSteps = () => write("#step-number", `${step + 1} / ${steps().length}`);
 const GOALS = { follower_goal: 50, like_goal: 10000, diamond_goal: 1000 };
 /** What each step shows on arriving, and what it does with “Next”: false if something is missing. */
 const GUIDE = {
@@ -1478,7 +1596,7 @@ function goToStep(n, byHand) {
   $("#guide-skip").hidden = $("#start-close").hidden = last;
   $("#guide-next").textContent = t(last ? "Finish" : "Next");
   if (config.platforms) {
-    GUIDE[now.dataset.step]?.fill();
+    GUIDE[now.dataset.step]?.fill?.();
     for (const c of now.querySelectorAll("[data-sets]")) c[c.type === "checkbox" ? "checked" : "value"] = read(c.dataset.sets);
   }
   if (byHand) focusOn(now.querySelector("h4"));
@@ -1491,6 +1609,7 @@ function choosePlatform(key) {
   guidePlatform = key;
   for (const b of $("#guide-platforms").children) b.setAttribute("aria-pressed", b.dataset.platform === key);
   if (config.platforms) $("#guide-username").value = read(usernameOf(key));
+  numberSteps();
 }
 $("#guide-platforms").append(...Object.keys(PLATFORMS).map(key => {
   const b = el("button", { type: "button", onclick: () => { choosePlatform(key); $("#guide-username").focus(); } }, icon(key), PLATFORMS[key].name);
@@ -1540,29 +1659,55 @@ $("#try-it").onclick = () => say($("#test").value);
 onEnter($("#test"), $("#try-it"));
 
 const SIMULATED = { chat: "Chat", gift: "Gift", follow: "Follower", likes: "Likes", subscription: "Subscription", share: "Share" };
-const READ_IF = { chat: "read_chat", gift: "read_gifts", follow: "read_follows", likes: "read_likes", subscription: "read_subscriptions", share: "read_shares" };
+const READ_IF = { chat: "read_chat", gift: "read_gifts", follow: "read_follows", likes: "read_likes", subscription: "read_subscriptions", share: "read_shares", join: "read_joins" };
 for (const [kind, name] of Object.entries(SIMULATED))
   $("#simulate").append(buttonWith("try-it", name, () => attempt(async () => {
-    await send("/simulate", { kind, message: $("#test").value, gift: "Rose", diamonds: 1, count: kind === "likes" ? 50 : 1 });
-    if (!config[READ_IF[kind]]) notify(`${t(name)}: ${t("it is not read aloud because it is unticked.")}`, { button: t("Read it"), action() { config[READ_IF[kind]] = true; paint(); attempt(save); } });
+    const it = { kind, message: $("#test").value, gift: "Rose", diamonds: 1, count: kind === "likes" ? 50 : 1 };
+    if (config[READ_IF[kind]]) return await hear("/simulate", it);
+    await send("/simulate", it);
+    notify(`${t(name)}: ${t("it is not read aloud because it is unticked.")}`, { button: t("Read it"), action() { config[READ_IF[kind]] = true; paint(); attempt(save); } });
   })));
 
 // ---- Word lists: added and removed one by one, or by pasting several. ----
+/** Those that are also looked for inside other words. There, one or two letters are almost anywhere; in Chinese, Japanese or Korean they are a word. */
+const WITHIN_OTHERS = ["blocked_words", "songs.blocked"];
+/** More would not be readable in the overlay: the app would not keep them. */
+const MOST = { wheel: 24 };
+const tooShort = s => /^[\p{L}\p{N}]{1,2}$/u.test(s) && !/[\p{scx=Han}\p{scx=Hira}\p{scx=Kana}\p{scx=Hang}]/u.test(s);
 for (const box of document.querySelectorAll("[data-list]")) {
   const key = box.dataset.list, name = box.querySelector("h3").textContent;
   const field = el("input", { className: "grows", "aria-label": `${t("Add")}: ${name}` });
   const add = buttonWith("add", "Add", () => {
-    const before = read(key).length;
+    const added = [], there = [], left = [];
     for (const s of field.value.split(/[\n,;]+/).map(s => key === "ignored_users" ? withNumber(s.trim()) : s.trim()))
-      if (s && !read(key).some(o => simple(o) === simple(s))) read(key).push(s);
-    field.value = "";
+      // Twice in the wheel, it comes out twice as often.
+      if (s && key !== "wheel" && read(key).some(o => simple(o) === simple(s))) there.push(withoutNumber(s));
+      else if (s && read(key).length >= MOST[key]) left.push(s);
+      else if (s) { read(key).push(s); added.push(s); }
+    field.value = left.join(", ");
     field.focus();
-    if (read(key).length === before) return;
+    const already = () => {
+      if (there.length) notify(`${t("Already there")}: ${there.join(", ")}`);
+      if (left.length) notify(`${t("The wheel is full: only {} fit.").replace("{}", MOST[key])} ${t("Left out")}: ${left.length}`);
+    };
+    if (!added.length) return already();
     setLists();
-    attempt(save);
+    const short = WITHIN_OTHERS.includes(key) ? added.filter(tooShort) : [];
+    attempt(async () => {
+      await save();
+      if (short.length) notify(`“${short[0]}” ${t("is inside many words: it will block too much.")}`, { button: t("Undo"), action() {
+        const list = read(key);
+        list.splice(0, Infinity, ...list.filter(s => !short.includes(s)));
+        setLists();
+        field.focus();
+        attempt(save);
+      } });
+      else already();
+    });
   });
   onEnter(field, add);
   if (key === "ignored_users") { suggestPeople(field); field.placeholder = t("@username"); }
+  if (key === "wheel") field.placeholder = t("e.g. Dance");
   box.append(el("div", { className: "row" }, field, add), el("ul", { className: "chips" }));
 }
 function setLists() {
@@ -1620,7 +1765,7 @@ function setVoiceUse() {
     $("#listen-here").hidden = true;
     const other = !environment.automatic_fits && catalog.filter(c => c.voice.startsWith(config.language + "_") && allowsMoney(c)).sort((a, b) => closest(a.voice) - closest(b.voice) || USE_ORDER.indexOf(a.usage) - USE_ORDER.indexOf(b.usage) || b.voice.endsWith("-int8") - a.voice.endsWith("-int8"))[0];
     if (!environment.automatic_fits) return $("#voice-use").replaceChildren(el("div", { className: "highlight", textContent: `⚠ ${t("Windows has no voice in this language. This one is reading, with another accent:")} ${voiceName(environment.automatic_voice)}` }),
-      ...other && environment.downloadable ? [buttonWith("download", "Download one in this language", () => downloadVoice(other, neuralName(other.voice)), { className: "small" })] : []);
+      ...other && environment.downloadable ? [downloadButton("Download one in this language", other, neuralName(other.voice), { className: "small" })] : []);
     return $("#voice-use").replaceChildren(el("div", { className: "note", textContent: voiceName(environment.automatic_voice) }), theirs ? useTag(theirs) : useNote(environment.automatic_voice));
   }
   if ($("#voice-use").dataset.voice === v) return;
@@ -1642,8 +1787,8 @@ function setCatalog() {
   visible.sort((a, b) => have(b) - have(a) || closest(a.voice) - closest(b.voice) || command(a) - command(b));
   $("#catalog").replaceChildren(...visible.map(v => {
     const name = neuralName(v.voice), buttons = have(v)
-      ? [form.elements.voice.value === "piper:" + v.voice ? el("span", { className: "note", textContent: t("In use") }) : buttonFor("Use", name, () => useVoice(v.voice)), buttonFor("Delete", name, () => deleteVoice(v, name))]
-      : [buttonWith("download", "Download", () => downloadVoice(v, name), { "aria-label": `${t("Download")}: ${name}` })];
+      ? [form.elements.voice.value === "piper:" + v.voice ? el("span", { className: "note", textContent: t("In use") }) : buttonFor("Use", name, () => { waiting = null; useVoice(v.voice); }), buttonFor("Delete", name, () => deleteVoice(v, name))]
+      : [downloadButton("Download", v, name, { "data-download": "", "aria-label": `${t("Download")} · ${v.mb} MB: ${name}` })];
     return el("li", {}, el("div", {}, el("b", { textContent: name }), useTag(v)), ...buttons);
   }));
   const hiddenOnes = ofThatSize.filter(v => !visible.includes(v)).length;
@@ -1652,7 +1797,14 @@ function setCatalog() {
       + (hiddenOnes ? `${t("Hidden by license")}: ${hiddenOnes}.` : "");
   updateDownloads();
 }
-const updateDownloads = () => $("#catalog").querySelectorAll("button").forEach(b => b.disabled = !!panel?.download);
+/** With what it takes up: someone may be paying for each MB. */
+function downloadButton(text, v, name, extra) {
+  const b = buttonWith("download", text, () => downloadVoice(v, name), extra);
+  b.append(` · ${v.mb} MB`);
+  return b;
+}
+/** Only one voice at a time. Everything else still works meanwhile. */
+const updateDownloads = () => $("#catalog").querySelectorAll("[data-download]").forEach(b => b.disabled = !!panel?.download);
 $("#cat-language").onchange = $("#cat-light").onchange = $("#cat-money").onchange = setCatalog;
 const useVoice = voice => attempt(async () => {
   form.elements.voice.value = "piper:" + voice;
@@ -1660,7 +1812,16 @@ const useVoice = voice => attempt(async () => {
   await save();
   setCatalog();
 });
+/** The one that will be used as soon as it is here, if nobody chooses another one meanwhile. */
 let waiting = null;
+form.elements.voice.addEventListener("change", () => { waiting = null; });
+$("#download-cancel").onclick = () => attempt(async () => {
+  waiting = null;
+  await send("/voice-download-cancel");
+  focusOn($("#download-voices h3")); // its button goes away with it
+  now.hurry();
+  notify(t("Download cancelled."));
+});
 function downloadVoice(v, name) {
   if (!allowsMoney(v) && !confirm(`${name}\n\n${t(USES[v.usage][1])} ${t(USES[v.usage][2])}\n\n${t("Download it anyway?")}`)) return;
   attempt(async () => {
@@ -1710,12 +1871,16 @@ $("#restore-phrases").onclick = () => {
   const before = structuredClone(config);
   const put = c => { ({ phrases: config.phrases, goal_message: config.goal_message } = c); config.timer.end_message = c.end_message ?? c.timer.end_message; paint(); };
   put(structuredClone(factory));
-  attempt(async () => { await save(); notify(t("Phrases restored."), { button: t("Undo"), action() { put(before); attempt(save); } }); });
+  attempt(async () => { await save(); notify(t("Phrases restored."), { button: t("Undo"), action() { put(before); attempt(save); } }); $("#notice-button").focus(); });
 };
 function showPhrases() {
   for (const key of Object.keys(IN_PHRASE)) {
-    const phrase = form.elements["phrases." + key].value;
-    $("#view-" + key).textContent = phrase ? `${t("You'll hear")}: “${sample(phrase, key)}”` : t("Nothing is said.");
+    const phrase = form.elements["phrases." + key].value, on = form.elements[READ_IF[key]].checked, view = $("#view-" + key);
+    const said = !phrase ? t("Nothing is said.") : on ? `${t("You'll hear")}: “${sample(phrase, key)}”` : `“${sample(phrase, key)}”`;
+    if (view.dataset.said === said + on) continue;
+    view.dataset.said = said + on;
+    // An overlay may show it even if nobody hears it.
+    view.replaceChildren(said, ...on ? [] : [el("div", {}, t("It is not read: it is off in"), " ", el("a", { href: "#read", textContent: t("What is read aloud") }))]);
   }
 }
 
@@ -1727,13 +1892,14 @@ function setPronunciation() {
     const b = el("input", { value: rest.join("=").trim(), "aria-label": `${t("Read as")}: ${word}`, placeholder: "yi yi" });
     const added = i === config.pronunciation.length;
     const change = () => {
-      if (!a.value.trim() || !b.value.trim()) return;
+      if (!a.value.trim() || !b.value.trim()) return added ? (a.value.trim() ? b : a).focus() : drop();
       config.pronunciation[i] = `${a.value.trim()}=${b.value.trim()}`;
       attempt(save);
       if (added) { setPronunciation(); $("#pronunciation tbody tr:last-child input").focus(); }
     };
+    const drop = () => remove(word, () => config.pronunciation.splice(i, 1));
     if (!added) a.onchange = b.onchange = change;
-    const ready = added ? buttonWith("add", "Add", change) : buttonFor("Remove", word, () => remove(word, () => config.pronunciation.splice(i, 1)));
+    const ready = added ? buttonWith("add", "Add", change) : buttonFor("Remove", word, drop);
     if (added) { onEnter(a, ready); onEnter(b, ready); }
     return el("tr", {}, el("td", {}, a), el("td", {}, b), el("td", { className: "actions" }, buttonFor("Listen", word, () => say(b.value)), " ", ready));
   };
@@ -1791,10 +1957,20 @@ function giftRow([original, first, many], added = false) {
     return [u, v || !u ? `3 ${v}` : config.language === "es" ? `3 veces ${u}` : `3 ${u}`];
   };
   const restore = buttonFor("Restore", original, () => {
-    config.gifts = config.gifts.filter(r => r !== mine(original));
+    const was = mine(original), focused = document.activeElement === restore;
+    config.gifts = config.gifts.filter(r => r !== was);
     [, singleField.value, manyField.value] = byDefault(original) ?? [original, "", ""];
     refresh();
-    attempt(save);
+    attempt(async () => {
+      await save();
+      notify(`${t("Restored")}: ${original}`, { button: t("Undo"), action() {
+        config.gifts.push(was);
+        setGifts();
+        focusOn(document.querySelector("[data-page=gifts] h2"));
+        attempt(save);
+      } });
+      if (focused) $("#notice-button").focus(); // the button that was pressed is no longer there
+    });
   });
   const refresh = () => {
     // Without a plural it says "3 veces un Te Quiero": the field itself shows it.
@@ -1988,7 +2164,7 @@ const noSounds = () => ({ files: [], in_order: false, vary: 0, volume: 100, only
 const MOMENTS = {
   chat: ["Chat message", "pop"], gift: ["Gift", "coin"], follow: ["Follower", "chime"], share: ["Share", "chime"], likes: ["Likes", "pop"], subscription: ["Subscription", "fanfare"], join: ["Join", "pop"],
   goal_diamonds: ["Diamond goal", "fanfare"], goal_likes: ["Like goal", "fanfare"], goal_followers: ["Follower goal", "fanfare"], goal_gift: ["Goal of a gift", "fanfare"], end: ["End of the timer", "bell"],
-  raffle: ["Giveaway winner", "applause"], prediction: ["Right answer of a poll", "applause"], race: ["End of the marble race", "fanfare"], wheel: ["Wheel result", "chime"], duel: ["End of the duel", "drums"], auction: ["End of the auction", "bell"], quiz: ["Someone gets it right", "applause"], quiz_nobody: ["Nobody gets it right", "sad"],
+  raffle: ["Giveaway winner", "applause"], prediction: ["Right answer of a poll", "applause"], race: ["End of the marble race", "fanfare"], wheel: ["Wheel result", "chime"], duel: ["End of the duel", "drums"], auction: ["End of the auction", "bell"], poll: ["End of the poll", "bell"], quiz: ["Someone gets it right", "applause"], quiz_nobody: ["Nobody gets it right", "sad"],
 };
 /** `redraw(where)`: draws them again and puts the focus there. `current()`: `s` as it is after uploading, when the settings are new. */
 function soundFields(s, redraw, current) {
@@ -2048,10 +2224,12 @@ $("#new-sound").onchange = e => {
 };
 
 // ---- Rules ----
-const WHEN = { gift: "Gift", follow: "Follower", subscription: "Subscription", likes: "Likes", share: "Share", chat: "Chat message", first: "First message", join: "Join", goal: "Goal reached" };
+const WHEN = { gift: "Gift", follow: "Follower", subscription: "Subscription", likes: "Likes", share: "Share", chat: "Chat message", first: "First message", join: "Join", goal: "Goal reached", button: "Button" };
 const IN_OBS = { scene: "Switch scene", show: "Show source", hide: "Hide source", mute: "Mute audio", clip: "Save clip" };
 /** What can be for a single person: the filter is their username. */
 const AIMED = ["first", "join"];
+/** What happens without anybody from the live doing it. */
+const NOBODY = ["goal", "button"];
 const distinctNames = names => [...new Set(names.filter(Boolean))];
 /** Who a rule can be for. */
 const GROUPS = { followers: "Followers", subscribers: "Subscribers", club: "Fan club", gifters: "Anyone who has gifted", moderators: "Moderators" };
@@ -2076,8 +2254,8 @@ const ACTIONS = {
   webhook: { name: "Webhook", empty: { webhook: "" } },
   counter: { name: "Add to a counter", empty: { counter: "" }, get first() { return { counter: panel?.counters[0]?.name ?? "" }; }, available: () => panel?.counters.length },
   label: { name: "What the audience reads", empty: { label: "" }, available: r => ["gift", "chat"].includes(r.when) },
-  wait: { name: "Wait before repeating", empty: { wait: 0, wait_each: 0 } },
-  who: { name: "Only for", empty: { who: "" }, first: { who: "followers" }, available: r => r.when !== "goal" },
+  wait: { name: "Wait before repeating", empty: { wait: 0, wait_each: 0 }, available: r => !NOBODY.includes(r.when) },
+  who: { name: "Only for", empty: { who: "" }, first: { who: "followers" }, available: r => !NOBODY.includes(r.when) },
   cost: { name: "Price in points", empty: { cost: 0 }, first: { cost: 100 }, available: r => config.points.enabled && r.when === "chat" },
 };
 /** What nobody would see on a phone by itself. */
@@ -2154,24 +2332,36 @@ onEnter($("#remote-with"), $("#remote-go"));
 
 // ---- Keyboard shortcuts ----
 const SHORTCUTS = { pause: "Pause", skip: "Skip message", clear: "Clear queue", mute: "Mute", timer: "Start or pause the timer", winner: "Pick a winner", wheel: "Spin the wheel", credits: "Start or stop the credits" };
+/** The usual ones and one for each button: what the app calls it, and its name. */
+const shortcuts = () => [...Object.entries(SHORTCUTS).map(([command, name]) => [command, t(name)]), ...buttonNames().map(name => ["button " + name, name])];
+const shortcutOf = r => r.when === "button" && r.filter ? "button " + r.filter : "";
+/** Whoever changes the name of a button does not have to choose its keys again. Without `to`, it no longer exists. */
+function moveShortcut(from, to) {
+  const keys = config.shortcuts[from];
+  if (!keys || from === to || config.rules.some(r => shortcutOf(r) === from)) return;
+  delete config.shortcuts[from];
+  if (to) config.shortcuts[to] = keys;
+  setShortcuts();
+}
 const inCapitals = keys => keys.split("+").map(k => k[0]?.toUpperCase() + k.slice(1)).join("+");
 /** Why those keys can't be used; empty if they can. The app decides the same: see hotkeys.rs. */
 function whyNot(command, keys) {
   const held = keys.split("+"), key = held.pop();
   if (/^f\d+$/.test(key) ? keys === "alt+f4" : held.length < 2) return t("With those, other programs would stop working. Press two of Ctrl, Alt and Shift with another, or one from F1 to F12.");
-  const other = Object.keys(SHORTCUTS).find(c => c !== command && config.shortcuts[c] === keys);
-  return other ? `${t("Already used by")}: ${t(SHORTCUTS[other])}` : "";
+  const other = shortcuts().find(([c]) => c !== command && config.shortcuts[c] === keys);
+  return other ? `${t("Already used by")}: ${other[1]}` : "";
 }
 function setShortcuts() {
-  $("#shortcuts ul").replaceChildren(...Object.entries(SHORTCUTS).map(([command, name]) => {
+  $("#shortcuts ul").classList.toggle("long", buttonNames().length >= MANY_BUTTONS);
+  $("#shortcuts ul").replaceChildren(...shortcuts().map(([command, name], i) => {
     const now = config.shortcuts[command] ?? "";
-    const field = el("input", { value: now && inCapitals(now), placeholder: t("None"), readOnly: true, id: "shortcut-" + command });
+    const field = el("input", { value: now && inCapitals(now), placeholder: t("None"), readOnly: true, id: "shortcut-" + (SHORTCUTS[command] ? command : i) });
     field.setAttribute("aria-describedby", "shortcuts-how shortcuts-bad");
     const use = keys => {
       if (keys) config.shortcuts[command] = keys; else delete config.shortcuts[command];
       write("#shortcuts-bad", "");
       setShortcuts();
-      $("#shortcut-" + command).focus();
+      $("#" + field.id).focus();
       attempt(save);
     };
     field.addEventListener("keydown", e => {
@@ -2185,8 +2375,8 @@ function setShortcuts() {
       field.setAttribute("aria-invalid", !!bad);
       if (keys && !bad && keys !== now) use(keys);
     });
-    return el("li", {}, el("label", { htmlFor: field.id, textContent: t(name) }), field,
-      Object.assign(buttonFor("Remove", t(name), () => use("")), { style: now ? "" : "visibility: hidden" }));
+    return el("li", {}, el("label", { htmlFor: field.id, textContent: name }), field,
+      Object.assign(buttonFor("Remove", name, () => use("")), { style: now ? "" : "visibility: hidden" }));
   }));
 }
 /** "ctrl+f5" from what was just pressed; empty if it is a key that can't be used. */
@@ -2197,26 +2387,44 @@ function keysOf(e) {
   const key = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : /^F\d+$/.test(e.code) ? e.code.toLowerCase() : /^(Digit|Numpad)\d$/.test(e.code) ? e.code.at(-1) : KEYS[e.code];
   return key ? [...held, key].join("+") : "";
 }
-const summary = r => [t(WHEN[r.when] ?? r.when), r.filter, r.min > 0 && "≥ " + r.min, r.who && t(GROUPS[r.who] ?? r.who)].filter(Boolean).join(" · ");
+const summary = r => [r.when === "gift" && !r.filter ? t("Any gift") : t(WHEN[r.when] ?? r.when), r.filter, r.min > 0 && "≥ " + r.min, r.who && t(GROUPS[r.who] ?? r.who)].filter(Boolean).join(" · ");
+/** Presses that button from another program of the computer. */
+const deckCommand = r => `cenzontle-live --command "button ${r.filter}"`;
 /** What it does, to recognize it among many without opening it. */
 function does(r) {
   const sounds = r.sounds.files.map(f => fileName(f).replace(/\.wav$/, "")), others = ["phrase", "wheel", "timer", "effect", "obs", "vts", "keys", "minecraft", "streamerbot", "webhook", "counter"].filter(a => uses(r, a));
-  return [sounds.slice(0, 3).join(", ") + (sounds.length > 3 ? ` +${sounds.length - 3}` : ""), ...others.map(a => t(ACTIONS[a].name))].filter(Boolean).join(" · ");
+  return [sounds.slice(0, 3).join(", ") + (sounds.length > 3 ? ` +${sounds.length - 3}` : ""), r.seconds > 0 && t("Alert on screen"), ...others.map(a => t(ACTIONS[a].name))].filter(Boolean).join(" · ");
 }
+/** What it is for. Of two that are the same, the app uses the last one; for goals, the first. */
+let describeRules = () => {};
+const isFor = r => JSON.stringify(r.when === "goal" ? [r.when] : [r.when, simple(r.filter), r.min, r.who]);
 const ruleBox = i => $(`#rules [data-rule="${i}"]`);
+/** Opens it, wherever it was asked for. */
+function goToRule(r) {
+  openOnes.set(r, openOnes.get(r) ?? new Set());
+  setRules();
+  location.hash = "alerts";
+  setTimeout(() => {
+    const box = ruleBox(config.rules.indexOf(r));
+    box?.scrollIntoView();
+    box?.querySelector("select")?.focus();
+  });
+}
 function setRules() {
   const boxes = config.rules.map((r, i) => {
-    const title = el("b"), what = el("span");
-    const describe = () => { title.textContent = summary(r); what.textContent = does(r) && " · " + does(r); };
-    describe();
     const field = (key, text, control = el("input"), extra = {}) => {
       Object.assign(control, extra);
       control.dataset.key = key;
       control.value = r[key];
       control.addEventListener("change", () => {
+        const before = shortcutOf(r);
         r[key] = control.type === "number" ? Math.max(0, Math.round(Number(control.value) || 0)) : control.value;
-        if (key === "when") r.filter = ""; // a gift is not a command, nor a person
+        // As the app keeps it: its shortcut goes by its name.
+        if (key === "filter" && r.when === "button") control.value = r.filter = r.filter.replaceAll('"', "").trim().replace(/\s+/g, " ");
+        // A gift is not a command, nor a person, nor a number of likes. And nobody would see that the rest does nothing there.
+        if (key === "when") Object.assign(r, { filter: "", min: 0 }, ...["label", "who", "cost", "wait"].filter(a => !ACTIONS[a].available(r)).map(a => ACTIONS[a].empty));
         if (key === "filter" && AIMED.includes(r.when) && r.filter.trim()) control.value = r.filter = "@" + r.filter.trim().replace(/^@/, "");
+        moveShortcut(before, shortcutOf(r));
         describe();
         if (key === "effect") config.effects[r.effect] = true; // off, it would do nothing
         if (key === "obs") {
@@ -2247,7 +2455,7 @@ function setRules() {
         redraw("[data-action=screen] select");
         return save();
       }), field("seconds", "Seconds on screen", undefined, { ...numeric, max: 60 })],
-      phrase: () => [wide(field("phrase", "Phrase", undefined, { placeholder: t("empty = the usual one") }))],
+      phrase: () => [wide(field("phrase", "Phrase", undefined, { placeholder: t(r.when === "button" ? "What is said and shown" : "empty = the usual one") }))],
       wheel: () => [el("span", { textContent: t("Spin the wheel") })],
       timer: () => [field("timer", "Seconds it adds to the timer", undefined, { ...numeric, max: 86400 })],
       effect: () => [field("effect", "What moves", el("select", {}, ...["fireworks", "hearts"].map(m => new Option(`${t(MOVES[m])} · ${upTo(m)}`, m))))],
@@ -2272,7 +2480,8 @@ function setRules() {
         });
         return [field("keys", "Keys", keys), field("keys_ms", "Held for (ms)", undefined, { ...numeric, max: 10000, step: 50 })];
       },
-      minecraft: () => [wide(field("minecraft", "Minecraft command", undefined, { placeholder: "effect give Steve speed 10" }))],
+      minecraft: () => [wide(field("minecraft", "Minecraft command", undefined, { placeholder: "effect give Steve speed 10" })),
+        ...environment.minecraft_password ? [] : [buttonWith("connect", "Connect Minecraft", () => $("#minecraft-password").focus(), { style: "justify-self: start" })]],
       streamerbot: () => [field("streamerbot", "Streamer.bot action", withList(el("input"), "streamerbot-list")),
         // Without its list the name can still be typed, but it has to be connected at least once.
         ...environment.streamerbot_actions.length ? [] : [buttonWith("connect", "Connect Streamer.bot", () => $("#streamerbot-connect").focus(), { style: "align-self: end" })]],
@@ -2310,18 +2519,60 @@ function setRules() {
       gift: () => [field("filter", "Gift", withList(el("input", { placeholder: t("empty = any") }), "gifts-list")), field("min", "Minimum diamonds", undefined, numeric)],
       chat: () => [field("filter", "Command", undefined, { placeholder: "!dance" })],
       likes: () => [field("min", "Minimum likes", undefined, numeric)],
+      button: () => [field("filter", "Name", undefined, { placeholder: t("e.g. Applause"), maxLength: 40 })],
     })[r.when]?.() ?? [];
-    const box = el("details", { className: "box", open: openOnes.has(r) }, el("summary", {}, title, what));
+    /** Where that button is pressed, which nobody has to guess. */
+    const where = () => r.when !== "button" ? [] : [el("div", { className: "note where" }, environment.android ? t("It is under the chat.") : t("Under the chat, here and on your phone."),
+      ...environment.windows ? [" ", el("a", { href: "#settings", textContent: t("Keyboard shortcuts"), onclick: () => setTimeout(() => $("#windows-hotkeys").scrollIntoView({ block: "center" })) })] : [],
+      ...environment.android || environment.no_speakers ? [] : [el("div", { className: "row" }, el("span", {}, "Stream Deck: ", el("code", { textContent: deckCommand(r) })),
+        buttonFor("Copy", "Stream Deck", () => copyText(deckCommand(r))))])];
+    const box = el("details", { className: "box", open: openOnes.has(r) }, el("summary", {}, el("b"), el("span")));
     box.dataset.rule = i;
+    const on = () => el("label", {}, el("input", { type: "checkbox", checked: !r.off, onchange: e => { r.off = !e.target.checked; describe(); } }), t("On"));
+    /** That one, whatever happens in a live; and what would happen, if it is not the same. */
+    const test = () => attempt(async () => {
+      const { instead } = await hear("/test-rule", { rule: i, message: $("#test").value }), other = config.rules[instead];
+      box.querySelector(".instead").replaceChildren(...other ? [t("In a live, another rule goes first:") + " ", button(summary(other), () => goToRule(other), { className: "small" })] : []);
+    });
+    const duplicate = () => attempt(async () => {
+      const copy = structuredClone(r);
+      config.rules.splice(i + 1, 0, copy);
+      openOnes.delete(r);
+      openOnes.set(copy, new Set(recent));
+      setRules();
+      const its = ruleBox(i + 1);
+      (its.querySelector(":is([data-key=filter], [data-key=min])") ?? its.querySelector("select")).focus();
+      await save();
+      notify(t("Duplicated: change what makes it different."));
+    });
     // The inside, only once it is open: with a hundred rules, and each one with the list of every sound, the panel would stutter.
-    const fill = () => box.childElementCount > 1 || box.append(el("div", { className: "fields" }, field("when", "When", when()), ...filters()), ...actions(), more(),
-      el("div", { className: "row" }, buttonWith("try-it", "Test", () => attempt(() => testRule(r))),
-        buttonWith("erase", "Delete", () => remove(`${t("Rule")} «${summary(r)}»`, () => config.rules.splice(i, 1)))));
+    const fill = () => box.childElementCount > 1 || box.append(on(), el("div", { className: "fields" }, field("when", "When", when()), ...filters()), ...where(), ...actions(), more(),
+      el("div", { className: "row" }, buttonWith("try-it", "Test", test), buttonWith("copyText", "Duplicate", duplicate),
+        buttonWith("erase", "Delete", () => remove(`${t("Rule")} «${summary(r)}»`, () => { config.rules.splice(i, 1); moveShortcut(shortcutOf(r)); }))),
+      el("div", { className: "note instead", role: "status" }));
     if (box.open) fill();
     box.firstChild.onclick = fill;
     box.ontoggle = () => { if (box.open) { fill(); openOnes.set(r, recent); } else openOnes.delete(r); };
     return box;
   });
+  // What each one is for and what it does, or why it does nothing. A change in one can leave another without use.
+  function describe() {
+    const alike = Object.groupBy(config.rules.filter(r => !r.off), isFor);
+    const taken = [...config.songs.enabled ? [config.songs.command, config.songs.remove_command] : [], ...config.points.enabled ? [config.points.command] : []].map(simple);
+    config.rules.forEach((r, i) => {
+      const [title, what] = boxes[i].firstChild.children, same = alike[isFor(r)], used = r.when === "goal" ? same?.[0] : same?.at(-1);
+      const why = r.off ? t("Off") : r.when === "chat" && !r.filter.trim() ? t("Not used: it has no command") : r.when === "button" && !r.filter ? t("Not used: it has no name")
+        : r.when === "chat" && taken.includes(simple(r.filter)) ? t("Not used: the app already has that command") : used !== r && !used.wait && !used.wait_each ? t("Not used: another one is the same") : "";
+      write(title, summary(r));
+      write(what, [why, does(r) || t("Nothing yet")].map(x => x && " · " + x).join(""));
+      boxes[i].classList.toggle("unused", !!why);
+      const deck = boxes[i].querySelector(".where code");
+      if (deck) write(deck, deckCommand(r));
+    });
+    if (setMyButtons()) setShortcuts();
+  }
+  describe();
+  describeRules = describe;
   const many = boxes.length >= MANY, kinds = Object.keys(WHEN), kindOf = i => config.rules[i].when;
   $("#rule-search").hidden = !many;
   // By what they are for, and the cheapest first: the order in which they were added says nothing to whoever looks for one.
@@ -2342,22 +2593,21 @@ function findRules() {
     some ||= !box.hidden;
   }
   for (const part of document.querySelectorAll("#rules section")) part.hidden = !part.querySelector("[data-rule]:not([hidden])");
-  write("#rules-none", wanted && !some ? t("No results.") : "");
+  write("#rules-none", !config.rules.length ? t("When something happens, the app does something. For example: a Rose plays a sound.") : wanted && !some ? t("No results.") : "");
 }
 $("#rule-search").oninput = findRules;
 onEnter($("#rule-search"), { click: findRules });
-const testRule = r => r.when === "goal" ? send("/test-goal")
-  : send("/simulate", { kind: r.when, who: AIMED.includes(r.when) ? r.filter : "", message: (AIMED.includes(r.when) ? "" : r.filter) + " " + $("#test").value, gift: r.filter || "Rose", count: r.when === "likes" ? r.min : 1, diamonds: r.min });
-const emptyRule = when => Object.assign({ when, filter: "", min: 0 }, ...Object.values(ACTIONS).map(a => a.empty));
-$("#new-rule").onclick = () => {
-  const r = Object.assign(emptyRule("gift"), environment.android ? {} : ACTIONS.screen.first);
+const emptyRule = when => Object.assign({ when, filter: "", min: 0, off: false }, ...Object.values(ACTIONS).map(a => a.empty));
+function addRule(r, with_, focus) {
   config.rules.push(r);
-  openOnes.set(r, new Set(["sound", "phrase"]));
+  openOnes.set(r, new Set(with_));
   $("#rule-search").value = "";
   setRules();
-  ruleBox(config.rules.length - 1).querySelector("select").focus();
+  ruleBox(config.rules.length - 1).querySelector(focus).focus();
   attempt(save);
-};
+}
+$("#new-rule").onclick = () => addRule(Object.assign(emptyRule("gift"), environment.android ? {} : ACTIONS.screen.first), ["sound", "phrase"], "select");
+$("#new-button").onclick = () => addRule(emptyRule("button"), ["sound"], "[data-key=filter]");
 
 // ---- What points buy: rules for a command with a price ----
 const MOVES = { fireworks: "Fireworks", hearts: "Hearts" };
@@ -2379,7 +2629,7 @@ const sold = r => r.effect ? t(MOVES[r.effect]) : /\{/.test(r.phrase) && r.secon
 const isSold = r => r.when === "chat" && r.cost > 0;
 function setShop() {
   $("#shop").replaceChildren(...config.rules.filter(isSold).map(r => {
-    const i = config.rules.indexOf(r), what = r.label || sold(r) || t("Nothing yet");
+    const what = r.label || sold(r) || t("Nothing yet");
     const field = (key, text, extra) => {
       const control = el("input", { value: r[key], ...extra });
       control.ariaLabel = `${t(text)}: ${what}`;
@@ -2391,8 +2641,9 @@ function setShop() {
       });
       return control;
     };
-    return el("li", {}, el("span", { textContent: what }),
-      buttonFor("Change", what, () => { openOnes.set(r, openOnes.get(r) ?? new Set()); setRules(); location.hash = "alerts"; setTimeout(() => { ruleBox(i)?.scrollIntoView(); ruleBox(i)?.querySelector("select")?.focus(); }); }),
+    const sale = el("input", { type: "checkbox", checked: !r.off, title: t("On sale"), "aria-label": `${t("On sale")}: ${what}`, onchange: () => { r.off = !sale.checked; setRules(); } });
+    return el("li", {}, el("label", {}, sale, what),
+      buttonFor("Change", what, () => goToRule(r)),
       buttonFor("Remove", what, () => remove(what, () => config.rules.splice(config.rules.indexOf(r), 1))),
       el("div", { className: "row" }, field("filter", "Command", { className: "grows" }), field("cost", "Price in points", { type: "number", min: 1 }), el("span", { textContent: config.points.name })));
   }));
@@ -2413,22 +2664,7 @@ function setShop() {
   }));
 }
 
-// ---- Activities ----
-$("#raffle-open").onclick = () => attempt(() => send("/raffle", { word: $("#raffle-word").value })).then(() => now.hurry());
-onEnter($("#raffle-word"), $("#raffle-open"));
-const MAX_OPTIONS = 9;
-function anotherOption() {
-  const n = $("#poll-options").childElementCount + 1;
-  const field = el("input");
-  $("#poll-options").append(el("label", {}, `${t("Option")} ${n} `, field));
-  $("#poll-another").hidden = n >= MAX_OPTIONS;
-  return field;
-}
-anotherOption(); anotherOption();
-$("#poll-another").onclick = () => anotherOption().focus();
-$("#poll-new").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("input")) { e.preventDefault(); $("#poll-open").click(); } });
-$("#poll-open").onclick = () => attempt(() => send("/poll", { question: $("#poll-question").value, options: [...$("#poll-options").querySelectorAll("input")].map(c => c.value) })).then(() => now.hurry());
-
+// ---- Programs that the rules use ----
 $("#minecraft-connect").onclick = () => attempt(async () => {
   await send("/minecraft-connect", { address: form.elements.minecraft_address.value, password: $("#minecraft-password").value });
   $("#minecraft-password").value = "";
@@ -2475,11 +2711,13 @@ function fillPerson(row, p) {
     b.ariaLabel = `${t(less ? "Take away" : "Give")} ${amount}: ${p.nick}`;
   }
 }
+const findPeople = newest((n, q) => request(`/points?n=${n}&q=${encodeURIComponent(q)}`));
 async function showPoints(start = false) {
   if (!$("#points-people").open || !config.points?.enabled) return;
   if (start) peopleShown = PEOPLE;
   // One more than those shown says whether there are more.
-  const people = await request(`/points?n=${peopleShown + 1}&q=${encodeURIComponent($("#points-search").value)}`);
+  const people = await findPeople(peopleShown + 1, $("#points-search").value);
+  if (!people) return;
   nextPeople = performance.now() + 3000;
   $("#points-more").hidden = people.length <= peopleShown;
   people.length = Math.min(people.length, peopleShown);
@@ -2493,6 +2731,13 @@ async function showPoints(start = false) {
   if (!busy) list.replaceChildren(...wanted);
 }
 $("#points-people").ontoggle = () => attempt(() => showPoints(true));
+$("#points-reset").onclick = () => {
+  if (confirm(t("Delete everyone's points?"))) attempt(async () => {
+    await send("/points-reset");
+    await showPoints(true);
+    offerUndo($("#points-reset"), t("Everyone's points were deleted."), async () => { await send("/points-undo"); await showPoints(true); });
+  });
+};
 $("#points-amount").addEventListener("input", () => $("#points-list").childNodes.forEach(r => fillPerson(r, r.person)));
 $("#points-more").onclick = () => { peopleShown += 50; attempt(showPoints); };
 let searching = 0;
@@ -2509,12 +2754,22 @@ function setReminders() {
     const message = bound("text", el("input"), "Message"), minutes = bound("minutes", el("input", { type: "number", min: 1, max: 1440 }), "Every (min)");
     message.className = "grows";
     minutes.style.width = "7em";
-    return el("div", { className: "row", style: "align-items: end; margin-bottom: 12px" }, message, minutes, bound("read", el("input", { type: "checkbox" }), "Read"), bound("show", el("input", { type: "checkbox" }), "Show"),
-      buttonFor("Delete", r.text, () => remove(`${t("Reminder")} «${r.text}»`, () => config.reminders.splice(i, 1))));
+    const waits = Object.assign(bound("if_chat", el("input", { type: "checkbox" }), "Only if someone wrote since the last time"), { style: "flex: 1 0 100%" });
+    const useless = el("p", { className: "bad", role: "status", style: "flex: 1 0 100%" });
+    const listen = buttonFor("Listen", r.text, () => say(r.text)), erase = buttonFor("Delete", r.text, () => remove(`${t("Reminder")} «${r.text}»`, () => config.reminders.splice(i, 1)));
+    const row = el("div", { className: "row", style: "align-items: end; margin-bottom: 12px" }, message, minutes, bound("read", el("input", { type: "checkbox" }), "Read"), bound("show", el("input", { type: "checkbox" }), "Show"), listen, erase, waits, useless);
+    const show = () => {
+      useless.textContent = r.read || r.show ? "" : t("It does nothing: tick Read or Show.");
+      listen.hidden = !r.text.trim();
+      for (const [b, what] of [[listen, "Listen"], [erase, "Delete"]]) b.setAttribute("aria-label", `${t(what)}: ${r.text}`);
+    };
+    row.addEventListener("change", show);
+    show();
+    return row;
   }));
 }
 $("#new-reminder").onclick = () => {
-  config.reminders.push({ text: "", minutes: 15, read: true, show: true }); // it is saved once it says something
+  config.reminders.push({ text: "", minutes: 15, read: true, show: true, if_chat: false }); // it is saved once it says something
   setReminders();
   $("#reminders > :last-child input").focus();
 };
@@ -2529,9 +2784,17 @@ function setGiftGoals() {
     goal.addEventListener("change", () => { goal.value = g.goal = Math.max(1, Math.round(Number(goal.value) || 1)); });
     const name = el("label", { style: "flex: 1 1 6em; min-width: 0" }, t("Gift") + " ", gift), many = el("label", { style: "width: 6em" }, t("How many") + " ", goal);
     return el("div", { className: "row", style: "align-items: end; margin-bottom: 12px" }, name, many,
-      buttonFor("Delete", g.gift, () => remove(`${t("Goal")} «${g.gift}»`, () => config.gift_goals.splice(i, 1))));
+      buttonFor("Delete", g.gift, () => remove(`${t("Goal")} «${g.gift}»`, () => config.gift_goals.splice(i, 1))), el("small", { style: "flex: 1 0 100%" }));
   }));
   $("#new-gift-goal").hidden = config.gift_goals.length >= MAX_GIFT_GOALS;
+  showGoals(panel);
+}
+/** How each one is going, next to it: “12 to go” is said without looking at the overlay. */
+function showGoals(d) {
+  if (!d || !config.gift_goals) return;
+  const say = (place, now, goal) => { if (place) write(place, !(goal > 0) || now === undefined ? "" : now >= goal ? `✓ ${t("Reached")}: ${number(now)}` : t("{} of {}").replace("{}", number(now)).replace("{}", number(goal))); };
+  for (const [what, name] of [["diamonds", "diamond_goal"], ["likes", "like_goal"], ["followers", "follower_goal"]]) say($(`[data-goal=${what}]`), d.stats[what], config[name]);
+  [...$("#gift-goals").children].forEach((row, i) => say(row.lastElementChild, d.goal_gifts[i], config.gift_goals[i]?.goal));
 }
 $("#new-gift-goal").onclick = () => {
   config.gift_goals.push({ gift: "", goal: 50 }); // it is saved once it says which
@@ -2558,24 +2821,34 @@ $("#new-question").onclick = () => {
 };
 
 // ---- Profiles ----
+let drawnProfiles;
 async function showProfiles() {
-  const names = await request("/profiles");
-  $("#profiles").replaceChildren(...names.map(name => el("li", {}, el("b", { textContent: name }),
-    buttonWith("ready", "Use", () => attempt(async () => {
-      await save(); // what was being typed belongs to the settings that are leaving
-      // What the app has, and not this page: a moderator may have just blocked someone.
-      const before = (await request("/config")).config;
-      await send("/profile-use", { name });
-      await load();
-      const changed = distinct(before).filter(k => k !== "counters");
-      notify(`${t("Profile")}: ${name}`, { button: t("Undo"), action() {
-        for (const k of changed) config[k] = before[k];
-        paint();
-        attempt(save);
-      } });
-    }), { "aria-label": `${t("Use")}: ${name}` }),
-    buttonWith("restore", "Update", () => { if (confirm(`${t("Replace this profile with what you have now?")} ${name}`)) attempt(() => saveProfile(name)); }, { "aria-label": `${t("Update")}: ${name}` }),
-    buttonFor("Delete", name, () => { if (confirm(`${t("Delete this profile?")} ${name}`)) attempt(async () => { await send("/profile-delete", { name }); await showProfiles(); }); }))));
+  const found = await savedProfiles(), drawn = JSON.stringify(found);
+  if (!found || drawn === drawnProfiles) return;
+  drawnProfiles = drawn;
+  const { names, used, changed } = found;
+  keepFocus($("#profiles").closest(".box"), () => $("#profiles").replaceChildren(...names.map(name => {
+    const here = name === used, one = (drawing, text, action) => buttonWith(drawing, text, () => attempt(action), { "aria-label": `${t(text)}: ${name}` });
+    return el("li", {}, el("div", { className: "grows" }, el("b", { textContent: name }), ...here ? [el("div", { className: "note", textContent: t(changed ? "In use, with changes" : "In use") })] : []),
+      ...here && !changed ? [] : [one(...here ? ["restore", "Discard changes"] : ["ready", "Use"], async () => {
+        await save(); // what was being typed belongs to the settings that are leaving
+        await useProfile(name, showSettings);
+      })],
+      // On top of another one it would be a slip. While none is known to be in use, any of them may be the one.
+      ...(here ? changed : !used) ? [one("ready", "Save here", () => saveProfile(name))] : [],
+      buttonFor("Delete", name, () => attempt(async () => {
+        const before = await profileNamed(name);
+        await send("/profile-delete", { name });
+        await withUndo(`${t("Removed")}: ${name}`, () => send("/profile-save", { name, profile: before }), showSettings);
+      })));
+  })));
+}
+const profileNamed = name => request("/profiles?name=" + encodeURIComponent(name));
+/** After a change that came from the app. `back`: it was undone, and the notice that had the focus is gone. */
+async function showSettings(back) {
+  await load();
+  await showProfiles();
+  if (back) focusOn(pages.find(p => !p.hidden).querySelector("h2"));
 }
 $("#factory").onclick = () => attempt(async () => {
   if (!confirm(t("Put every setting back to how it came? Your username, your language, who and what you block, your profiles, points, sounds and images stay."))) return;
@@ -2592,14 +2865,18 @@ $("#factory").onclick = () => attempt(async () => {
 });
 async function saveProfile(name) {
   await save();
+  const { names, used } = await request("/profiles"), before = names.includes(name) && await profileNamed(name);
   await send("/profile-save", { name });
-  await showProfiles();
+  if (before) return withUndo(t("Saved in {}").replace("{}", name), async () => {
+    await send("/profile-save", { name, profile: before });
+    await send("/config", { profile: used ?? "" });
+  }, showSettings);
+  await showSettings();
   flash(t("Saved ✓"));
 }
 $("#profile-save").onclick = () => attempt(async () => {
   const field = $("#profile-name"), name = field.value.trim();
   if (!name) return field.focus();
-  if ([...$("#profiles").querySelectorAll("b")].some(b => b.textContent === name) && !confirm(`${t("Replace this profile with what you have now?")} ${name}`)) return;
   await saveProfile(name);
   field.value = "";
 });
@@ -2647,7 +2924,11 @@ $("#renew-links").onclick = () => {
 new ResizeObserver(() => document.documentElement.style.setProperty("--head", $("header").offsetHeight + "px")).observe($("header"));
 // Seeing the latest of the chat, it is still seen when its box changes size.
 let atLatest = true;
-$("#feed").onscroll = e => { atLatest = e.target.scrollHeight - e.target.scrollTop - e.target.clientHeight < 30; };
+$("#feed").onscroll = e => {
+  atLatest = e.target.scrollHeight - e.target.scrollTop - e.target.clientHeight < 30;
+  if (atLatest) $("#at-end").hidden = true;
+};
+$("#at-end").onclick = () => { $("#feed").scrollTop = $("#feed").scrollHeight; $("#feed").focus(); };
 new ResizeObserver(([{ target }]) => { if (atLatest) target.scrollTop = target.scrollHeight; }).observe($("#feed"));
 $("#quit").onclick = () => confirm(t("Close Cenzontle Live? It will stop reading.")) && attempt(async () => { await send("/quit"); window.close(); });
 $("#open-listening").onclick = () => open(link("audio", "&listen"), "_blank");
@@ -2655,6 +2936,28 @@ $("#open-listening").onclick = () => open(link("audio", "&listen"), "_blank");
 /** How it was before the first click, until the panel is closed. */
 let lookBefore = null;
 const COLOURS_OF = { text_color: "text", nick_color: "nick", accent_color: "accent", background: "background" };
+/** How different two colors are, from 1 to 21, as WCAG 2.2 measures it. */
+const contrast = (...pair) => {
+  const [dark, light] = pair.map(c => c.map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)).map(([r, g, b]) => .2126 * r + .7152 * g + .0722 * b).sort((a, b) => a - b);
+  return (light + .05) / (dark + .05);
+};
+/** The letters are seen on the paper of their look, or with an edge of its color. What does not stand out is not read in a phone. */
+function showSeen() {
+  const paper = (LOOKS[config.style.look] ?? LOOKS[""]).paper.split(" ").map(Number);
+  for (const note of document.querySelectorAll("[data-seen]")) {
+    const fields = note.previousElementSibling, hard = [...fields.querySelectorAll("[type=color]")].filter(c => !fields.hidden
+      && contrast(paper, [1, 3, 5].map(i => parseInt(c.value.slice(i, i + 2), 16))) < (c.name.endsWith("accent_color") ? 3 : 4.5));
+    const said = !hard.length ? "" : `${hard.map(c => c.closest("label").firstChild.textContent.trim()).join(", ")}: ${paper[1] < 128 ? t("hard to see. Choose a lighter color.") : t("hard to see. Choose a darker color.")}`;
+    if (note.textContent !== said) note.textContent = said;
+  }
+}
+/** What each mouth looks like: with only the names of the files it is easy to put them the wrong way round. Without one for the open mouth, the closed one is seen. */
+function showFaces() {
+  for (const img of document.querySelectorAll("[data-face]")) {
+    const open = Number(img.dataset.face), file = open && form.elements.avatar_open.value || form.elements.avatar_closed.value, src = file ? "/files/" + file : mascot(open);
+    if (img.getAttribute("src") !== src) img.src = src;
+  }
+}
 /** One button per look, with what it looks like. */
 const lookButtons = choose => Object.entries(LOOKS).map(([key, look]) => {
   const sample = el("span", { className: "sample", "aria-hidden": "true" }, el("span", {}, el("b", { textContent: "Ana" }), " ♥"), el("i"));
@@ -2689,22 +2992,22 @@ $("#look-undo").onclick = () => {
 };
 /** The same as in config.rs. */
 const CENTRED = ["wheel", "duel", "auction", "quiz", "throne", "race", "fireworks", "alerts", "raffle", "timer", "viewers", "subtitles", "credits", "battle"];
-const AS_IT_COMES = { size: 100, own_colors: false, seconds: 0, newest_first: false, hide: [], title: true, rows: 5 };
+const AS_IT_COMES = { size: 100, own_colors: false, seconds: 0, newest_first: false, hide: [], title: true, rows: 5, next: false };
 const KINDS = {
   feed: { chat: "Chat", gift: "Gifts", follow: "New followers", subscription: "Subscriptions", share: "Shares", likes: "Likes", join: "Joins", notice: "Goals, songs and reminders" },
   last: { follow: "Latest follower", gift: "Latest gift", biggest: "Biggest gift" },
 };
-/** The one chosen in the scene, the row that is open below, and whose settings are on screen: those of the row, if there is one. */
-let picked = null, openRow = null, editing = null;
-/** Before painting the fields: the app only keeps what is different. */
+/** The row that is open below, and whose settings are on screen: those of the row, or if there is none, of the one chosen in the scene. */
+let openRow = null, editing = null;
+/** The look of an overlay with nothing missing: the app only keeps what is different. */
+function filled(m, mine = config.style.overlays[m] ?? {}) {
+  const colors = mine.own_colors ? {} : Object.fromEntries(["text_color", "nick_color", "accent_color", "background"].map(k => [k, config.style[k]]));
+  return { ...AS_IT_COMES, ...mine, ...colors, hide: [...mine.hide ?? []], side: mine.side || (CENTRED.includes(m) ? "center" : "left"), height: mine.height || (m === "feed" ? "bottom" : "top") };
+}
+/** Before painting the fields. */
 function fillOverlay() {
-  const general = config.style, mine = general.overlays[editing] ?? {};
-  const colors = mine.own_colors ? {} : Object.fromEntries(["text_color", "nick_color", "accent_color", "background"].map(k => [k, general[k]]));
-  general.overlays[editing] = {
-    ...AS_IT_COMES, ...mine, ...colors, hide: [...mine.hide ?? []],
-    side: mine.side || (CENTRED.includes(editing) ? "center" : "left"), height: mine.height || (editing === "feed" ? "bottom" : "top"),
-  };
-  for (const c of document.querySelectorAll("[data-kind]")) c.checked = !general.overlays[editing].hide.includes(c.dataset.kind);
+  const all = config.style.overlays[editing] = filled(editing);
+  for (const c of document.querySelectorAll("[data-kind]")) c.checked = !all.hide.includes(c.dataset.kind);
 }
 /** The settings of an overlay, under its row. Only one at a time, and none while nobody asks: meanwhile, the scene does not show them. */
 function editOverlay(m) {
@@ -2720,18 +3023,18 @@ function editOverlay(m) {
   }
   paint();
 }
-function lookOf(m) {
+/** `in_scene`: there its size and its place are chosen in another way, and what is left of the side is that of its text. */
+function lookOf(m, in_scene) {
   const name = k => `style.overlays.${m}.${k}`;
   const field = (text, k, type, more = {}) => el("label", {}, t(text) + " ", el("input", { name: name(k), type, required: type === "number", ...more }));
   const check = (text, k) => el("label", {}, el("input", { name: name(k), type: "checkbox" }), t(text));
   const range = (text, k, min, max, step) => el("label", {}, t(text) + ": ", el("output"), " ", el("input", { name: name(k), type: "range", min, max, step }));
-  // In the scene, it also goes to that side of its room.
-  const toSide = () => {
-    const p = config.scene.places[m], o = config.style.overlays[m];
-    if (p?.across !== undefined) Object.assign(p, usualSpot(m, form.elements[name("side")]?.value ?? o.side, form.elements[name("height")]?.value ?? o.height));
-  };
-  const choose = (text, k, options) => el("label", {}, t(text) + " ", el("select", { name: name(k), onchange: toSide }, ...options.map(o => new Option(t(o), o.toLowerCase()))));
-  const parts = [el("div", { className: "fields" }, range("Letter size", "size", 50, 500, 10), choose("Side", "side", ["Left", "Center", "Right"]), choose("Height", "height", ["Top", "Middle", "Bottom"]),
+  // In the scene it stays where it is.
+  const choose = (text, k, options) => el("label", {}, t(text) + " ", el("select", { name: name(k), onchange: () => { if (config.scene.places[m]) frameOn(m); } }, ...options.map(o => new Option(t(o), o.toLowerCase()))));
+  const side = ["Left", "Center", "Right"], high = ["Top", "Middle", "Bottom"];
+  const place = !in_scene ? [range("Letter size", "size", 50, 500, 10), choose("Side", "side", side), choose("Height", "height", high)]
+    : [...["credits", "fireworks", "race"].includes(m) ? [] : [choose("Align the text", "side", side)], ...m === "feed" ? [choose("The messages go", "height", high)] : []];
+  const parts = [el("div", { className: "fields" }, ...place,
     ...m === "feed" ? [el("label", {}, t("Chat lines") + " ", el("input", { name: "style.lines", type: "number", min: 1, max: 30, required: true }))] : [],
     ...["gifters", "likes", "points"].includes(m) ? [field("People", "rows", "number", { min: 1, max: 5 })] : [])];
   if (m === "fireworks") parts.push(el("label", {}, t("From how many diamonds") + " ", el("input", { name: "effects.fireworks_from", type: "number", min: 1, required: true })));
@@ -2742,6 +3045,7 @@ function lookOf(m) {
     parts.push(el("div", { className: "limit" }, el("label", {}, box, text), seconds, el("small", { className: "bad", role: "alert", hidden: true })), check("Newest on top", "newest_first"));
   }
   if (["gifters", "likes", "points"].includes(m)) parts.push(check("Show the title", "title"));
+  if (m === "song") parts.push(check("Show the next 3", "next"));
   if (KINDS[m]) parts.push(el("fieldset", {}, el("legend", { textContent: t("Show") }), ...Object.entries(KINDS[m]).map(([kind, text]) => {
     const c = el("input", { type: "checkbox" });
     c.dataset.kind = kind;
@@ -2753,7 +3057,7 @@ function lookOf(m) {
     return el("label", {}, c, t(text));
   })));
   const colors = el("div", { className: "fields own-colors" }, range("Background", "background", 0, 100, 1), field("Text", "text_color", "color"), field("Names", "nick_color", "color"), field("Bars", "accent_color", "color"));
-  parts.push(check("Its own colors", "own_colors"), colors, button(t("Restore"), () => {
+  parts.push(check("Its own colors", "own_colors"), colors, el("p", { className: "bad", role: "status", "data-seen": "" }), button(t("Restore"), () => {
     config.style.overlays[m] = {};
     paint();
     attempt(save);
@@ -2761,380 +3065,6 @@ function lookOf(m) {
   return parts;
 }
 
-// ---- The scene: the main overlay, with several in one link ----
-let stage = null;
-const SHAPES = { tall: "1080 × 1920", wide: "1920 × 1080" };
-/** Only while its section is on screen: its picture is one more page at work. */
-function openScene(open) {
-  if (open === !!stage) return;
-  stage = null;
-  $("#scene").replaceChildren(...open ? sceneEditor() : []);
-  if (config.scene) paint();
-}
-/** What the audience does not see of a tall live, in %: under what TikTok puts over it, and the sides. A phone is narrower than the live,
-    which fills it from top to bottom. Measured in three lives on a phone of 1080 × 2340. The chat goes over the left, but the hearts
-    and the button to join are on the right. */
-const COVERED = [[0, 0, 100, 9, "Profile"], [0, 9, 7, 61, "Cut off"], [93, 9, 7, 61, "Cut off"], [0, 70, 100, 24, "TikTok chat"], [0, 94, 100, 6, "Buttons"]].map(([x, y, wide, tall, what]) => ({ x, y, wide, tall, what }));
-/** Where it covers the least, from the top down. Over what TikTok covers, only when nothing else is free. */
-function freePlace(m) {
-  // In a tall one, everything a little smaller: what is as wide as the live has to fit in what a phone shows of it.
-  const { shape, places } = config.scene, across = shape === "wide" ? [960, 540] : [540 / .86, 960 / .86], [wide, tall] = ROOM[m].map((n, i) => Math.min(shape === "wide" ? 100 : 86, Math.ceil(100 * n / across[i])));
-  const shared = (a, long, b, other) => Math.max(0, Math.min(a + long, b + other) - Math.max(a, b)), rows = 101 - tall;
-  let best, least = Infinity;
-  for (let i = 0; i < rows; i++) for (let x = 0; x <= 100 - wide && least; x++) {
-    const y = (i + 10) % rows, over = (sum, p) => sum + shared(x, wide, p.x, p.wide) * shared(y, tall, p.y, p.tall);
-    const covered = 10 * Object.values(places).filter(p => !p.hidden).reduce(over, 0) + (shape === "wide" ? 0 : COVERED.reduce(over, 0));
-    if (covered < least) { least = covered; best = { x, y, wide, tall, hidden: false, ...usualSpot(m) }; }
-  }
-  return best;
-}
-/** These use all of their room. The rest only take a part of it, and it is that part what is framed, moved and stretched: with a frame
-    around the room, nothing could be taken to the edge that has the empty side. */
-const FILLING = ["feed", "jar", "fireworks", "hearts", "credits"];
-/** In which part of its room something goes, from 0 to 100, for a side and a height. */
-function usualSpot(m, side, height) {
-  if (FILLING.includes(m)) return {};
-  if (m === "avatar") return { across: 50, down: 100 };
-  const { side: own, height: tall } = config.style.overlays[m] ?? {};
-  return { across: { left: 0, center: 50, right: 100 }[side || own || (CENTRED.includes(m) ? "center" : "left")], down: { top: 0, middle: 50, bottom: 100 }[height || tall || "top"] };
-}
-/** The empty border that every overlay keeps inside of its room, for the outline of the letters. */
-const border = m => (config.scene.shape === "wide" ? [1920, 1080] : [1080, 1920]).map(n => m === "avatar" ? 0 : 1200 / n);
-/** What is seen of one, in % of the scene, or nothing while it is empty. */
-function shownAt(m) {
-  if (FILLING.includes(m)) return null;
-  const { contentWindow: page } = stage.querySelector("iframe"), frame = [...page.document?.getElementById("scene")?.children ?? []].find(f => f.name === m), inside = frame?.contentDocument?.getElementById(m);
-  const thing = m === "avatar" ? inside?.querySelector(".body:not([hidden])") : inside;
-  if (!inside?.childNodes.length || !thing?.offsetWidth || !thing.offsetHeight) return null;
-  const room = frame.getBoundingClientRect(), r = thing.getBoundingClientRect(), x = 100 / page.innerWidth, y = 100 / page.innerHeight;
-  return { x: (room.x + r.x) * x, y: (room.y + r.y) * y, wide: r.width * x, tall: r.height * y };
-}
-const whereIs = m => shownAt(m) ?? config.scene.places[m];
-/** Shows the scene as it is here, without waiting for it to be saved. */
-function showScene() {
-  const { shape, places, order } = config.scene, visible = order.filter(m => !places[m].hidden);
-  stage.querySelector("iframe").contentWindow.scene?.({ shape, places: Object.fromEntries(visible.map(m => [m, places[m]])), order: visible });
-}
-/** Leaves what is seen of `m` where it is asked: `left` or `right`, and `top` or `bottom`. The room goes along, always inside of the
-    scene: against an edge, what grows does it towards the other side. */
-function keep(m, { left, right, top, bottom }) {
-  const p = config.scene.places[m], s = shownAt(m);
-  if (!s) return;
-  const within = n => Math.min(1, Math.max(0, n)), wanted = [right === undefined ? left : right - s.wide, bottom === undefined ? top : bottom - s.tall];
-  for (const [i, [from, long, part]] of [["x", "wide", "across"], ["y", "tall", "down"]].entries()) {
-    const edge = border(m)[i], free = 100 - 2 * edge - s[long], spare = p[long] - 2 * edge - s[long], at = free > 0 ? within((wanted[i] - edge) / free) : .5;
-    p[from] = Math.round(at * (100 - p[long]));
-    p[part] = Math.round(100 * (spare > .5 ? within((wanted[i] - edge - p[from]) / spare) : at));
-  }
-  showScene();
-}
-/** Those placed before this kept to the side of their room. They start from there. */
-function moor(m) {
-  const p = config.scene.places[m];
-  if (p.across !== undefined || !shownAt(m)) return;
-  Object.assign(p, usualSpot(m));
-  showScene();
-}
-/** What fits in the scene, as config.rs does it. */
-function fitPlace(p) {
-  p.wide = Math.min(100, Math.max(5, p.wide));
-  p.tall = Math.min(100, Math.max(5, p.tall));
-  p.x = Math.min(100 - p.wide, Math.max(0, p.x));
-  p.y = Math.min(100 - p.tall, Math.max(0, p.y));
-}
-function sceneEditor() {
-  const picture = el("iframe", { src: "/overlay?m=scene&view", tabIndex: -1, title: t("View") });
-  const covered = COVERED.map(p => {
-    const shade = el("div", { className: "covered" }, el("span", { textContent: t(p.what) }));
-    shade.toggleAttribute("data-side", p.tall > p.wide);
-    Object.assign(shade.style, { left: p.x + "%", top: p.y + "%", width: p.wide + "%", height: p.tall + "%" });
-    return shade;
-  });
-  stage = el("div", { className: "stage" }, picture, ...covered);
-  let waiting = 0;
-  picture.onload = () => picture.contentWindow.addEventListener("drawn", () => waiting ||= requestAnimationFrame(() => {
-    waiting = 0;
-    if (!stage) return;
-    if (held) keep(held.m, held);
-    putPieces();
-  }));
-  new ResizeObserver(([{ target }]) => picture.style.transform = `scale(${target.clientWidth / picture.clientWidth})`).observe(stage);
-  const shades = () => stage.classList.toggle("unshaded", Boolean(localStorage.unshaded));
-  shades();
-  const shaded = el("input", { type: "checkbox", id: "shaded", checked: !localStorage.unshaded, onchange: e => { localStorage.unshaded = e.target.checked ? "" : 1; shades(); } });
-  // What fits in one shape is cut in the other.
-  const reshape = e => {
-    const { places, order } = config.scene;
-    config.scene = { shape: e.target.value, places: {}, order };
-    for (const m of [...order].reverse()) config.scene.places[m] = { ...freePlace(m), hidden: places[m].hidden };
-    paint();
-  };
-  const note = el("p", { className: "note" }, el("span", { className: "shaded", textContent: t("More or less: it changes with each phone and with how busy the chat is.") + " " }),
-    t("Faded: an example, until there is something to show."));
-  const add = el("select", { id: "add-layer", onchange: e => addLayer(e.target.value) });
-  return [el("div", { className: "scene" },
-    el("div", { className: "picture" }, el("label", {}, t("Width and height") + " ", el("select", { name: "scene.shape", onchange: reshape }, ...Object.entries(SHAPES).map(([v, text]) => new Option(text, v)))), stage, el("label", { className: "shaded" }, shaded, " " + t("Shade what TikTok covers or cuts off")), note),
-    el("div", { className: "editor" }, el("h4", { textContent: t("Layers") }), el("label", {}, t("Add an overlay") + " ", add),
-      el("p", { className: "note", id: "layers-note" }), el("ul", { id: "layers" }), el("div", { id: "chosen", className: "editor" })))];
-}
-/** Puts it in the scene. Returns whether it was missing. */
-function showInScene(m) {
-  const { places, order } = config.scene;
-  if (places[m] && !places[m].hidden) return false;
-  if (places[m]) places[m].hidden = false;
-  else {
-    places[m] = freePlace(m);
-    order.unshift(m); // in front, where it is seen
-  }
-  if (EFFECTS[m]) config.effects[m] = true; // off, there would be nothing to see
-  return true;
-}
-function addLayer(m) {
-  if (!m) return;
-  showInScene(m);
-  chooseLayer(m);
-  attempt(save);
-}
-function chooseLayer(m) {
-  picked = m;
-  if (openRow) editOverlay(openRow); // closes it
-  paint();
-}
-/** `to`: its new place in the list, where 0 is the one in front. */
-function moveLayer(m, to) {
-  const { order } = config.scene;
-  order.splice(order.indexOf(m), 1);
-  order.splice(to, 0, m);
-}
-/** One row per overlay, like the layers of a drawing program: the first one covers the others. Everything the mouse does by dragging,
-    its buttons do too. */
-function drawLayers() {
-  const { places, order } = config.scene, list = $("#layers"), now = JSON.stringify([order, picked, order.map(m => places[m].hidden)]);
-  if (list.dataset.now === now) return;
-  list.dataset.now = now;
-  write("#layers-note", t(order.length ? "The first one is in front of the others." : "It is empty: add what you want to see in your live."));
-  const focused = list.contains(document.activeElement) && document.activeElement.dataset;
-  list.replaceChildren(...order.map((m, i) => {
-    const name = t(OVERLAYS[m] ?? m), { hidden } = places[m], action = (what, act, change, off = false) => {
-      const b = buttonFor(what, name, () => { change(); paint(); attempt(save); });
-      b.dataset.layer = m; b.dataset.act = act; b.disabled = off;
-      return b;
-    };
-    const choose = button(name, () => chooseLayer(m), { className: "name" });
-    choose.dataset.layer = m; choose.dataset.act = "choose";
-    choose.setAttribute("aria-pressed", m === picked);
-    const handle = el("span", { className: "handle", title: t("Drag to change the order"), onpointerdown: e => dragLayer(e, m) }, icon("drag"));
-    const li = el("li", { className: (m === picked ? "chosen" : "") + (hidden ? " hidden-layer" : "") }, handle, choose,
-      ...m === picked ? [
-        action("Bring forward", "forward", () => moveLayer(m, i - 1), i === 0),
-        action("Send backward", "backward", () => moveLayer(m, i + 1), i === order.length - 1)] : [],
-      action(hidden ? "Show" : "Hide", "hide", () => places[m].hidden = !hidden),
-      ...m === picked ? [buttonFor("Remove", name, () => remove(name, () => {
-        delete config.scene.places[m];
-        config.scene.order = order.filter(o => o !== m);
-        picked = null;
-      }))] : []);
-    li.dataset.layer = m;
-    li.onpointerenter = () => stage.querySelector(`[data-m=${m}]`)?.classList.add("pointed");
-    li.onpointerleave = () => stage.querySelector(`[data-m=${m}]`)?.classList.remove("pointed");
-    return li;
-  }));
-  if (focused?.layer) (list.querySelector(`[data-layer=${focused.layer}][data-act=${focused.act}]:enabled`) ?? list.querySelector(`[data-layer=${focused.layer}][data-act=choose]`))?.focus();
-  $("#add-layer").replaceChildren(new Option(t("Choose"), ""), ...Object.entries(OVERLAYS).filter(([m]) => m !== "audio" && !(m in places))
-    .map(([m, text]) => new Option(t(text) + (EFFECTS[m] ? ` (${upTo(m)})` : ""), m)));
-}
-function dragLayer(e, m) {
-  e.preventDefault();
-  const row = e.currentTarget.closest("li"), list = $("#layers");
-  // The list and not the handle: moving a row in the page would let go of it.
-  list.setPointerCapture(e.pointerId);
-  row.classList.add("dragged");
-  list.onpointermove = now => {
-    const over = [...list.children].find(l => { const r = l.getBoundingClientRect(); return now.clientY >= r.top && now.clientY < r.bottom; });
-    if (!over || over === row) return;
-    const down = row.compareDocumentPosition(over) & Node.DOCUMENT_POSITION_FOLLOWING, half = over.getBoundingClientRect();
-    // Only past its middle: with rows of different height, they would jump back and forth.
-    if (down ? now.clientY > half.top + half.height / 2 : now.clientY < half.top + half.height / 2) over[down ? "after" : "before"](row);
-  };
-  list.onpointerup = list.onpointercancel = () => {
-    list.onpointermove = list.onpointerup = list.onpointercancel = null;
-    row.classList.remove("dragged");
-    const order = [...list.children].map(l => l.dataset.layer);
-    if (equal(order, config.scene.order)) return;
-    config.scene.order = order;
-    chooseLayer(m);
-    attempt(save);
-  };
-}
-/** Each one around what is seen, not around its room. */
-function putPieces() {
-  const { places, order } = config.scene;
-  for (const b of stage.querySelectorAll("button")) {
-    const { m } = b.dataset, p = places[m], s = shownAt(m), at = s ?? p;
-    if (!p) continue;
-    // By a side it only grows if it takes all of that side of its room: the letters can't be stretched.
-    b.dataset.fills = !s ? "xy" : ["wide", "tall"].map((k, i) => s[k] > .96 * (p[k] - 2 * border(m)[i]) ? "xy"[i] : "").join("");
-    b.classList.toggle("high", at.y < 5);
-    b.classList.toggle("right", at.x + at.wide / 2 > 50);
-    // The chosen one, above all: even under others it can be dragged.
-    Object.assign(b.style, { left: at.x + "%", top: at.y + "%", width: at.wide + "%", height: at.tall + "%", zIndex: picked === m ? order.length + 1 : order.length - order.indexOf(m) });
-  }
-  for (const c of document.querySelectorAll("#chosen [data-from]")) {
-    c.value = Math.round(whereIs(picked)[c.dataset.from]);
-    c.closest("label").querySelector("output").textContent = c.value + " %";
-  }
-}
-/** Each overlay of the scene is a button over the picture: it is chosen by pressing it, and moved by dragging or with the arrows. The
-    same can be done with the sliders of the chosen one. */
-function drawScene() {
-  const { shape, places, order } = config.scene;
-  stage.className = "stage " + shape;
-  if (!(picked in places)) picked = order[0] ?? null;
-  for (const b of stage.querySelectorAll("button")) if (!(b.dataset.m in places) || places[b.dataset.m].hidden) b.remove();
-  for (const [m, p] of Object.entries(places)) {
-    if (p.hidden) continue;
-    let b = stage.querySelector(`[data-m=${m}]`);
-    if (!b) {
-      // With the mouse, `drag` says which one.
-      b = button("", e => { if (!e.detail) chooseLayer(m); }, { className: "piece", onpointerdown: e => drag(e, m), onkeydown: e => nudge(e, m), onkeyup: () => { if (nudged) attempt(save); nudged = false; } });
-      b.dataset.m = m;
-      b.setAttribute("aria-label", t(OVERLAYS[m] ?? m));
-      b.append(el("span", { textContent: t(OVERLAYS[m] ?? m) }), ...["n", "s", "w", "e", "nw", "ne", "sw", "se"].map(side => { const i = el("i"); i.dataset.side = side; return i; }));
-      stage.append(b);
-    }
-    b.setAttribute("aria-pressed", picked === m);
-  }
-  drawLayers();
-  const chosen = $("#chosen"), off = EFFECTS[picked] && !config.effects[picked], key = `${picked} ${openRow} ${off}`;
-  if (chosen.dataset.key === key) return putPieces();
-  chosen.dataset.key = key;
-  const m = picked, range = (text, k, min) => el("label", {}, t(text) + ": ", el("output"), " ", el("input", { name: `scene.places.${m}.${k}`, type: "range", min, max: 100, onpointerdown: () => { held = null; }, oninput(e) {
-    const p = config.scene.places[m], size = Number(e.target.value);
-    moor(m);
-    // Its place, from the first step to the last: the size of what is seen comes a moment later.
-    if (held?.m !== m) hold(m);
-    p[k] = size;
-    fitPlace(p);
-    showScene();
-    keep(m, held);
-    showPlace(m);
-  }, onchange: () => attempt(async () => { await letGo(); await save(); }) }));
-  const from = (text, k) => {
-    const c = el("input", { type: "range", min: 0, max: 100, oninput: () => moveTo(m, { ...whereIs(m), [k]: Number(c.value) }), onchange: () => attempt(save) });
-    c.dataset.from = k;
-    c.setAttribute("aria-label", t(text));
-    return el("label", {}, t(text) + ": ", el("output"), " ", c);
-  };
-  chosen.replaceChildren(...m ? [el("h4", { textContent: t(OVERLAYS[m] ?? m) }),
-    ...off ? [button(`${t("Turn on")} · ${upTo(m)}`, () => { config.effects[m] = true; paint(); attempt(save); })]
-      : EFFECTS[m] ? [button(t("Try"), () => attempt(() => send("/try-effect", { overlay: m })))] : [],
-    el("div", { className: "fields two-columns" }, from("Left", "x"), from("Top", "y"), range("Wide", "wide", 5), range("Tall", "tall", 5)),
-    ...openRow || WITHOUT_LOOK.includes(m) ? [] : [el("p", { className: "note", textContent: t("The letters grow and shrink with their box. If you want them even larger or smaller, change their size here.") }), ...lookOf(m)]] : []);
-  putPieces();
-}
-/** What stays where it was while something changes size: its side, or its corner. */
-let held = null;
-const hold = (m, side = "") => {
-  const { x, y, wide, tall } = whereIs(m);
-  held = { m, ...side.includes("w") ? { right: x + wide } : { left: x }, ...side.includes("n") ? { bottom: y + tall } : { top: y } };
-};
-/** The letters take their new size when the picture is drawn: its place is not known until then. */
-async function letGo() {
-  const mine = held;
-  for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
-  if (held !== mine) return;
-  if (stage && mine && config.scene.places[mine.m]) keep(mine.m, mine);
-  held = null;
-}
-function moveTo(m, { x, y }) {
-  const p = config.scene.places[m];
-  held = null;
-  moor(m);
-  if (shownAt(m)) keep(m, { left: x, top: y });
-  else {
-    Object.assign(p, { x: Math.round(x), y: Math.round(y) });
-    fitPlace(p);
-    showScene();
-  }
-  showPlace(m);
-}
-let nudged = false;
-/** With the arrows, one step; with Shift, ten. */
-function nudge(e, m) {
-  const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-  if (!step) return;
-  e.preventDefault(); // the page does not move
-  if (picked !== m) chooseLayer(m);
-  const { x, y } = whereIs(m), far = e.shiftKey ? 10 : 1;
-  moveTo(m, { x: x + far * step[0], y: y + far * step[1] });
-  nudged = true;
-}
-/** While it moves: the piece and its sliders. */
-function showPlace(m) {
-  for (const [k, v] of Object.entries(config.scene.places[m])) if (form.elements[`scene.places.${m}.${k}`]) form.elements[`scene.places.${m}.${k}`].value = v;
-  drawScene();
-  updatePreviews();
-}
-/** The room `p` grows as much as the frame around what is seen, `framed`: the letters follow the room. By a corner, all of it at once, up
-    to the edges of the scene. */
-function stretch(p, start, framed, side, [x, y], [edge, end]) {
-  const right = side.includes("e"), down = side.includes("s"), wider = right ? x : -x, taller = down ? y : -y;
-  const left = right ? 100 - edge - framed.x - framed.wide : framed.x - edge, below = down ? 100 - end - framed.y - framed.tall : framed.y - end;
-  if (side.length === 1) {
-    if (/[ew]/.test(side)) p.wide = Math.round(start.wide + Math.min(wider, left));
-    else p.tall = Math.round(start.tall + Math.min(taller, below));
-    return;
-  }
-  // In the shape of the screen: 1 % across is not as long as 1 % down.
-  const [w, h] = config.scene.shape === "wide" ? [16, 9] : [9, 16], [wide, tall] = [framed.wide * w, framed.tall * h];
-  const wanted = 1 + (wider * w * wide + taller * h * tall) / (wide * wide + tall * tall);
-  const times = Math.max(5 / start.wide, 5 / start.tall, Math.min(wanted, 1 + left / framed.wide, 1 + below / framed.tall)), area = start.wide * start.tall * times * times;
-  // If the room gets to a side of the scene, it goes on by the other.
-  const across = Math.min(100, Math.max(start.wide * times, area / 100));
-  Object.assign(p, { wide: Math.round(across), tall: Math.round(Math.min(100, area / across)) });
-}
-function drag(e, m) {
-  const piece = e.currentTarget, before = { ...config.scene.places[m] }, area = stage.getBoundingClientRect(), side = e.target.dataset.side ?? "";
-  piece.setPointerCapture(e.pointerId);
-  let moved = false, start, framed;
-  piece.onpointermove = now => {
-    // A finger is never completely still.
-    if (!moved && Math.hypot(now.clientX - e.clientX, now.clientY - e.clientY) < 4) return;
-    if (!moved && picked !== m) chooseLayer(m);
-    const p = config.scene.places[m], exact = [100 * (now.clientX - e.clientX) / area.width, 100 * (now.clientY - e.clientY) / area.height], [x, y] = exact.map(Math.round);
-    if (!p) return;
-    if (!moved) {
-      moor(m);
-      [start, framed] = [{ ...p }, shownAt(m)];
-      if (side) hold(m, side);
-    }
-    moved = true;
-    if (!side) return moveTo(m, { x: (framed ?? start).x + exact[0], y: (framed ?? start).y + exact[1] });
-    if (framed) stretch(p, start, framed, side, exact, border(m));
-    else {
-      // The side that is not dragged stays where it was.
-      const right = start.x + start.wide, bottom = start.y + start.tall, within = (n, least, most) => Math.min(most, Math.max(least, n));
-      if (side.includes("e")) p.wide = within(start.wide + x, 5, 100 - start.x);
-      if (side.includes("s")) p.tall = within(start.tall + y, 5, 100 - start.y);
-      if (side.includes("w")) { p.x = within(start.x + x, 0, right - 5); p.wide = right - p.x; }
-      if (side.includes("n")) { p.y = within(start.y + y, 0, bottom - 5); p.tall = bottom - p.y; }
-    }
-    fitPlace(p);
-    showScene();
-    if (framed) keep(m, held);
-    showPlace(m);
-  };
-  piece.onpointerup = piece.onpointercancel = () => {
-    piece.onpointermove = piece.onpointerup = piece.onpointercancel = null;
-    if (moved) return attempt(async () => {
-      if (side) await letGo();
-      if (!equal(before, config.scene.places[m])) await save();
-    });
-    // Pressed without moving it: the one that is seen there, which may not be the chosen one.
-    const at = [e.clientX - area.left, e.clientY - area.top].map((n, i) => 100 * n / [area.width, area.height][i]), { places, order } = config.scene;
-    chooseLayer(order.find(o => { const p = whereIs(o); return !places[o].hidden && at[0] >= p.x && at[0] <= p.x + p.wide && at[1] >= p.y && at[1] <= p.y + p.tall; }) ?? m);
-  };
-}
 /** These already fill their source, or show nothing. */
 const WITHOUT_LOOK = ["audio", "avatar", "wheel", "jar", "hearts"];
 const OVERLAYS = {
@@ -3151,6 +3081,8 @@ $("[name='effects.games']").options[1].text = `${t("Animated")}: ${upTo()}`;
 /** `r` changes with every copy: when a different link is pasted, LIVE Studio reloads the overlay. */
 function urlOf(m) { return link(m, `${$("#green").checked ? "&background=green" : ""}&r=${Date.now().toString(36)}`); }
 $("#main-view").onclick = () => open(urlOf("scene") + "&view", "_blank");
+$("#see-avatar").onclick = () => open(urlOf("avatar") + "&view", "_blank");
+$("#deck-copy").onclick = () => copyText($("#deck-copy").parentElement.querySelector("code").textContent);
 $("#main-copy").onclick = async () => {
   await copyText(forProgram(urlOf("scene")));
   begun();
@@ -3210,11 +3142,28 @@ $("#obs-connect").onclick = () => attempt(async () => {
 // ---- History ----
 async function showHistory() {
   const rows = await request("/history");
-  if (!rows.length) return void ($("#history").textContent = t("No streams saved yet."));
-  const columns = ["Date", "Minutes", "Diamonds", "Likes", "Followers", "Messages", "Peak viewers"];
-  $("#history").replaceChildren(el("table", {}, el("thead", {}, el("tr", {}, ...columns.map(c => el("th", { scope: "col", textContent: t(c) })))),
-    el("tbody", {}, ...rows.map(f => el("tr", {}, ...[`${new Date(f.start * 1000).toLocaleString(uiLanguage, { dateStyle: "short", timeStyle: "short" })} @${f.username}`,
-      number(Math.round((f.end - f.start) / 60)), number(f.diamonds), number(f.likes), number(f.followers), number(f.messages), number(f.max_viewers)].map(c => el("td", { textContent: c })))))));
+  if (!rows.length) return $("#history").replaceChildren(el("p", { textContent: t("No streams saved yet.") }), el("p", { className: "note", textContent: t("They are saved by themselves when a live ends.") }));
+  const columns = ["Minutes", "Diamonds", "Likes", "Followers", "Messages", "Peak viewers"].map(c => t(c));
+  const said = (what, value) => el("div", {}, `${t(what)}: `, el("b", { textContent: value }));
+  const best = (what, list) => list?.length ? [said(what, list.slice(0, 3).map(p => `${p.nick} (${number(p.value)})`).join(", "))] : [];
+  $("#history").replaceChildren(el("table", {}, el("thead", {}, el("tr", {}, ...[t("Date"), ...columns].map(c => el("th", { scope: "col", textContent: c })), el("td"))),
+    el("tbody", {}, ...rows.map((f, i) => {
+      const date = `${new Date(f.start * 1000).toLocaleString(uiLanguage, { dateStyle: "short", timeStyle: "short" })} @${f.username}`;
+      const row = el("tr", {}, el("th", { scope: "row", textContent: date }), ...[(f.end - f.start) / 60, f.diamonds, f.likes, f.followers, f.messages, f.max_viewers].map((n, i) => {
+        const cell = el("td", { textContent: number(Math.round(n ?? 0)) });
+        cell.dataset.name = columns[i];
+        return cell;
+      }));
+      // The day after, whom to thank. It is drawn for whoever asks.
+      const more = button(t("More"), () => {
+        const open = more.getAttribute("aria-expanded") === "true";
+        more.setAttribute("aria-expanded", !open);
+        if (open) return row.nextElementSibling.remove();
+        row.after(el("tr", { id: `live-${i}` }, el("td", { colSpan: 8 }, said("Shares", number(f.shares ?? 0)), said("Subscriptions", number(f.subscriptions ?? 0)), ...best("Top gifters", f.top_gifters), ...best("Top likers", f.top_likes))));
+      }, { className: "small", "aria-expanded": false, "aria-label": `${t("More")}: ${date}` });
+      row.append(el("td", { className: "actions" }, more));
+      return row;
+    }))));
 }
 
 // ---- Live state ----
@@ -3234,37 +3183,21 @@ async function refresh(d) {
   showConnection();
   showAccounts();
   write("#state", t(d.connected ? d.platforms.tiktok?.phase === "live" ? "Live now" : "Connected" : d.waiting ? "Not live" : following ? "Connecting…" : "Disconnected"));
-  $("#state").dataset.phase = d.connected ? "now" : d.waiting ? "off" : following ? "wait" : "";
+  $("#state").dataset.phase = d.connected ? "live" : d.waiting ? "waiting" : following ? "connecting" : "";
   $("#state").title = d.waiting ? t("It connects by itself when the live starts") : "";
   $("#robot").hidden = !d.robot || !environment.can_visit;
   showUpdate(d.update);
   write("#installed", t("You have version {}").replace("{}", d.app));
   $("[data-command=pause]").setAttribute("aria-pressed", d.paused);
   $("[data-command=mute]").setAttribute("aria-pressed", d.muted);
-  write("[data-command=clear] span", t("Clear queue") + (d.pending ? ` (${d.pending})` : ""));
+  write("[data-command=clear] b", d.pending ? String(d.pending) : "");
+  $("[data-command=clear] b").hidden = !d.pending;
   write("#resources", d.ram ? `${t("The app uses")} ${d.ram} MB RAM${d.voice_ram ? ` + ${d.voice_ram} MB ${t("the voice")}` : ""}${d.window_ram ? ` + ${d.window_ram} MB ${t("its window")}` : ""}` : "");
-
-  const c = d.stats;
-  $("#stats").replaceChildren(...[["Watching", c.viewers], ["Diamonds", c.diamonds], ["Likes", c.likes], ["Followers", c.followers], ["Messages", c.messages]]
-    .map(([n, v]) => el("div", {}, el("dt", { textContent: t(n) }), el("dd", { textContent: short(v), title: number(v) }))));
 
   write("#clock", clock(d.timer.remaining));
   $("#clock-button path").setAttribute("d", ICONS[d.timer.running ? "pause" : "try-it"]);
   write("#clock-button span", t(d.timer.running ? "Pause" : d.timer.remaining ? "Resume" : "Start"));
-  const s = d.raffle;
-  write("#raffle-state", s.word && `«${s.word}» · ${t("Participants")}: ${s.participants}`);
-  write("#raffle-winner", s.winner && `${t("Winner")}: ${s.winner}`);
-  $("#raffle-new").hidden = !!s.word;
-  $("#raffle-buttons").hidden = !s.word;
-  $("[data-command=winner]").disabled = !s.participants;
-  const available = d.poll.options.length > 0;
-  $("#poll-new").hidden = available;
-  $("#poll-buttons").hidden = !available;
-  $("[data-command=poll-close]").disabled = !d.poll.open;
-  $("#poll-state").replaceChildren(...available ? [el("b", { textContent: d.poll.question })] : [], ...d.poll.options.map((o, i) => el("div", { textContent: `${i === d.poll.right ? "✅ " : ""}${i + 1}. ${o.text}: ${o.votes}` })));
-  write("#poll-closed", available && !d.poll.open ? t("Voting closed") : "");
-  showRight(d.poll);
-
+  showGoals(d);
   setSongs(d.songs);
   setGames(d);
   write("#vts-hotkeys", d.vts.length ? `${t("Hotkeys")}: ${d.vts.join(", ")}` : "");
@@ -3276,7 +3209,7 @@ async function refresh(d) {
   showOBSConnection();
   if (obs && d.obs.lists !== lists && !$("[data-page=alerts]").hidden) await attempt(loadOBS);
 
-  const pending = config.gifts ? unnamed().length : 0, bubble = $("nav b");
+  const pending = config.gifts ? unnamed().length : 0, bubble = $("nav [href='#gifts'] b");
   if (Number(bubble.textContent) !== pending) {
     bubble.hidden = !pending;
     bubble.textContent = pending || "";
@@ -3287,9 +3220,10 @@ async function refresh(d) {
 
   $("#download").hidden = !d.download;
   if (d.download) {
-    const { what, received, total } = d.download;
-    $("#download-text").textContent = `${t("Downloading")} ${what}: ${(received / 1e6).toFixed(1)} / ${(total / 1e6).toFixed(1)} MB`;
-    $("#download-bar").value = total ? received / total : 0;
+    // The engine comes with the first voice, in the same bar: it is one thing less to know.
+    const { voice, received, total, preparing } = d.download, MB = n => Math.round(Math.min(n, total) / 1e6);
+    write("#download-text", preparing ? `${t("Preparing")} ${neuralName(voice)}` : `${t("Downloading")} ${neuralName(voice)}: ${MB(received)} / ${MB(total)} MB`);
+    $("#download-bar").value = Math.min(1, received / total);
   }
   if (!!wasDownloading !== !!d.download) updateDownloads();
 
@@ -3302,19 +3236,20 @@ async function refresh(d) {
     feed.append(e);
   }
   reportErrors(d);
+  const before = last;
   last = d.counter;
   while (feed.childElementCount > 200) feed.firstChild.remove();
-  if (atLatest) feed.scrollTop = feed.scrollHeight;
+  if (atLatest) feed.scrollTop = feed.scrollHeight; else if (d.counter > before) $("#at-end").hidden = false;
 
   if (wasDownloading && !d.download) await only(downloadFinished);
   await catchUp();
 }
 const only = f => f().catch(e => notify(e.message, { error: true }));
-const someoneTypes = () => document.activeElement?.matches("input:not([type=checkbox], [type=range]), select, textarea");
+const someoneTypes = () => moving || document.activeElement?.matches("input:not([type=checkbox], [type=range], #button-search), select, textarea");
 /** Something was changed from another device. Without taking the field from whoever is typing. */
 async function catchUp() {
   if (unsaved && !saving) await attempt(save);
-  else if (version !== undefined && panel.config !== version && !saving && !someoneTypes()) await only(() => load(true));
+  else if (version !== undefined && panel.config !== version && !saving && !someoneTypes()) await only(async () => { await load(true); await followProfiles(); });
 }
 // On leaving the field; not at once, because the click that leaves it may be on something that would be drawn again.
 // By then what `panel` says may be older than what was just saved here: that is not a change to load.
@@ -3325,7 +3260,7 @@ openIt();
 attempt(load).then(() => { if (["#gifts", "#alerts", "#songs", "#activities"].includes(location.hash)) attempt(loadGifts); });
 const now = follow(v => `/panel?v=${v}&from=${last}`, refresh, {
   min: 150, pauseHidden: true,
-  onFail() { write("#state", t("The app is not responding. Was it closed?")); $("#state").dataset.phase = ""; },
+  onFail() { write("#state", t("The app is not responding. Was it closed?")); $("#state").dataset.phase = "down"; },
 });
 setInterval(() => panel?.timer.running && write("#clock", clock(Math.max(0, panel.timer.remaining - (performance.now() - panel.arrived)))), 250);
 </script>

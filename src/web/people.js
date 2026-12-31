@@ -99,6 +99,21 @@ function withMenu(feed) {
   });
 }
 
+/** Asks for something to be heard, and returns the answer. With the voice muted or paused the silence would look like a failure: it says so,
+    and ends it if asked to. */
+async function hear(path, what) {
+  const answer = await send(path, what), { muted, paused, heard } = answer, state = muted ? "muted" : "paused";
+  if (!muted && !paused || heard === false) return answer;
+  notify(muted ? t("The voice is muted.") : t("The voice is paused."), { button: muted ? t("Unmute") : t("Resume"), action: () => attempt(async () => {
+    notify("");
+    // The command turns it around, and somebody else may have done it already.
+    if (panel?.[state]) await send(muted ? "/mute" : "/pause");
+    // What was asked while it was muted is lost. While it is paused, it waits.
+    if (muted) await hear(path, what);
+  }) });
+  return answer;
+}
+
 /** Words worth blocking: very short ones are inside almost any other. */
 const wordsOf = text => [...new Set(text.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}]{3,}/gu))].slice(0, 12);
 const WHAT_IT_IS = { host: "Host", moderator: "Moderator", subscriber: "Subscriber", follow: "Follower", gifter: "Gifter" };
@@ -123,7 +138,10 @@ function openMenu(l, element) {
     el("header", {}, el("div", {}, el("h2", { id: "person-nick", textContent: l.nick }), el("div", { className: "note", textContent: [l.username && "@" + l.username, ...es].filter(Boolean).join(" · ") })), closeIt),
     el("div", { className: "options two-equal" },
       buttonWith("block", "Block", () => job("/block", person, `${t("Blocked")}: ${atSign(person)}`), { autofocus: true }),
-      buttonWith("skip", "Skip message", () => job("/skip", { n: l.n }))),
+      buttonWith("skip", "Skip message", () => { menu.close(); attempt(async () => { if (!(await send("/skip", { n: l.n })).skipped) notify(t("It was already read.")); }); }),
+      buttonWith("listen", "Read again", () => { menu.close(); testVoice(ownVoice(person), l.kind === "chat" ? `${l.nick}: ${l.text}` : l.text); }),
+      // Whoever sent a gift while something else was on the screen does not lose their moment.
+      ...l.again ? [buttonWith("restore", "Show again", () => { menu.close(); attempt(() => hear("/again", { n: l.n })); })] : []),
     ...words.length ? [el("div", {}, el("h3", { textContent: t("Block a word") }),
       el("div", { className: "options" }, ...words.map(p => button(p, () => job("/block", { word: p }, `${t("Blocked")}: «${p}»`)))))] : [],
     voiceOf(person, l));
@@ -163,10 +181,14 @@ function voiceControls(v, onChange, chips) {
   show();
   return el("div", { className: "voice-controls" }, choose, el("div", { className: "sliders" }, slider("speed", "Speed:"), pitch));
 }
-const testVoice = (v, text) => attempt(() => send("/say", { text: text || t("Hello, this is how the voice you picked sounds."), voice: v.voice, speed: v.speed, pitch: v.pitch }));
+const testVoice = (v, text) => attempt(() => hear("/say", { text: text || t("Hello, this is how the voice you picked sounds."), voice: v.voice, speed: v.speed, pitch: v.pitch }));
+function ownVoice(person) {
+  const entry = withNumber(atSign(person)).toLowerCase();
+  return { ...NORMAL, ...config.person_voices.find(x => [entry, withoutNumber(entry)].includes(x.who)) };
+}
 /** The voice part in a person's menu. */
 function voiceOf(person, l) {
-  const entry = withNumber(atSign(person)).toLowerCase(), v = { ...NORMAL, ...config.person_voices.find(x => [entry, withoutNumber(entry)].includes(x.who)) };
+  const v = ownVoice(person);
   const remove = buttonWith("erase", "Remove", () => {
     remove.hidden = true;
     controls.replaceWith(controls = fresh(Object.assign(v, NORMAL)));

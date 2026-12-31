@@ -175,6 +175,9 @@ jobs:
           node tests/pages.js out/cenzontle-live
           node tests/accessibility.js out/cenzontle-live
           node tests/controls.js out/cenzontle-live
+          node tests/panel.js out/cenzontle-live
+          node tests/editor.js out/cenzontle-live
+          node tests/early.js out/cenzontle-live
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
           CHROME: /usr/bin/google-chrome

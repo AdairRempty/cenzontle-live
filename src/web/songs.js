@@ -72,9 +72,12 @@ function setSongs(d) {
     box.append(data(a, withSpotify && !a.playing ? t("paused") : ""), withSpotify ? action("skip", t("Skip song"), a, "/song-next") : action("ready", t("Done"), a, "/song-next"));
     parts.push(el("h3", { textContent: t("Now") }), box);
   }
+  const waiting = d.requested.find(c => c.phase === "queue");
   if (d.requested.length) parts.push(el("h3", { textContent: `${t("List")} (${d.requested.length})` }), el("ul", {}, ...d.requested.map(c => {
     const extra = { searching: t("searching…"), sent: t("next") }[c.phase], row = el("li", { className: "song" }, data(c, extra));
     if (c.phase === "approve") row.append(action("ready", t("Accept"), c, "/song-approve", "primary"));
+    // The first of those waiting already is the next one.
+    if (c.phase === "queue" && c !== waiting) row.append(action("forward", t("Play next"), c, "/song-first"));
     row.append(action("remove", c.phase === "approve" ? t("Reject") : t("Remove song"), c, "/song-remove"));
     return row;
   })));
@@ -83,8 +86,11 @@ function setSongs(d) {
   const scrolled = box.querySelector("ul")?.scrollTop ?? 0;
   box.replaceChildren(...parts);
   if (scrolled && box.querySelector("ul")) box.querySelector("ul").scrollTop = scrolled;
+  // A song that was put forward no longer has that button: the row itself is told, where it is now.
+  const moved = focused?.startsWith("/song-first") && !box.querySelector(`[data-song="${focused}"]`) && box.querySelector(`[data-song="${focused.replace("first", "remove")}"]`)?.closest("li");
+  if (moved) { moved.tabIndex = -1; moved.focus(); }
   // If its button is gone, the focus moves to the one that takes its place.
-  if (focused) (box.querySelector(`[data-song="${focused}"]`) ?? [...box.querySelectorAll("li")].slice(0, row + 1).at(-1)?.querySelector("button:last-child") ?? $("#song-requests input")).focus();
+  else if (focused) (box.querySelector(`[data-song="${focused}"]`) ?? [...box.querySelectorAll("li")].slice(0, row + 1).at(-1)?.querySelector("button:last-child") ?? $("#song-requests input")).focus();
 
   const toApprove = d.requested.filter(c => c.phase === "approve").length;
   for (const bubble of document.querySelectorAll("[data-to-approve]")) {
@@ -102,12 +108,15 @@ function setSongs(d) {
 // ---- Connect Spotify (only in the panel) ----
 if ($("#spotify-login")) {
   $("#spotify-login").onclick = () => attempt(async () => {
+    const id = form.elements["songs.spotify"], terms = form.elements["songs.spotify_terms"], missing = !id.value.trim() ? id : !terms.checked ? terms : null;
+    missing?.focus();
     // In another tab: leaving this one would silence the voice, and Spotify can't be opened inside another
     // page. It has to be opened now; after waiting for a response, the browser would block it. In the Android
     // app there are no tabs: there, external things open only in the browser.
-    const tab = environment.android ? null : window.open("", "_blank");
+    const tab = missing || environment.android ? null : window.open("", "_blank");
     try {
       await save(); // the Client ID just pasted
+      if (missing) throw new Error(missing === id ? t("Paste your Spotify app's Client ID first.") : t("Accept the terms of use first."));
       const { url } = await send("/spotify-login", {});
       if (!tab) return top.location.href = url;
       tab.opener = null;

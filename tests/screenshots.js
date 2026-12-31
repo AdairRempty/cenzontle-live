@@ -92,6 +92,13 @@ const BACKGROUND = 'margin:0;height:100vh;font:16px sans-serif;color:#fff;backgr
     step('words', 'read', '[data-page=read] .boxes:has([data-list=blocked_words])', ['[data-list=blocked_words] input', '[data-list=ignored_users] input', '[data-list=allowed_words] input']),
     step('phrases', 'phrases', '[data-page=phrases]', ['[name="phrases.gift"]'], { most: 430 }),
     step('pronunciation', 'phrases', box('#pronunciation'), ['#pronunciation tbody input:nth-of-type(1)', '#pronunciation tbody td:nth-child(2) input']),
+    step('buttons', 'alerts', '#rules details[open]', ['#rules details[open] [data-key=filter]', '#rules details[open] [data-action=sound] select', `#rules details[open] button:has-text("${say('Test', 'Probar')}")`], { before: async p => {
+      await p.click('#new-button');
+      await p.fill('#rules details[open] [data-key=filter]', say('Applause', 'Aplauso'));
+      await p.locator('#rules details[open] [data-key=filter]').blur();
+      await p.selectOption('#rules details[open] [data-action=sound] select', ':applause');
+      await p.locator('#rules details[open] [data-action=sound] select').first().blur();
+    } }),
     step('moments', 'alerts', box('#sounds'), ['#new-sound', '#sounds select', `#sounds .fields button:has-text("${say('Listen', 'Escuchar')}")`], { before: p => p.selectOption('#new-sound', 'goal_diamonds').then(() => p.locator('#sounds select').first().blur()) }),
     step('streamerbot', 'alerts', box('#streamerbot-connect'), ['[name=streamerbot_address]', '#streamerbot-password', '#streamerbot-connect']),
     step('timer', 'activities', box('#clock'), ['details', '#clock-button'].map(x => box('#clock') + ' ' + x), { before: open(box('#clock') + ' details') }),
@@ -106,7 +113,7 @@ const BACKGROUND = 'margin:0;height:100vh;font:16px sans-serif;color:#fff;backgr
     step('auction', 'activities', '#auction', ['#auction input', '#auction button']),
     step('credits', 'activities', '#credits', ['#credits button', '[name="credits.message"]', 'label:has([name="credits.after_timer"])']),
     step('points', 'activities', box('[name="points.enabled"]'), ['label:has([name="points.enabled"])', '[name="points.name"]', '#shop-add', '#points-people summary'], { before: async p => { for (const k of ['message', 'timer']) await p.click(`[data-reward=${k}]`); } }),
-    step('minecraft', 'activities', box('#minecraft-connect'), ['[name=minecraft_address]', '#minecraft-password', '#minecraft-connect']),
+    step('minecraft', 'alerts', box('#minecraft-connect'), ['[name=minecraft_address]', '#minecraft-password', '#minecraft-connect']),
     step('requests', 'songs', box('[name="songs.command"]'), ['[name="songs.command"]', '[name="songs.gift"]', 'label:has([name="songs.approve"])', '.audience:has([name="songs.who.everyone"])']),
     step('guide', 'start', '#first-steps', []),
     step('links', 'overlays', '#main-overlay', ['#program', '#add-layer', '#main-copy', '.piece[aria-pressed=true]'], { most: 760, before: async p => {
@@ -244,6 +251,7 @@ const BACKGROUND = 'margin:0;height:100vh;font:16px sans-serif;color:#fff;backgr
     await p.locator('#feed > *', { hasText: say('what are we playing', 'qué juego toca') }).last().click();
     await sleepFor(300);
   }, '#person'));
+  await send('/config', { rules: config.rules }); // without those of the steps
   await part('rule.webp', 'alerts', '[data-page=alerts] .box:has(#rules)', async p => {
     await p.click('#rules summary');
     for (const [action, text] of [['phrase', say('{nick} sent a Galaxy, thank you!', '¡{nick} mandó una Galaxia, gracias!')], ['minecraft', 'effect give Steve speed 10']]) {

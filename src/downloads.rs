@@ -13,9 +13,9 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 /// One voice per line, with its data separated by tabs. There are two kinds:
-/// - sherpa-onnx package: "language_REGION-name-quality[-int8]" and sha256.
-/// - Standalone, as Piper publishes it: name, sha256 of the .onnx, sha256 of the .onnx.json, address without
-///   extension (with a fixed revision), espeak-ng voice that pronounces it and speaker number.
+/// - sherpa-onnx package: "language_REGION-name-quality[-int8]", MB to download and sha256.
+/// - Standalone, as Piper publishes it: name, MB to download, sha256 of the .onnx, sha256 of the .onnx.json, address
+///   without extension (with a fixed revision), espeak-ng voice that pronounces it and speaker number.
 ///
 /// Piper retrained some voices without the restricted recordings and kept the same name. Here the new ones have
 /// a different name ("_v2") so that nobody confuses the licence of one with the other's.
@@ -37,30 +37,52 @@ const LICENSES: &str = include_str!("licenses.tsv");
 const SOURCE: &str = "https://github.com/k2-fsa/sherpa-onnx/releases/download";
 /// Pronunciation rules of espeak-ng. Every package brings this same copy; standalone voices share it.
 const PRONUNCIATION_HASH: &str = "4135ccf82e1f40613491c0874d4945ae9e9c7840933d8e25a6f9e003d9ebf533";
+const PRONUNCIATION_MB: u32 = 7;
 
 /// The layout of the structs in `neural.rs` is that of this exact version. Do not move to 2.x: it removed
 /// espeak-ng, which these voices need.
 const ENGINE_VERSION: &str = "1.13.8";
+/// Its package, its sha256 and its MB.
 #[cfg(all(windows, target_arch = "x86_64"))]
-const ENGINE: Option<(&str, &str)> = Some(("win-x64-shared-MT-Release-lib", "b8eedf41bd6d3779218887b48367bb7a3ece5aaa7667f01f69ee823a12b0a9e7"));
+const ENGINE: Option<(&str, &str, u32)> = Some(("win-x64-shared-MT-Release-lib", "b8eedf41bd6d3779218887b48367bb7a3ece5aaa7667f01f69ee823a12b0a9e7", 8));
 #[cfg(all(target_os = "linux", target_env = "gnu", target_arch = "x86_64"))]
-const ENGINE: Option<(&str, &str)> = Some(("linux-x64-shared-lib", "3892d184be41027e18165e67f549cd4e4cdd8dcd73ac5579e97afd55e14e30b6"));
+const ENGINE: Option<(&str, &str, u32)> = Some(("linux-x64-shared-lib", "3892d184be41027e18165e67f549cd4e4cdd8dcd73ac5579e97afd55e14e30b6", 10));
 #[cfg(all(target_os = "linux", target_env = "gnu", target_arch = "aarch64"))]
-const ENGINE: Option<(&str, &str)> = Some(("linux-aarch64-shared-cpu-lib", "fb98b80628a383909bf83626daca2e0d0ffc93bf1f7d222eaaa4282b388f072f"));
+const ENGINE: Option<(&str, &str, u32)> = Some(("linux-aarch64-shared-cpu-lib", "fb98b80628a383909bf83626daca2e0d0ffc93bf1f7d222eaaa4282b388f072f", 13));
 #[cfg(not(any(all(windows, target_arch = "x86_64"), all(target_os = "linux", target_env = "gnu", any(target_arch = "x86_64", target_arch = "aarch64")))))]
-const ENGINE: Option<(&str, &str)> = None;
+const ENGINE: Option<(&str, &str, u32)> = None;
 
-#[derive(Default, Clone, serde::Serialize)]
+#[derive(Clone, serde::Serialize)]
 pub struct Progress {
-    pub what: String,
+    pub voice: String,
+    /// Bytes of everything it needs. The total is what the catalog says, so it may end a little before or after.
     pub received: u64,
     pub total: u64,
+    /// It has arrived and is being unpacked, which takes a few seconds.
+    pub preparing: bool,
 }
 
-static CURRENT: Mutex<Option<Progress>> = Mutex::new(None);
+/// The number of the last download and how it goes, if it has not ended. Whichever has another number was cancelled.
+static CURRENT: Mutex<(u64, Option<Progress>)> = Mutex::new((0, None));
 
 pub fn progress() -> Option<Progress> {
-    CURRENT.lock().unwrap().clone()
+    CURRENT.lock().unwrap().1.clone()
+}
+
+/// The one in progress stops as soon as something else arrives. If the network left it waiting, that may take long: meanwhile, another
+/// one can already start.
+pub fn cancel() {
+    let mut current = CURRENT.lock().unwrap();
+    *current = (current.0 + 1, None);
+}
+
+/// Notes the bytes that one has, or that there is nothing left to arrive. False if it was cancelled.
+fn advance(job: u64, received: Option<u64>) -> bool {
+    let (last, progress) = &mut *CURRENT.lock().unwrap();
+    if let Some(p) = progress.as_mut().filter(|_| *last == job) {
+        (p.received, p.preparing) = (received.unwrap_or(p.received), received.is_none());
+    }
+    *last == job
 }
 
 /// Whether there is an engine for this system. Android does not need it: it already ships good offline voices.
@@ -70,6 +92,17 @@ pub fn available() -> bool {
 
 pub fn catalog() -> impl Iterator<Item = &'static str> {
     CATALOG.lines().filter_map(|l| Some(l.split_once('\t')?.0))
+}
+
+/// The MB that each voice of the catalog would download now: the first one also brings the engine.
+pub fn sizes() -> impl Iterator<Item = u32> {
+    let engine = ENGINE.filter(|_| !engine_is_complete(&engine_folder())).map_or(0, |(.., mb)| mb);
+    let rules = if pronunciation().is_dir() { 0 } else { PRONUNCIATION_MB };
+    CATALOG.lines().map(move |l| {
+        let mut data = l.split('\t').skip(1);
+        let own: u32 = data.next().and_then(|mb| mb.parse().ok()).unwrap_or(0);
+        own + engine + if data.count() > 1 { rules } else { 0 }
+    })
 }
 
 /// (usage, license). See `LICENSES`.
@@ -85,7 +118,7 @@ fn record(voice: &str) -> Option<Vec<&'static str>> {
 
 /// Which speaker to use in voices that bring several.
 pub fn speaker(voice: &str) -> i32 {
-    record(voice).and_then(|f| f.get(5)?.parse().ok()).unwrap_or(0)
+    record(voice).and_then(|f| f.get(6)?.parse().ok()).unwrap_or(0)
 }
 
 pub fn installed() -> Vec<String> {
@@ -141,44 +174,62 @@ pub fn delete(voice: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Downloads a voice and, the first time, the engine. It takes a while: call it in its own thread.
-pub fn download(voice: &str) -> Result<(), String> {
+/// Downloads a voice and, the first time, the engine. It takes a while: call it in its own thread. False if it was cancelled.
+pub fn download(voice: &str) -> Result<bool, String> {
     let record = record(voice).ok_or("That voice does not exist.")?;
-    let (engine, engine_hash) = ENGINE.ok_or("Downloadable voices are not available for this processor.")?;
-    {
-        let mut p = CURRENT.lock().unwrap();
-        if p.is_some() {
-            return Err("A download is already running.".into());
-        }
-        *p = Some(Progress { what: voice.into(), ..Default::default() });
-    }
-    let job = || {
+    let engine = ENGINE.ok_or("Downloadable voices are not available for this processor.")?;
+    let megabytes = catalog().zip(sizes()).find(|(v, _)| *v == voice).map_or(0, |(_, mb)| mb);
+    one_at_a_time(voice, u64::from(megabytes) * 1_000_000, |job| {
+        [paths::voices(), paths::engine()].iter().for_each(|folder| clean(folder));
         // What an antivirus takes away does not come back by itself.
         if engine_folder().is_dir() && !engine_is_complete(&engine_folder()) {
             fs::remove_dir_all(engine_folder()).map_err(|e| format!("Could not download voice engine: {e}"))?;
         }
-        install("voice engine", &engine_folder(), |c| {
-            let url = format!("{SOURCE}/v{ENGINE_VERSION}/sherpa-onnx-v{ENGINE_VERSION}-{engine}.tar.bz2");
-            fetch_package("voice engine", &url, engine_hash, c)
+        install("voice engine", &engine_folder(), job, |c| {
+            let url = format!("{SOURCE}/v{ENGINE_VERSION}/sherpa-onnx-v{ENGINE_VERSION}-{}.tar.bz2", engine.0);
+            fetch_package(job, &url, engine.1, c)
         })?;
         let destination = paths::voices().join(voice);
-        let &[_, hash, json_hash, url, espeak, _] = &record[..] else {
+        let &[_, _, hash, json_hash, url, espeak, _] = &record[..] else {
             discard_if_damaged(&destination)?;
-            return install(voice, &destination, |c| fetch_package(voice, &format!("{SOURCE}/tts-models/vits-piper-{voice}.tar.bz2"), record[1], c));
+            return install(voice, &destination, job, |c| fetch_package(job, &format!("{SOURCE}/tts-models/vits-piper-{voice}.tar.bz2"), record[2], c));
         };
-        install("pronunciation rules", &pronunciation(), |c| {
-            fetch_package("pronunciation rules", &format!("{SOURCE}/tts-models/espeak-ng-data.tar.bz2"), PRONUNCIATION_HASH, c)
+        install("pronunciation rules", &pronunciation(), job, |c| {
+            fetch_package(job, &format!("{SOURCE}/tts-models/espeak-ng-data.tar.bz2"), PRONUNCIATION_HASH, c)
         })?;
         discard_if_damaged(&destination)?;
-        install(voice, &destination, |c| {
-            fetch(voice, &format!("{url}.onnx.json"), json_hash, &c.join("voice.onnx.json"))?;
-            fetch(voice, &format!("{url}.onnx"), hash, &c.join("voice.onnx"))?;
+        install(voice, &destination, job, |c| {
+            fetch(job, &format!("{url}.onnx.json"), json_hash, &c.join("voice.onnx.json"))?;
+            fetch(job, &format!("{url}.onnx"), hash, &c.join("voice.onnx"))?;
             adapt(c, espeak)
         })
+    })
+}
+
+/// Does it if there is no other one in progress, giving it its number. False if it was cancelled meanwhile.
+fn one_at_a_time(voice: &str, total: u64, download: impl FnOnce(u64) -> Result<(), String>) -> Result<bool, String> {
+    let job = {
+        let mut current = CURRENT.lock().unwrap();
+        if current.1.is_some() {
+            return Err("A download is already running.".into());
+        }
+        *current = (current.0 + 1, Some(Progress { voice: voice.into(), received: 0, total, preparing: false }));
+        current.0
     };
-    let r = job();
-    *CURRENT.lock().unwrap() = None;
-    r
+    let r = download(job);
+    let mut current = CURRENT.lock().unwrap();
+    // What is in progress now, if anything, is another one. And how the cancelled one ended no longer matters to anyone.
+    if current.0 != job {
+        return Ok(false);
+    }
+    current.1 = None;
+    r.map(|()| true)
+}
+
+/// What was left halfway if the app was closed. What a cancelled one still has open is deleted by itself when it ends.
+fn clean(folder: &Path) {
+    let halfway = |f: &fs::DirEntry| f.path().extension().is_some_and(|e| e == "download" || e == "deleted");
+    fs::read_dir(folder).into_iter().flatten().flatten().filter(halfway).for_each(|f| _ = fs::remove_dir_all(f.path()));
 }
 
 /// Otherwise it would count as downloaded.
@@ -186,16 +237,17 @@ fn discard_if_damaged(voice: &Path) -> Result<(), String> {
     if voice.is_dir() && !is_complete(voice) { fs::remove_dir_all(voice).map_err(|e| format!("Could not delete the voice: {e}")) } else { Ok(()) }
 }
 
-fn install(what: &str, destination: &Path, prepare: impl FnOnce(&Path) -> Result<(), String>) -> Result<(), String> {
+fn install(what: &str, destination: &Path, job: u64, prepare: impl FnOnce(&Path) -> Result<(), String>) -> Result<(), String> {
     if destination.is_dir() {
         return Ok(());
     }
-    // Prepared aside and renamed at the end: an interruption halfway leaves nothing half done.
-    let temporary = destination.with_extension("download");
-    _ = fs::remove_dir_all(&temporary);
+    // Prepared aside and renamed at the end: an interruption halfway leaves nothing half done. With its number, a cancelled one that has not
+    // ended yet does not touch what belongs to the next one.
+    let temporary = destination.with_extension(format!("{job}.download"));
     let r = fs::create_dir_all(&temporary)
         .map_err(|e| e.to_string())
         .and_then(|_| prepare(&temporary))
+        .and_then(|_| if CURRENT.lock().unwrap().0 == job { Ok(()) } else { Err("cancelled".into()) })
         .and_then(|_| fs::rename(&temporary, destination).map_err(|e| e.to_string()));
     if r.is_err() {
         _ = fs::remove_dir_all(&temporary);
@@ -217,18 +269,18 @@ impl Write for Hashing {
     }
 }
 
-fn fetch(what: &str, url: &str, hash: &str, destination: &Path) -> Result<(), String> {
+fn fetch(job: u64, url: &str, hash: &str, destination: &Path) -> Result<(), String> {
     let mut file = Hashing(File::create(destination).map_err(|e| e.to_string())?, Sha256::new());
-    network::download(url, &mut file, |received, total| {
-        *CURRENT.lock().unwrap() = Some(Progress { what: what.into(), received, total });
-    })?;
+    let before = progress().map_or(0, |p| p.received);
+    network::download(url, &mut file, |received| advance(job, Some(before + received)))?;
     let actual: String = file.1.finalize().iter().map(|b| format!("{b:02x}")).collect();
     if actual == hash { Ok(()) } else { Err("the file arrived damaged or was modified".into()) }
 }
 
-fn fetch_package(what: &str, url: &str, hash: &str, folder: &Path) -> Result<(), String> {
+fn fetch_package(job: u64, url: &str, hash: &str, folder: &Path) -> Result<(), String> {
     let package = folder.join("package");
-    fetch(what, url, hash, &package)?;
+    fetch(job, url, hash, &package)?;
+    advance(job, None);
     extract(&package, folder).and_then(|_| fs::remove_file(package)).map_err(|e| e.to_string())
 }
 
@@ -318,8 +370,8 @@ mod tests {
     fn valid_catalog() {
         assert!(catalog().count() > 300);
         for f in CATALOG.lines().map(|l| l.split('\t').collect::<Vec<_>>()) {
-            assert!(f[0].contains('-') && f[1].len() == 64, "{f:?}");
-            assert!(f.len() == 2 || f.len() == 6 && f[2].len() == 64 && f[3].starts_with("https://") && f[5].parse::<i32>().is_ok(), "{f:?}");
+            assert!(f[0].contains('-') && f[1].parse().is_ok_and(|mb: u32| (5..=200).contains(&mb)) && f[2].len() == 64, "{f:?}");
+            assert!(f.len() == 3 || f.len() == 7 && f[3].len() == 64 && f[4].starts_with("https://") && f[6].parse::<i32>().is_ok(), "{f:?}");
             assert_eq!(catalog().filter(|v| *v == f[0]).count(), 1, "repeated: {f:?}");
         }
         for voice in catalog() {
@@ -331,6 +383,56 @@ mod tests {
         assert_eq!(license("no-exists").0, "doubt");
         assert!(folder_of("../../etc").is_err());
         assert!(download("no-exists").is_err());
+        assert!(sizes().count() == catalog().count() && sizes().all(|mb| mb >= 5));
+        assert_eq!((speaker("es_ES-sharvard-medium"), speaker("no-exists")), (0, 0));
+    }
+
+    /// A download that the network leaves halfway: it says how far it is, only one goes at a time, and cancelling it frees the place at once.
+    #[test]
+    fn a_stuck_download_can_be_cancelled() {
+        let folder = std::env::temp_dir().join(format!("cenzontle-download-{}", std::process::id()));
+        _ = fs::remove_dir_all(&folder);
+        let (listener, voice) = (std::net::TcpListener::bind("127.0.0.1:0").unwrap(), folder.join("ab_CD-voice-low"));
+        let url = format!("http://{}/voice", listener.local_addr().unwrap());
+        let file = |job, c: &Path| fetch(job, &url, "", &c.join("voice.onnx"));
+        let start = || one_at_a_time("ab_CD-voice-low", 5_000_000, |job| install("voice", &voice, job, |c| file(job, c)));
+        let until = |ready: &dyn Fn() -> bool| {
+            (0..500).any(|_| {
+                std::thread::sleep(Duration::from_millis(10));
+                ready()
+            })
+        };
+        std::thread::scope(|s| {
+            let first = s.spawn(start);
+            let mut c = listener.accept().unwrap().0;
+            c.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 9\r\n\r\nhalf").unwrap();
+            assert!(until(&|| progress().is_some_and(|p| p.received == 4)), "{:?}", progress().map(|p| p.received));
+            let p = progress().unwrap();
+            assert_eq!((p.voice.as_str(), p.total), ("ab_CD-voice-low", 5_000_000));
+            assert_eq!(start().unwrap_err(), "A download is already running.");
+            cancel();
+            assert!(progress().is_none());
+
+            // Another one, while the first is still waiting.
+            let second = s.spawn(start);
+            let mut other = listener.accept().unwrap().0;
+            assert!(until(&|| fs::read_dir(&folder).unwrap().count() == 2));
+            c.write_all(b" more").unwrap();
+            assert_eq!(first.join().unwrap(), Ok(false), "it is not an error");
+            assert_eq!(fs::read_dir(&folder).unwrap().count(), 1, "it takes away only what is its own");
+            assert!(progress().is_some(), "the second one goes on");
+            other.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nbad!").unwrap();
+            assert!(second.join().unwrap().unwrap_err().contains("damaged"));
+        });
+        assert!(progress().is_none() && fs::read_dir(&folder).unwrap().count() == 0);
+
+        // What was left by an app that was closed halfway.
+        for name in ["ab_CD-voice-low.7.download", "ab_CD-other-low.deleted", "ab_CD-other-low"] {
+            fs::create_dir_all(folder.join(name)).unwrap();
+        }
+        clean(&folder);
+        assert_eq!(fs::read_dir(&folder).unwrap().map(|f| f.unwrap().file_name()).collect::<Vec<_>>(), ["ab_CD-other-low"]);
+        fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]

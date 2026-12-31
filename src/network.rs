@@ -114,8 +114,8 @@ pub fn post_json(url: &str, json: &serde_json::Value) -> Result<(), String> {
     r.map(|_| ()).map_err(|e| e.to_string())
 }
 
-/// Downloads to `target`. `progress(received, total)` is called with each chunk.
-pub fn download(url: &str, destination: &mut impl Write, mut progress: impl FnMut(u64, u64)) -> Result<(), String> {
+/// `goes_on(received)` is called with each chunk: if it says no, it ends there, with an error.
+pub fn download(url: &str, destination: &mut impl Write, mut goes_on: impl FnMut(u64) -> bool) -> Result<(), String> {
     // A slow connection can take minutes, but one that went silent can't block forever.
     let agent = agent(
         ureq::Agent::config_builder()
@@ -142,7 +142,6 @@ pub fn download(url: &str, destination: &mut impl Write, mut progress: impl FnMu
         ureq::Error::StatusCode(429) => "too many downloads at once from your network. Try again in a few minutes.".into(),
         e => e.to_string(),
     })?;
-    let total = r.body().content_length().unwrap_or(0);
     let mut body = r.into_body().into_reader();
     let mut buf = vec![0u8; 64 * 1024];
     let mut received = 0;
@@ -152,7 +151,9 @@ pub fn download(url: &str, destination: &mut impl Write, mut progress: impl FnMu
             n => {
                 destination.write_all(&buf[..n]).map_err(|e| e.to_string())?;
                 received += n as u64;
-                progress(received, total);
+                if !goes_on(received) {
+                    return Err("cancelled".into());
+                }
             }
         }
     }

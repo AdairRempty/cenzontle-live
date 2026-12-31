@@ -67,13 +67,14 @@ async function unpack(zip) {
 const usedIn = c => distinctNames([c.avatar_closed, c.avatar_open, ...(c.rules ?? []).flatMap(r => [...r.sounds?.files ?? [], r.image]), ...Object.values(c.sounds ?? {}).flatMap(s => s.files ?? [])]).filter(f => f[0] !== ":");
 const howManyFiles = n => t(n === 1 ? "{} sound, image or video" : "{} sounds, images and videos").replace("{}", number(n));
 
-/** Asks in a window of its own. Each option is its text and what it does; the first one is the main one. */
-function ask(title, body, options) {
+/** Asks in a window of its own. Each option is its text and what it does; the first one is the main one. `after`: once it is closed. */
+function ask(title, body, options, after) {
   const box = $("#copy") ?? el("dialog", { id: "copy", "aria-labelledby": "copy-title" }), status = el("p", { role: "status", className: "note" });
   const run = action => async () => {
     for (const b of box.querySelectorAll("button, input")) b.disabled = true;
-    await attempt(() => action(text => write(status, text)));
+    const done = await attempt(() => action(text => write(status, text)));
     box.close();
+    if (done && after) attempt(after);
   };
   document.body.append(box);
   box.replaceChildren(el("h2", { id: "copy-title", textContent: t(title) }), ...body, status,
@@ -132,6 +133,7 @@ async function putFiles(copy, inside, say) {
 }
 
 async function restoreCopy(file) {
+  let imported;
   const bad = () => new Error(t("That file is not a copy made by this app."));
   const all = await unpack(file).catch(() => null), settings = all && [...all].find(([name]) => name === SETTINGS_FILE || name.endsWith("/" + SETTINGS_FILE));
   if (all && !settings) throw bad();
@@ -142,11 +144,12 @@ async function restoreCopy(file) {
     await send("/restore", withFiles ? await putFiles(copy, inside, say) : copy);
     await load();
     const missing = usedIn(config).filter(f => !files.includes(f));
-    if (missing.length) notify(`${t("Your rules use files that are not on this computer:")} ${missing.slice(0, 5).map(fileName).join(", ")}${missing.length > 5 ? "…" : ""}`);
-    flash(t("Imported ✓"));
+    const lost = !missing.length ? "" : `. ${t("Your rules use files that are not on this computer:")} ${missing.slice(0, 5).map(fileName).join(", ")}${missing.length > 5 ? "…" : ""}`;
+    imported = () => withUndo(t("Settings imported") + lost, () => send("/restore-undo"), back => back ? showSettings(back) : showProfiles());
   };
   ask("Import", [
     el("p", {}, t(copy.shared ? "Its settings replace yours. Your username, your accounts, who you block, your profiles and the points stay." : "Replace the current settings and points with those of the copy?")),
     ...inside.length ? [el("p", {}, `${t("It also brings:")} ${howManyFiles(inside.length)}.`)] : [],
-  ], inside.length ? [[t("Everything"), restore(true)], [t("Only the settings"), restore(false)]] : [[t("Import"), restore(false)]]);
+  ], inside.length ? [[t("Everything"), restore(true)], [t("Only the settings"), restore(false)]] : [[t("Import"), restore(false)]],
+    () => imported?.());
 }

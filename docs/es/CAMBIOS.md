@@ -5,6 +5,43 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y las versiones, el
 [versionado semántico](https://semver.org).
 
+## [1.2.5] - 2026-12-31
+
+### Agregado
+
+- **El enlace del overlay se pega una sola vez.** Si LIVE Studio u OBS se abren antes que la app, el overlay espera y aparece solo. Pégalo una
+  última vez con esta versión abierta.
+- **Tus propios botones**, en **Alertas**: un sonido, una alerta o cualquier cosa que haga una regla, con un toque. Están debajo del chat, en
+  el celular, en los atajos de teclado y en `--command "button <nombre>"`. Si son muchos, tienen un buscador.
+- Las reglas se pueden apagar, duplicar y probar una por una. Un mensaje se puede leer otra vez, y una alerta volver a mostrarse.
+- Los sorteos pueden cerrar la participación, abrirla otra vez y listar a quienes ganaron. Las encuestas pueden cerrarse solas y dicen lo más
+  votado. El temporizador puede tener un límite.
+- **Deshacer** para lo que se quita o se reemplaza: reglas, recordatorios, contadores, puntos, perfiles y una copia importada.
+- Los perfiles dicen cuál está en uso y si tiene cambios. También están en el celular.
+- Una canción se puede poner a continuación, y su overlay puede mostrar las tres siguientes. Un recordatorio puede esperar a que alguien
+  escriba.
+- La descarga de una voz dice cuánto pesa, muestra una barra y se puede cancelar.
+- La ayuda tiene imágenes de los pasos, como los de LIVE Studio y Spotify, y un buscador. El programa pesa cerca de 1.3 MB más por ellas, y no
+  usan memoria hasta que abres un tema.
+
+### Cambiado
+
+- **El editor del overlay principal es nuevo.** Por una esquina crece todo, también la letra; por un lado, solo el ancho. La letra, el lugar y
+  el ancho también se pueden escribir. Se puede deshacer, alinear, fijar en su lugar, y se pega a los bordes y a los demás. Lo que ya tenías
+  acomodado se ve igual hasta que lo muevas.
+- La app dice lo que antes callaba: cuando la voz está silenciada o en pausa, qué no se lee y por qué, una regla que nunca se usaría, colores
+  que se ven poco, y archivos que no se pudieron leer o guardar.
+- Lo que está en marcha se ve en el menú, y Minecraft ahora está en **Alertas**.
+
+### Corregido
+
+- En el editor, el resaltado de un elemento se encimaba en la barra de arriba al bajar la página.
+- Las reglas para una meta ignoraban los efectos, el temporizador y los contadores.
+- Dos mensajes urgentes seguidos se oían en el orden equivocado.
+- Varios avisos solo salían en inglés.
+
+Si vuelves a la 1.2.4, tus botones no funcionan ahí, las reglas que apagaste se encienden otra vez, y los elementos pierden su letra exacta.
+
 ## [1.2.4] - 2026-12-30
 
 ### Agregado

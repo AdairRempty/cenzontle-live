@@ -52,8 +52,24 @@
   #throne .photo { width: 4em; height: 4em; margin: 0; }
   #throne .big { overflow-wrap: anywhere; }
   #goals, #poll, #auction, #quiz, #throne, #alerts, #raffle, #timer, #viewers, #subtitles, #feed, #wheel { width: 100%; }
-  /* Placed by hand in a scene: only as wide as what is seen, and at that part of the room that is left. */
-  .moored > div:not(#notice, #avatar), .moored .body { position: relative; left: var(--across); top: var(--down); translate: calc(-1 * var(--across)) calc(-1 * var(--down)); align-self: flex-start; margin-block: 0; }
+  /* Placed in a scene since 1.2.5: as large as what is seen, and held by one of its points. What grows takes more lines when there is no
+     room left on that side, but it is never made narrow for that: before, it moves away from the edge. It does not get out. */
+  .placed { padding: 0; }
+  .placed > div:not(#notice) { position: absolute; inset: calc(var(--y) * 1vh) auto auto calc(var(--x) * 1vw); margin: 0; box-sizing: border-box; width: var(--usual, max-content); min-width: min-content; max-width: min((var(--right) - var(--left)) * 1vw, max(var(--most) * 1vw, 12em, var(--usual, 0em)));
+    transform: translate(clamp((var(--left) - var(--x)) * 1vw, var(--across) * -1%, (var(--right) - var(--x)) * 1vw - 100%), clamp((var(--top) - var(--y)) * 1vh, var(--down) * -1%, (var(--bottom) - var(--y)) * 1vh - 100%)); }
+  .placed > #song { --usual: 16em; }
+  .placed > :is(#goals, #poll) { --usual: 13em; }
+  .placed > :is(#duel, #battle) { --usual: 21em; }
+  .placed :is(.wheel, .fair) { width: 8.5em; }
+  .placed > #avatar .body { height: 9em; max-width: 100vw; max-height: none; object-fit: contain; }
+  .placed > #alerts .own { max-height: 4.5em; }
+  .placed .paper { position: absolute; inset: -2em; }
+  .placed .paper div { width: .44em; height: .7em; }
+  /* The width chosen by dragging a side: what is written takes more lines, and the names that do not fit are cut. */
+  .placed.by-hand > div:not(#notice) { width: calc(var(--wide) * 1vw); max-width: 100vw; }
+  .placed.by-hand .row .nick { width: 0; }
+  /* Placed before that: at that part of the room that is left. */
+  .moored > div:not(#notice, #avatar, .paper), .moored .body { position: relative; left: var(--across); top: var(--down); translate: calc(-1 * var(--across)) calc(-1 * var(--down)); align-self: flex-start; margin-block: 0; }
   .moored > :is(#alerts, #subtitles, #viewers, #timer, #raffle, #auction, #quiz, #throne, #race, #wheel) { width: fit-content; max-width: 100%; }
   .bar { height: .8em; margin: .18em 0 .55em; border: 2px solid var(--text); border-radius: 1em; overflow: hidden; background: var(--track, #0008); }
   .bar div { height: 100%; background: var(--accent); transition: width .4s; }
@@ -95,6 +111,8 @@
   #song .smaller svg { width: 1.2em; height: 1.2em; fill: #fff; background: #000; border-radius: 50%; vertical-align: -.28em; margin-right: .3em; }
   #song .bar { height: .18em; margin: .27em 0; border: 0; }
   #song .bar div { transform-origin: left; transition: none; }
+  #song .next { flex: 1 0 100%; min-width: 0; font-size: .75em; }
+  #song .next > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* All the height that the two lines below leave free; it is 1.04 times as tall as it is wide. */
   #credits { position: fixed; inset: 0; padding: 0; overflow: hidden; text-align: center; font-size: 1.35em; }
   .roll { position: relative; padding-inline: 12px; overflow-wrap: anywhere; }
@@ -116,8 +134,10 @@
   @keyframes skip { from { opacity: 0; transform: scale(.5); } }
 </style>
 <body>
-<script src="/common.js"></script>
+<script src="/common.js?e={edition}"></script>
 <script>
+// The streaming program keeps this page: if it opens before the app, it opens the one it has, and waits here for the app.
+const EDITION = "{edition}";
 // ?m=<module>. The modules are the keys of `paint`, below. &k=<key>: the app asks for it if it has a password.
 // &only=follow|gift|biggest: in `last`, only that one. &listen: opened on purpose so that this device provides
 // the voice. &view: opened from the panel to see how it looks. &background=green: to capture the window and
@@ -217,19 +237,10 @@ function alertOf(a) {
   return el("alert", "", ...children);
 }
 
-const FACE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 190" width="400">
-  <path d="M30 60 40 12l40 24M170 60 160 12l-40 24" fill="#ff8fb0" stroke="#2b2030" stroke-width="6" stroke-linejoin="round"/>
-  <ellipse cx="100" cy="105" rx="82" ry="74" fill="#ffb3c9" stroke="#2b2030" stroke-width="6"/>
-  <g fill="#2b2030"><ellipse cx="68" cy="95" rx="9" ry="13"/><ellipse cx="132" cy="95" rx="9" ry="13"/></g>
-  <g fill="#fff"><circle cx="71" cy="90" r="3.5"/><circle cx="135" cy="90" r="3.5"/></g>
-  <g fill="#ff6f98" opacity=".6"><ellipse cx="46" cy="122" rx="12" ry="7"/><ellipse cx="154" cy="122" rx="12" ry="7"/></g>
-  MOUTH</svg>`;
-const MOUTHS = [`<path d="M86 124q7 9 14 0q7 9 14 0" fill="none" stroke="#2b2030" stroke-width="5" stroke-linecap="round"/>`,
-  `<ellipse cx="100" cy="133" rx="16" ry="15" fill="#8c2440" stroke="#2b2030" stroke-width="5"/>`];
 const bodies = [];
 let photos = null, animating = 0;
 function avatar(d) {
-  const empty = [d.closed, d.open || d.closed].map((f, i) => f ? withKey("/files/" + f) : "data:image/svg+xml," + encodeURIComponent(FACE.replace("MOUTH", MOUTHS[i])));
+  const empty = [d.closed, d.open || d.closed].map((f, i) => f ? withKey("/files/" + f) : mascot(i));
   if (JSON.stringify(empty) !== photos) {
     photos = JSON.stringify(empty);
     // Both stay loaded: changing src on every syllable flickers.
@@ -310,7 +321,9 @@ function song(d) {
   }
   if (d.nick) data.append(el("smaller", t("requested_by") + " ", Object.assign(document.createElement("span"), { className: "nick", textContent: d.nick })));
   if (d.url) data.append(el("smaller", "", icon("spotify"), "Spotify"));
-  box.replaceChildren(...parts, data);
+  if (d.next?.length && style.next) parts.push(data, el("next", "", el("nick", t("next")), ...d.next.map((s, i) => el("", `${i + 1}. ${s.title}${s.nick ? ` · ${s.nick}` : ""}`))));
+  else parts.push(data);
+  box.replaceChildren(...parts);
 }
 
 const two = n => String(n).padStart(2, "0");
@@ -328,6 +341,8 @@ function countdown(ms, className, write = s => `${Math.floor(s / 60)}:${two(s % 
 
 const SPIN_MS = 5000; // the same as in games.rs
 const COLOURS = ["#ff4d79", "#7a5cff", "#1f9e98", "#c2602a", "#3d6fd6", "#9b3fa5"];
+/** White letters cannot be read on all of those colours without an edge. */
+const EDGED = { fill: "#fff", stroke: "#1a0a10", "stroke-width": 2.5, "stroke-linejoin": "round", "paint-order": "stroke" };
 function svg(tag, attributes, ...children) {
   const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
   for (const k in attributes) e.setAttribute(k, attributes[k]);
@@ -344,7 +359,7 @@ function wheel(d) {
     const fill = COLOURS[i === n - 1 && i % COLOURS.length === 0 && n > 1 ? 1 : i % COLOURS.length], middle = (i + .5) * part;
     const shape = n === 1 ? svg("circle", { r: 100, fill }) : svg("path", { d: `M0 0L${at(i * part)}A100 100 0 ${part > Math.PI ? 1 : 0} 1 ${at((i + 1) * part)}Z`, fill, stroke: "#fff", "stroke-width": 1.5 });
     const short = text.length > 16 ? text.slice(0, 15) + "…" : text;
-    return svg("g", {}, shape, svg("text", { transform: `rotate(${middle * 180 / Math.PI - 90}) translate(85 0)`, "text-anchor": "end", "dominant-baseline": "central", "font-size": Math.min(11, 150 / n + 3, 112 / short.length), fill: "#fff" }, short));
+    return svg("g", {}, shape, svg("text", { transform: `rotate(${middle * 180 / Math.PI - 90}) translate(85 0)`, "text-anchor": "end", "dominant-baseline": "central", "font-size": Math.min(16, 150 / n + 3, 112 / short.length), ...EDGED }, short));
   });
   const turning = svg("g", {}, ...slices), end = 5 * 360 + 360 - (d.result + .5) * 360 / n;
   const result = el("box", "", ...d.nick ? [el("nick", d.nick)] : [], el("big", d.options[d.result]));
@@ -363,7 +378,7 @@ const tell = {};
     saw: with it, on waking up they know what is new. */
 const asleep = {}, quiet = {}, SLEEP_MS = 60000;
 /** With this, the overlay `m` has nothing to show. */
-const nothing = (m, d) => !d || Array.isArray(d) && !d.length || m === "raffle" && !d.open && !d.winner || m === "poll" && !d.options.length
+const nothing = (m, d) => !d || Array.isArray(d) && !d.length || m === "raffle" && !d.word || m === "poll" && !d.options.length
   || m === "subtitles" && !d.speech?.text || m === "goals" && !d.some(g => g.goal > 0);
 /** In the preview, an example instead of nothing. */
 const example = () => typeof samples === "function" ? samples() : undefined;
@@ -372,7 +387,7 @@ const startsAsleep = m => {
   return !options.has("view") && (["alerts", "fireworks", "hearts"].includes(m) || nothing(m, seen[m]?.data));
 };
 const without = d => JSON.stringify(d?.data, (k, v) => k === "t" ? undefined : v);
-const frameOf = m => [...box.children].find(f => f.name === m);
+function frameOf(m) { return [...box.children].find(f => f.name === m); }
 function removeFrame(m) {
   delete tell[m];
   delete quiet[m];
@@ -398,7 +413,7 @@ function join(module, receive) {
   tell[module] = receive;
   if (asleep[module]) receive(asleep[module]);
   delete asleep[module];
-  if (seen[module]) receive(seen[module]);
+  if (module in seen) receive(seen[module]); // it may have been taken out of the scene while it was loading
 }
 /** The letters grow with the scene: those that fit an overlay on its own are too small at 1080 across. A `transform` would
     grow their shadows too, which are half the work of drawing them. */
@@ -428,19 +443,52 @@ function loadFrame(m) {
   putFrame(f);
 }
 function putFrame(f) {
-  const p = places[f.name];
-  Object.assign(f.style, { left: p.x + "%", top: p.y + "%", width: p.wide + "%", height: p.tall + "%", zIndex: order.length - order.indexOf(f.name) });
+  const p = places[f.name], own = p.frame, [wide, tall] = pixels();
+  // What is only as large as its content is held by the page inside, that has the whole live for it. The rest fills its box.
+  const [x, y, w, h] = !own ? [p.x, p.y, p.wide, p.tall] : BOXES.includes(f.name) ? [100 * own.x / wide, 100 * own.y / tall, 100 * own.wide / wide, 100 * own.tall / tall] : [0, 0, 100, 100];
+  Object.assign(f.style, { left: x + "%", top: y + "%", width: w + "%", height: h + "%", zIndex: order.length - order.indexOf(f.name) });
   f.contentWindow.moor?.(p);
 }
+/** The live, in the pixels in which everything is placed. */
+function pixels() { return scenery.map(n => 2 * n); }
 /** For the pages inside. */
 function placeOf(m) { return places[m]; }
-/** What is seen goes to that part of its room: at 100, against the right or the bottom, and what grows does not stick out. */
+/** For the panel, while something is moved: only that one, and without waiting for it to be saved. */
+function movePiece(m, p) {
+  places[m] = p;
+  const f = frameOf(m);
+  if (f) putFrame(f);
+}
+/** Meanwhile, what the app says would take it back to where it was. */
+let held = false;
+function hold(on) { held = on; }
+/** Where it is in the scene, and since 1.2.5 the part of it that it does not leave. */
+let place = null, region = null;
 function moor(p) {
-  const by_hand = p?.across !== undefined && (module === "avatar" || !FILLS.includes(module));
-  document.body.classList.toggle("moored", by_hand);
-  if (by_hand) for (const k of ["across", "down"]) document.body.style.setProperty("--" + k, p[k] + "%");
+  const own = p?.frame, before = place?.frame, { classList, style: s } = document.body, loose = !!own && !BOXES.includes(module);
+  // Before 1.2.5, what is seen went to a part of its room: at 100, against the right or the bottom.
+  const inRoom = !own && p?.across !== undefined && (module === "avatar" || !FILLS.includes(module));
+  place = p;
+  classList.toggle("moored", inRoom);
+  classList.toggle("placed", loose);
+  classList.toggle("by-hand", loose && own.by_hand);
+  if (inRoom) for (const k of ["across", "down"]) s.setProperty("--" + k, p[k] + "%");
+  if (loose) {
+    const [wide, tall] = parent.pixels(), [across, down] = heldAt(module, own, [wide, tall], style), x = own.x + own.wide * across, y = own.y + own.tall * down;
+    // What was put where TikTok covers nothing stays there when it grows.
+    const within = (from, long, all, [least, most]) => tall > wide && from >= least && from + long <= most ? [least, most] : [0, all];
+    const [left, right] = within(own.x, own.wide, wide, CLEAR.x), [top, bottom] = within(own.y, own.tall, tall, CLEAR.y);
+    // A bit more than what is left, so that what just fits does not go in two lines.
+    const most = 1.02 * (across === 0 ? right - x : across === 1 ? x - left : 2 * Math.min(x - left, right - x));
+    region = [(right - left) / wide, (bottom - top) / tall];
+    for (const [k, n] of Object.entries({ x, left, right, most, wide: own.wide })) s.setProperty("--" + k, 100 * n / wide);
+    for (const [k, n] of Object.entries({ y, top, bottom })) s.setProperty("--" + k, 100 * n / tall);
+    for (const [k, n] of Object.entries({ across, down })) s.setProperty("--" + k, 100 * n);
+  }
+  if (JSON.stringify(own) !== JSON.stringify(before)) fit(); // the letters that did not fit may do now
 }
 function scene(d) {
+  if (held) return;
   scenery = d.shape === "wide" ? [960, 540] : [540, 960];
   fitScene();
   ({ places, order } = d);
@@ -467,6 +515,9 @@ function credits(d) {
   const up = roll.animate([{ transform: `translateY(${innerHeight}px)` }, { transform: `translateY(${to}px)` }], { duration: d.lasts - REST, fill: "forwards" });
   up.currentTime = Math.min(d.t, d.lasts - REST);
 }
+
+/** Under the options: what is left to vote, or that it is over. */
+const underPoll = d => d.open ? d.t == null ? [] : [countdown(d.t, "box")] : d.right === null ? [el("what", t("poll_closed"))] : [];
 
 const paint = {
   scene,
@@ -555,16 +606,17 @@ const paint = {
     box.replaceChildren(d.running ? countdown(d.remaining, "box big", write) : el("box big", write(Math.ceil(d.remaining / 1000))));
   },
   raffle(d) {
-    const children = d.winner && !d.open ? [el("", t("winner")), el("big nick", d.winner)]
-      : d.open ? [el("", t("raffle")), el("big nick", d.word), el("", number(d.participants) + " " + t("joined"))] : [];
-    box.replaceChildren(...children);
+    const joined = number(d.participants) + " " + t("joined");
+    box.replaceChildren(...!d.word ? [] : d.open ? [el("", t("raffle")), el("big nick", d.word), el("", joined)]
+      : d.winner ? [el("", t("winner")), el("big nick", d.winner)] : [el("", t("raffle_closed")), el("big", joined)]);
   },
   poll(d) {
+    clearTimeout(advancing);
     if (!d.options.length) return box.replaceChildren();
     const total = d.options.reduce((s, o) => s + o.votes, 0) || 1;
     const h = document.createElement("h2");
     h.textContent = d.question;
-    box.replaceChildren(h, ...d.options.flatMap((o, i) => bar(`${i === d.right ? "✅ " : ""}${i + 1}. ${o.text}: ${Math.round(100 * o.votes / total)}\u00a0% (${number(o.votes)})`, o.votes / total)));
+    box.replaceChildren(h, ...d.options.flatMap((o, i) => bar(`${i === d.right ? "✅ " : ""}${i + 1}. ${o.text}: ${Math.round(100 * o.votes / total)}\u00a0% (${number(o.votes)})`, o.votes / total)), ...underPoll(d));
   },
   subtitles: d => box.replaceChildren(...(d.speech?.text ? [el("box", d.speech.text)] : [])),
   avatar,
@@ -575,12 +627,15 @@ const paint = {
 const FILLS = ["scene", "audio", "avatar", "feed", "jar", "fireworks", "hearts", "credits"];
 /** Of those, the ones with letters, and the room in which these can be as large as chosen. The rest are measured. */
 const LEAST = { feed: [150, 100], credits: [270, 200], fireworks: [270, 300], hearts: [110, 200] };
-/** In a scene the letters follow their box: with the room of `ROOM` they are as chosen, and with twice the area, 1.4 times as large. In
-    the chat only the width counts: a taller one is for more messages. */
-function withBox() {
-  const [wide, tall] = [innerWidth, innerHeight].map(n => n / zoom()), [usual, high] = (style.animated && DRAWN_ROOM[module]) || ROOM[module];
-  const grown = Math.sqrt(wide / usual * (module === "feed" ? 1 : tall / high)), least = LEAST[module];
-  return least ? Math.min(grown, wide / least[0], tall / least[1]) : grown;
+/** How large the letters are asked to be. In a scene each overlay has its own size, that its box only limits. Those placed before 1.2.5
+    still grow with it: with the room of `ROOM` they are as chosen, and with twice the area, 1.4 times as large. In the chat only the
+    width counts: a taller one is for more messages. */
+function asked() {
+  if (!options.has("inside") || !ROOM[module]) return style.size * zoom();
+  const [wide, tall] = [innerWidth, innerHeight].map(n => n / zoom()), least = LEAST[module], own = place?.frame;
+  const [usual, high] = (style.animated && DRAWN_ROOM[module]) || ROOM[module];
+  const times = own ? own.letters / 100 : Math.sqrt(wide / usual * (module === "feed" ? 1 : tall / high));
+  return zoom() * (own ? style.general : style.size) * (least ? Math.min(times, wide / least[0], tall / least[1]) : times);
 }
 /** The letters are as large as chosen if everything fits, and smaller if not: nothing is cut because its box is small. */
 function fit() {
@@ -593,14 +648,14 @@ function drawnAgain() {
   if (options.has("view") && options.has("inside")) parent.dispatchEvent(new Event("drawn"));
 }
 function fitLetters() {
-  const wanted = style.size * zoom() * (options.has("inside") && ROOM[module] ? withBox() : 1);
-  const root = document.documentElement.style, put = size => root.setProperty("--size", size + "px");
+  const wanted = asked(), root = document.documentElement.style, put = size => root.setProperty("--size", size + "px"), placed = document.body.classList.contains("placed");
   put(wanted);
-  if (FILLS.includes(module)) return;
+  if (FILLS.includes(module) && !placed) return;
   // An alert is measured apart: it comes in growing, and `scrollWidth` would see it half as wide.
   const alert = box.querySelector(".alert > .box");
-  // 24: the padding of the page, on both sides.
-  const fits = () => box.offsetHeight <= innerHeight - 24 && box.scrollWidth <= Math.min(box.clientWidth, innerWidth - 24) + 1 && !(alert?.offsetWidth > box.clientWidth);
+  // 24: the padding of the page, on both sides. What is placed grows until nothing sticks out of it, and it is enough to look at its size.
+  const fits = () => placed ? box.offsetWidth <= innerWidth * region[0] + 1 && box.offsetHeight <= innerHeight * region[1] + 1
+    : box.offsetHeight <= innerHeight - 24 && box.scrollWidth <= Math.min(box.clientWidth, innerWidth - 24) + 1 && !(alert?.offsetWidth > box.clientWidth);
   if (fits()) return;
   let small = Math.min(3, wanted), large = wanted;
   while (large - small > .5) {
@@ -625,6 +680,7 @@ function stylize(e) {
   document.body.classList.toggle("whole", !!e.look && WHOLE.includes(module));
   document.body.style.fontFamily = e.font || look.font ? `${e.font ? `"${e.font}"` : look.font}, "Segoe UI", Ubuntu, sans-serif` : "";
   own.textContent = e.css;
+  if (place) moor(place);
   fit();
 }
 
@@ -633,6 +689,11 @@ const IN_VOICE = ["avatar", "audio", "subtitles", "scene"].includes(module);
 let before = {}, said = "", now, drawn = false;
 const load = src => new Promise((onload, onerror) => document.head.append(Object.assign(document.createElement("script"), { src, onload, onerror })));
 async function receive(d) {
+  // The app was updated: this page is the one of before. Only once, in case something in between keeps giving it.
+  if (d.edition !== EDITION && !options.has("inside") && sessionStorage.edition !== d.edition) {
+    sessionStorage.edition = d.edition;
+    return location.reload();
+  }
   said = "";
   if (module === "scene") {
     seen = d.overlays;
@@ -640,13 +701,13 @@ async function receive(d) {
     rest();
   }
   if (d.language !== language) {
-    texts = await (await fetch("/language.json?l=" + d.language)).json();
+    texts = await (await fetch(`/language.json?l=${d.language}&e=${EDITION}`)).json();
     language = d.language;
   }
   if (!d.style.animated !== !drawn) {
     // Going back to the light ones, starting over gives back all of the memory.
     if (drawn) return location.reload();
-    await load("/animated.js");
+    await load("/animated.js?e=" + EDITION);
     drawn = true;
   }
   const look = JSON.stringify([d.style, d.language, zoom()]);
@@ -670,7 +731,7 @@ let turn = Promise.resolve();
 const alone = () => now = follow(v => withKey(`/state?m=${module}&v=${IN_VOICE ? v : ""}&said=${said}`), receive, IN_VOICE ? {} : { min: 700 });
 /** One request for every overlay open in the same program: see together.js. */
 function together() {
-  const { port } = Object.assign(new SharedWorker(withKey("/together.js")), { onerror: leave });
+  const { port } = Object.assign(new SharedWorker(withKey("/together.js?e=" + EDITION)), { onerror: leave });
   let silence = setTimeout(leave, 5000);
   // The worker lives in one of the pages and ends if that one crashes: better alone than frozen.
   function leave() {
@@ -702,7 +763,7 @@ function begin() {
   } catch { alone(); } // a browser that does not let this page share anything
 }
 // Whoever does not use the effects does not even download them.
-const needed = [...["jar", "fireworks", "hearts", "race"].includes(module) ? ["/effects.js"] : [], ...options.has("view") && module !== "scene" ? ["/samples.js"] : []];
+const needed = [...["jar", "fireworks", "hearts", "race"].includes(module) ? ["/effects.js?e=" + EDITION] : [], ...options.has("view") && module !== "scene" ? ["/samples.js"] : []];
 (async () => {
   for (const file of needed) await load(file);
   begin();

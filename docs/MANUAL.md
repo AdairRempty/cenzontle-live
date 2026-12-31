@@ -116,7 +116,8 @@ For a more natural one, go down to **Download more voices**:
 
 1. Choose the language or accent.
 2. If your computer has little memory, tick the light ones.
-3. Press **Download**. When it ends, choose it above. From then on it works without internet.
+3. Press **Download**. It says how much it weighs, and you can cancel it. When it ends, choose it above. From then on it works without
+   internet.
 
 Below each one it says whether you can use it in lives that make money. If it asks for credit, **Copy credit** gives you the text for
 your profile. In **Personal voices** you give another voice to a person or to big gifts.
@@ -133,7 +134,8 @@ If it says a name or an acronym badly, correct it further down, in **Pronunciati
 
 ![Pronunciation: what it says and what to read instead](pronunciation.webp)
 
-**Reminders**, at the end, says a phrase every so many minutes while you are live, such as “Follow me so you don't miss anything!”.
+**Reminders**, at the end, says a phrase every so many minutes while you are live, such as “Follow me so you don't miss anything!”. With
+**Only if someone wrote since the last time**, it is not repeated to an empty chat.
 
 ### Read less when there are too many people
 
@@ -161,7 +163,8 @@ Further down, write your own blocked words (1), who to ignore (2) and those the 
 
 ![Blocked words, ignored users and allowed words](words.webp)
 
-During the live it is quicker to click a message. You can also let your moderators use `!skip`, `!mute` and `!block`.
+During the live it is quicker to click a message: there you can also read it again, or show its alert again. You can also let your
+moderators use `!skip`, `!mute` and `!block`.
 
 <img src="block.webp" width="400" alt="What shows on clicking a message: block, skip, block a word and the voice of that person">
 
@@ -190,7 +193,7 @@ The rules change, and the ones that count are those of each platform:
 1. In **Alerts**, press **Add rule**.
 2. In **When**, leave “Gift” and write which one. Empty is for all of them.
 3. Press **Add action** and choose what happens. You can put several.
-4. Send yourself that gift from [Test without going live](#try-everything-without-being-live).
+4. Press **Test**, at the end of the rule, to see and hear it.
 
 ![A rule for the Galaxy gift, with an alert, a phrase and a Minecraft command](rule.webp)
 
@@ -202,6 +205,9 @@ diamonds**. With rules for 1, 10 and 100, a gift of 30 uses the one of 10. Sever
 
 With eight rules or more, they are sorted by what they are for, the cheapest first, and there is a box to search for them by gift, amount or
 sound.
+
+Untick **On** to keep a rule for another day without deleting it. **Duplicate** makes another one the same, to change only what is different.
+If a rule would never be used, for example because another one is the same, it says so.
 
 To greet people, choose **First message** or **Join**. With someone's username, it is only for that person. **Wait before
 repeating** can be for everyone or for each person, so that nobody repeats a command all the time.
@@ -231,6 +237,20 @@ many as you want: the app reads each one from the disk when it plays, so they do
 To press keys (Windows only), write their names joined with `+`, such as `w`, `space` or `ctrl+f5`. The ones with a name
 are `space`, `enter`, `esc`, `tab`, `backspace`, `delete`, `insert`, `home`, `end`, `pageup`, `pagedown`, `left`, `up`,
 `right`, `down`, `shift`, `ctrl`, `alt` and `f1` to `f12`. They can be held down for up to 10 seconds.
+
+### Have buttons of your own
+
+For what no gift starts: applause, a laugh, a change of scene when you want it.
+
+![A button of your own: its name, what it does and trying it](buttons.webp)
+
+1. In **Alerts**, press **Add button** and give it a name.
+2. Choose its sound. With **Add action** it can do anything else, the same as a [rule](#make-a-gift-do-something).
+3. Press **Test** to try it.
+
+It stays under the chat, and also on the phone, in **Live**. Only the buttons you make are there, not the sounds of your other rules; with
+many, they have a search. In **Settings** › **Keyboard shortcuts** you can give it a key, and for a
+Stream Deck there is a [command](#for-those-who-like-commands).
 
 ### Use Streamer.bot
 
@@ -266,6 +286,8 @@ Each one takes up to 15 MB more in OBS, and going back to simple gives it back.
 1. Set how many minutes it starts with and how much each gift, like or follower adds.
 2. Press **Start**. The buttons add or take away minutes, and you can also type the exact time.
 
+With **Never more than (hours)**, what the audience adds stops there, so that the live does not go on forever. By hand it can be more.
+
 It does not run while the app is closed.
 
 #### Goals
@@ -281,7 +303,10 @@ It does not run while the app is closed.
 <img src="giveaway.webp" width="400" alt="Giveaway: the word to enter and the Open button">
 
 1. Write the word to enter.
-2. Press **Open**. Whoever types it in the chat is in. When you like, press **Pick a winner**.
+2. Press **Open**. Whoever types it in the chat is in. When you like, press **Pick a winner**. Nobody else can come in from then on.
+
+**Close entries** stops new people without choosing yet, and **Open again** lets them in. **Pick another** chooses one more, never the same
+person, and below are the names of who won.
 
 #### Poll or prediction
 
@@ -290,6 +315,8 @@ It does not run while the app is closed.
 1. Write the question.
 2. Write the options.
 3. Press **Open**. The chat votes with the number.
+
+If you fill in **Minutes**, it closes by itself. When it closes, it says what was voted the most.
 
 For a prediction (“Will I beat this boss?”), close it and, when you know the result, open **Was it a prediction?** and choose the
 right answer: whoever chose it earns points. Taking part is free, so nobody can lose any.
@@ -392,7 +419,7 @@ Only with a Minecraft Java server.
 
 1. In the folder of the server, open `server.properties` with Notepad. Write `enable-rcon=true` and a password in `rcon.password=`.
    Save it and restart the server.
-2. In **Games** › **Minecraft**, leave the address (1) if the server is on this computer, type that password (2) and press
+2. In **Alerts** › **Minecraft**, leave the address (1) if the server is on this computer, type that password (2) and press
    **Connect** (3).
 3. In a rule: **Add action** › **Minecraft**, and write the command without the slash, such as `effect give Steve speed 10`.
 
@@ -411,6 +438,8 @@ In **Songs**, tick **Take requests**. It is a list that you manage; Spotify is n
 
 ![The song that plays, the list and how to request](songs.webp)
 
+**Play next** puts one before the others, and removing one can be undone. In **Overlays**, the settings of the song can **Show the next 3**.
+
 To send them to your Spotify you need Premium and to follow [these steps](SPOTIFY.md), once. Keep its sound out of your live: neither
 Spotify nor TikTok allow streaming it.
 
@@ -420,7 +449,7 @@ Spotify nor TikTok allow streaming it.
 
 1. In **Overlays**, choose your program.
 2. In **Add an overlay**, choose what you want to show: the chat, the alerts, a goal…
-3. Copy the link. It is a single one for all of them, so you only add it once.
+3. Copy the link. It is a single one for all of them, and you paste it only once: from then on it comes back by itself in every live.
 4. Here you [move them and change their size](#arrange-the-main-overlay).
 
 #### In TikTok LIVE Studio
@@ -441,6 +470,9 @@ The pictures are of LIVE Studio in Spanish; the buttons are in the same place.
 4. Paste the link you copied.
 5. Turn on the custom resolution and write the **Width and height** of the main overlay, such as 1080 and 1920.
 6. Press the button to add the source.
+
+Do it with this app open. After that, the order does not matter: if you open LIVE Studio first, the overlay is empty until the app opens,
+and then it appears by itself.
 
 The switch for the sound is only needed with the “Audio” overlay and with video alerts.
 
@@ -485,6 +517,8 @@ its window. From then on, a rule can use the hotkeys of your model.
 ![Profiles: the name, the button to save what you have now and the one to restore the default settings](profiles.webp)
 
 In **Settings** › **Profiles**, write a name, such as “Singing” (1), and save what you have now (2). Later you go back to it with **Use**.
+The one in use says so. If you changed something, **Save here** keeps it in that profile and **Discard changes** goes back to how it was. On
+the phone you can change from one to another too.
 Who and what you block, your connections with other programs and your counters are the same in all of them.
 
 To start over, press **Restore the default settings** (3). Your username, your language, who and what you block, your profiles, points,
@@ -514,8 +548,8 @@ or the colors (4).
 The ready-made looks only change colors, letters and corners: they need no more memory. Pressing one also removes the own colors
 of each overlay.
 
-In the main overlay the letters grow and shrink with their box. If you want them even larger or smaller, change **Letter size**. They
-never grow so much that something is cut; in the chat, what no longer fits is the oldest.
+In the main overlay each one has its own **Letter size**, apart from the size of its box. If the letters do not fit, they are seen smaller
+and the panel says so; in the chat, what no longer fits is the oldest.
 
 <img src="overlay-look.webp" width="320" alt="The settings of the chat: size of the letters, place, lines and what it shows">
 
@@ -529,11 +563,14 @@ until they have something.
 1. Choose what to show in **Add an overlay**. Each one gets a free place, away from the shaded parts if it fits: those are more or
    less what TikTok covers on a phone, and the sides that a phone cuts off. With the box below, the shading goes away. What looks
    faded is an example, until there is something to show.
-2. Press one to choose it, and drag it to move it. By its corners you change its size, and its letters follow; those that have a bar or
-   a box can also be stretched by their sides. The sliders do the same: **Wide** and **Tall** are the room it has. The arrow keys move
-   it too, and with Shift, further.
+2. Press one to choose it, and drag it to move it. By a **corner** everything grows, letters too. By a **side** only its width changes, and
+   the letters stay the same. It sticks to the edges, the middle and the others; hold Ctrl to move it freely.
 3. In **Layers**, the first one is in front of the rest. Drag them, or use the arrows of the chosen one, to change which goes over
-   which. The eye hides one without losing its place, and the cross takes it out.
+   which. The eye hides one without losing its place, the padlock of the chosen one fixes it so that it is not
+   moved by accident, and the cross takes it out.
+
+Below are the settings of the chosen one: the size of its letters, its place and its width, to type them, and buttons to align it. The arrow
+keys move it too, and with Shift, ten times as far. **Undo** and **Redo** are above the picture.
 
 What you change shows at once in your live, without pasting the link again. Changing **Width and height** places them all again: 1080 ×
 1920 is for a tall live, as on TikTok, and 1920 × 1080 for one lying down.
@@ -562,7 +599,8 @@ On Windows, in **Settings** › **Keyboard shortcuts**:
 2. To change one, click on it and press its new keys: two of Ctrl, Alt and Shift with another, or one from F1 to F12.
 3. This removes it.
 
-If it says that another program already uses them, choose others. For a Stream Deck, use [commands](#for-those-who-like-commands).
+Your [own buttons](#have-buttons-of-your-own) are in the same list. If it says that another program already uses them, choose others. For a
+Stream Deck, use [commands](#for-those-who-like-commands).
 
 ### Move to another computer
 
@@ -578,6 +616,7 @@ Nor the addresses of your webhooks, because whoever has one can use it: on anoth
 - **Include my personal information** (1) is your username, your accounts, who you block, your profiles and the points. To give it to
   someone, untick it: then it takes only the files that your rules use, and whoever imports it keeps their own information.
 - If a file with the same name is already there and is not the same, both stay.
+- When importing, **Undo** brings back what you had.
 
 ### Update or remove it
 
@@ -813,16 +852,17 @@ nip.io, a public name that leads back to your own computer. What you stream does
 
 #### LIVE Studio accepts the link but shows nothing
 
-1. Is the app open? Overlays come from it.
+1. Is the app open? Overlays come from it. If you had just pasted the link with the app closed, open the app and paste it once more: the first
+   time it has to be open.
 2. Some overlays are empty until something happens. Send yourself a gift in **Test without going live**.
 3. Your router may block names that lead to your own computer. Change its DNS, or your computer's, to 1.1.1.1 or 8.8.8.8.
 
 #### An overlay is frozen, or stopped working
 
-**Why:** the streaming program kept an old page, or the link changed: that happens if you press **Change links** or open the
-app on another port.
+**Why:** the link changed: that happens if you press **Change links** or open the app on another port. If you added it with version 1.2.4 or
+earlier, it does not wait for the app yet.
 
-**What to do:** copy its link again and replace the old one.
+**What to do:** copy its link again and replace the old one, with the app open.
 
 #### An overlay does not show on another computer
 
@@ -936,6 +976,14 @@ app is not responding. Was it closed?”**, that change is not saved yet.
 open. The phone page goes back to what is really saved: make the change again there. There is no save button: each change
 is saved when you make it.
 
+#### “Part of the settings could not be read and is back to its factory values”
+
+**Why:** the file was damaged, for example because the computer turned off while it was being written. It can also happen to the points and the
+profiles.
+
+**What to do:** the app goes on with what it could read, and the notice says where the previous file was left. Import your last
+[backup](#move-to-another-computer) if you have one.
+
 #### “Check the highlighted fields.”
 
 **What to do:** the panel takes you to a box with a number that is missing or not valid. Fix it and everything is saved.
@@ -980,15 +1028,16 @@ None of this is needed for normal use. On Windows, put the name of your file ins
 | `--command skip` | Sends an order to the app: from a Stream Deck, a shortcut or a script. With a password, add `--password` |
 
 The orders are `pause`, `mute`, `skip`, `clear`, `connect`, `disconnect`, `reset`, `quit`, `timer`, `timer-more`, `timer-less`,
-`timer-reset`, `winner`, `raffle-remove`, `poll-close`, `poll-remove`, `wheel`, `duel-end`, `duel-remove`, `auction-end`,
+`timer-reset`, `winner`, `raffle-close`, `raffle-reopen`, `raffle-remove`, `poll-close`, `poll-remove`, `wheel`, `duel-end`, `duel-remove`, `auction-end`,
 `auction-remove` and `credits`. With OBS connected, also `obs-clip`, `obs-stream`, `obs-stream-stop`, `obs-record`, `obs-record-stop` and,
-with a name, `"obs-scene Game"`, `"obs-show Camera"`, `"obs-hide Camera"` and `"obs-mute Mic"`. What each one does is in the
+with a name, `"obs-scene Game"`, `"obs-show Camera"`, `"obs-hide Camera"` and `"obs-mute Mic"`.
+`"button Applause"` presses that button of yours, and `"profile-use Singing"` changes to that profile. What each one does is in the
 [API](API.md#commands).
 
 | Without opening it | |
 |---|---|
 | `--test "Hello"` | Says it and shows the memory used. Also with `--voice`, `--language en` and `--save hello.wav` |
-| `--voices`, `--catalog` | The voices you have, and the ones you can download |
+| `--voices`, `--catalog` | The voices you have, and the ones you can download, with how much each one weighs |
 | `--download en_US-…` | Downloads one of them |
 | `--licenses`, `--help` | |
 

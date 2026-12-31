@@ -504,6 +504,48 @@ paths:
           $ref: '#/components/responses/Text'
         '403':
           $ref: '#/components/responses/Text'
+  /raffle-close:
+    post:
+      summary: Nobody else can enter the giveaway
+      tags:
+      - Commands
+      operationId: raffle-close
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /raffle-reopen:
+    post:
+      summary: Lets people enter the giveaway again
+      tags:
+      - Commands
+      operationId: raffle-reopen
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
   /raffle-remove:
     post:
       summary: Removes the giveaway
@@ -563,6 +605,9 @@ paths:
                     type: string
                   minItems: 2
                   maxItems: 9
+                minutes:
+                  type: number
+                  description: To close by itself
   /poll-answer:
     post:
       summary: Says which option was right, and gives points to whoever chose it
@@ -919,6 +964,48 @@ paths:
                         type: string
                       blocked:
                         type: boolean
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /points-reset:
+    post:
+      summary: Deletes everyone's points
+      tags:
+      - Commands
+      operationId: points-reset
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /points-undo:
+    post:
+      summary: Brings back the points that were deleted
+      tags:
+      - Commands
+      operationId: points-undo
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
         '401':
           $ref: '#/components/responses/Text'
         '403':
@@ -1410,7 +1497,7 @@ paths:
           $ref: '#/components/responses/Text'
   /counter-new:
     post:
-      summary: Creates a counter, at 0
+      summary: Creates a counter
       tags:
       - Commands
       operationId: counter-new
@@ -1427,6 +1514,11 @@ paths:
               properties:
                 name:
                   type: string
+                value:
+                  type: integer
+                at:
+                  type: integer
+                  description: Its place in the list
       responses:
         '200':
           description: How the voice is now
@@ -1459,6 +1551,138 @@ paths:
               properties:
                 name:
                   type: string
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /button:
+    post:
+      summary: Presses one of the panel's own buttons
+      tags:
+      - Commands
+      operationId: button
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - name
+              properties:
+                name:
+                  type: string
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /test-rule:
+    post:
+      summary: Tries a rule, without counting anything
+      tags:
+      - Commands
+      operationId: test-rule
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - rule
+              properties:
+                rule:
+                  type: integer
+                  minimum: 0
+                  description: Its place in the settings
+                message:
+                  type: string
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /again:
+    post:
+      summary: Reads a line of the panel's chat and shows its alert again
+      tags:
+      - Commands
+      operationId: again
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - n
+              properties:
+                n:
+                  type: integer
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /song-first:
+    post:
+      summary: Puts a requested song before the others
+      tags:
+      - Commands
+      operationId: song-first
+      parameters:
+      - $ref: '#/components/parameters/Panel'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - n
+              properties:
+                n:
+                  type: integer
       responses:
         '200':
           description: How the voice is now
@@ -1544,6 +1768,9 @@ paths:
               properties:
                 name:
                   type: string
+                profile:
+                  type: object
+                  description: What it keeps, instead of the current settings
       responses:
         '200':
           description: How the voice is now
@@ -1576,6 +1803,27 @@ paths:
               properties:
                 name:
                   type: string
+      responses:
+        '200':
+          description: How the voice is now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voice'
+        '400':
+          $ref: '#/components/responses/Text'
+        '401':
+          $ref: '#/components/responses/Text'
+        '403':
+          $ref: '#/components/responses/Text'
+  /restore-undo:
+    post:
+      summary: Brings back what the last imported copy replaced
+      tags:
+      - Commands
+      operationId: restore-undo
+      parameters:
+      - $ref: '#/components/parameters/Panel'
       responses:
         '200':
           description: How the voice is now
@@ -1996,6 +2244,12 @@ components:
           - wheel
           - duel
           - auction
+          - raffle
+          - quiz
+          - poll
+          - prediction
+          - race
+          - button
         host:
           type: string
         live:
@@ -2041,3 +2295,14 @@ components:
         item:
           type: string
           description: What was auctioned
+        name:
+          type: string
+          description: The button that was pressed
+        option:
+          type:
+          - string
+          - 'null'
+          description: What was voted the most
+        percent:
+          type: integer
+          description: Of the votes, how many it had

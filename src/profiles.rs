@@ -3,7 +3,7 @@
 
 use crate::config::{self, Config};
 use crate::paths;
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 use std::io;
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -13,7 +13,8 @@ const MAX_NAME: usize = 40;
 
 /// What belongs to the person or to the computer, and not to a kind of live. Above all who is blocked: going back to an
 /// older profile must not let anyone back in.
-const NOT_IN_A_PROFILE: [&str; 24] = [
+const NOT_IN_A_PROFILE: [&str; 25] = [
+    "profile",
     "username",
     "platforms",
     "audio_in_overlay",
@@ -52,8 +53,12 @@ fn path() -> PathBuf {
 /// An error is not the same as having none: saving over a file that could not be read would erase the others.
 fn read() -> io::Result<Profiles> {
     let Some(data) = config::read(&path())? else { return Ok(Map::new()) };
-    serde_json::from_slice(&data).or_else(|_| {
-        config::set_aside(&path());
+    serde_json::from_slice(&data).or_else(|e| {
+        let aside = config::set_aside(&path());
+        if aside != path() {
+            _ = std::fs::remove_file(path()); // it is only said once
+        }
+        crate::tell(format!("The profiles could not be read ({e}). The previous file is in {}", aside.display()));
         Ok(Map::new())
     })
 }
@@ -75,12 +80,16 @@ pub fn part(c: &Config) -> Value {
     v
 }
 
-pub fn names() -> Vec<String> {
-    read().unwrap_or_default().into_iter().map(|(name, _)| name).collect()
+/// Their names, the one in use and whether the settings have `changed` since it was used or saved.
+pub fn list(c: &Config) -> Value {
+    let all = read().unwrap_or_default();
+    let used = all.get(&c.profile);
+    let changed = used.is_some_and(|p| mix(p, c).is_ok_and(|same| same != *c));
+    json!({"names": all.keys().collect::<Vec<_>>(), "used": used.map(|_| &c.profile), "changed": changed})
 }
 
-/// With the name of one there already is, it replaces it.
-pub fn save(name: &str, c: &Config) -> Result<(), String> {
+/// `profile`: what `part` gives. With the name of one there already is, it replaces it. Gives the name it was left with.
+pub fn save(name: &str, profile: Value) -> Result<String, String> {
     let name: String = name.trim().chars().take(MAX_NAME).collect();
     if name.is_empty() {
         return Err("The profile needs a name.".into());
@@ -90,8 +99,9 @@ pub fn save(name: &str, c: &Config) -> Result<(), String> {
     if all.len() >= MAX_PROFILES && !all.contains_key(&name) {
         return Err("There are too many profiles. Delete one first.".into());
     }
-    all.insert(name, part(c));
-    write(&all).map_err(not_saved)
+    all.insert(name.clone(), profile);
+    write(&all).map_err(not_saved)?;
+    Ok(name)
 }
 
 pub fn delete(name: &str) -> Result<(), String> {
@@ -123,6 +133,12 @@ pub fn mix(profile: &Value, current: &Config) -> Result<Config, String> {
 /// For the backup. Null if there are none.
 pub fn all() -> Value {
     read().ok().filter(|p| !p.is_empty()).map_or(Value::Null, Value::Object)
+}
+
+/// Exactly these, which `all` gave.
+pub fn replace(all: &Value) -> Result<(), String> {
+    let _turn = TURN.lock();
+    write(&all.as_object().cloned().unwrap_or_default()).map_err(not_saved)
 }
 
 /// Puts back those of a backup, without touching the others there are now.

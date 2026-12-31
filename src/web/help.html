@@ -8,7 +8,9 @@
   :root { color-scheme: dark; --line: #31343d; --soft: #abafbc; }
   body { margin: 0 auto; max-width: 720px; padding: 10px 16px 60px; background: #16171b; color: #eceef2; font: 16px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; }
   [hidden] { display: none !important; }
-  nav { position: sticky; top: 0; background: #16171b; }
+  nav { position: sticky; top: 0; z-index: 1; display: flex; gap: 14px; align-items: center; padding: 4px 0; background: #16171b; }
+  #search { flex: 1; min-width: 0; box-sizing: border-box; min-height: 40px; padding: 6px 12px; font: inherit; color: inherit; background: #202228; border: 1px solid #747988; border-radius: 8px; }
+  #search::placeholder { color: var(--soft); opacity: 1; }
   #back { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; color: inherit; text-decoration: none; font-weight: 600; }
   svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   h1 { font-size: 24px; margin: 6px 0 14px; }
@@ -23,9 +25,11 @@
   dd { margin-left: 0; color: var(--soft); }
   code { background: #2a2d35; padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
   a { color: #8fd8ff; }
+  img { display: block; max-width: 100%; height: auto; margin: 8px 0 12px; border: 1px solid var(--line); border-radius: 8px; }
   :focus-visible { outline: 3px solid #8fd8ff; outline-offset: 2px; }
 </style>
-<nav><a id="back" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span></span></a></nav>
+<nav><a id="back" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span></span></a><input type="search" id="search" autocomplete="off" spellcheck="false" enterkeyhint="search"></nav>
+<p id="nothing" role="status"></p>
 
 <main lang="en" hidden>
   <h1>Help</h1>
@@ -34,25 +38,25 @@
     <li>Your username is enough: type it in Settings › <a href="#accounts">My accounts</a>. No stream key or password.</li>
     <li>You can connect before going live: the app waits for the stream to start.</li>
     <li>A message with a blocked word is skipped entirely, on screen too. The name of whoever writes also counts.</li>
-    <li>Moderation: each language has its own list, with three levels. It sees through disguises like “sh1t” or “s h i t”. No list catches everything.</li>
+    <li>Moderation: each language has its own list, with three levels. It sees through disguises like “sh1t” or “s h i t”. No list catches everything.<img src="/help/moderation.webp" width="753" height="323" loading="lazy" alt="Moderation: the level of each language, adding another language and seeing what it blocks"></li>
     <li>Add those of other languages with “+ Language”. They do not block everyday words of the language of your live.</li>
     <li>If it blocks something that is normal in your live, add it to “Allowed words”.</li>
-    <li>Tap or click a chat message to block that person or a word, skip it, or give them their own voice. Whatever you block also disappears from the overlays and from what is waiting to be read.</li>
+    <li>Tap or click a chat message to block that person or a word, skip it, or give them their own voice. Whatever you block also disappears from the overlays and from what is waiting to be read.<img src="/help/block.webp" width="428" height="448" loading="lazy" alt="What shows on clicking a message: block, skip, block a word and the voice of that person"></li>
     <li>To ignore someone you can also type their @username or their name; accents and fancy letters don't matter. By @ or from the chat, changing their name won't get them around it.</li>
-    <li>“Who to read” only applies to chat: matching one ticked box is enough. Gifts and events are not affected.</li>
+    <li>“Who to read” only applies to TikTok's chat: matching one ticked box is enough. The other platforms have their own choice in “My accounts”. Gifts and events are not affected.</li>
     <li>Moderators can use <code>!skip</code>, <code>!mute</code> (again to undo) and <code>!block @user</code> if you allow it. They can't block each other.</li>
-    <li>Tests don't count towards rankings or goals. To try a command without a live, type it next to “Test voice” and press “Chat” in “Test without going live”.</li>
+    <li>Tests don't count towards rankings or goals. To try a command without a live, type it next to “Test voice” and press “Chat” in “Test without going live”.<img src="/help/try.webp" width="332" height="185" loading="lazy" alt="Test without going live, with the Gift button marked"></li>
   </ul></details>
   <details data-theme="voice"><summary>Which voice to pick</summary><dl>
     <dt>Automatic</dt><dd>Your system's voice for that language. If there is none, the robotic one.</dd>
     <dt>Robotic</dt><dd>Uses the least memory.</dd>
-    <dt>Downloaded</dt><dd>The most natural. Offline; they use memory only while speaking.</dd>
+    <dt>Downloaded</dt><dd>The most natural. Offline; they use memory only while speaking.<img src="/help/voice-download.webp" width="753" height="420" loading="lazy" alt="Download more voices: the language, only light ones and the Download button"></dd>
     <dt>The listening phone or browser's voice</dt><dd>The other device speaks. No memory used here.</dd></dl>
     <p>If a voice asks for credit, put it in your profile or stream description.</p>
     <p>⚠ TikTok Shop does not allow artificial voices in LIVEs that sell its products. If you sell there, check its rules first or turn reading off.</p>
     <p>“Personal voices” gives another voice to whoever you choose, or to gifts above a certain value; the person's voice comes first. Downloaded voices don't change pitch. Two downloaded voices at once use the memory of both.</p></details>
   <details data-theme="accounts"><summary>My accounts: TikTok, Twitch, YouTube and Kick</summary><ul>
-    <li>In Settings › My accounts, type your username where you go live. That is all: no key or password.</li>
+    <li>In Settings › My accounts, type your username where you go live. That is all: no key or password.<img src="/help/accounts.webp" width="753" height="746" loading="lazy" alt="My accounts: a line for each platform, with the username and what can be changed for each one"></li>
     <li>If you go live on several at once, turn them all on: their chats are read together, and each message carries the drawing of its platform. What you turn off uses nothing.</li>
     <li>“Its voice and who is read” gives a platform another voice, or reads only its subscribers or moderators. A person's own voice comes first.</li>
     <li>YouTube: your @channel, or the link of the live if it is unlisted.</li>
@@ -62,7 +66,7 @@
   <details data-theme="remote"><summary>Remote control</summary><ol>
     <li>On the computer, tick “Control this app from my phone” in Settings › Remote control. If Windows asks, allow private networks.</li>
     <li>Connect the phone to the same wifi.</li>
-    <li>Point its camera at the drawing and open the link. Or, in the Android app: More › Settings › Remote control › Find my computer.</li></ol>
+    <li>Point its camera at the drawing and open the link. Or, in the Android app: More › Settings › Remote control › Find my computer.<img src="/help/remote.webp" width="753" height="464" loading="lazy" alt="Remote control: the box to turn it on, the drawing for the camera, and the address and the code"></li></ol>
     <p>It does not open? Check that the app is open on the computer, look at the address again and, in Windows, choose “Private network” in the properties of your wifi.</p>
     <p>⚠ Whoever has the code can use the whole app. If someone saw it on your live, press “Change the code”. What travels is not encrypted: only on a wifi you trust.</p>
     <p>To use the Android app by itself again: More › Stop controlling the computer.</p></details>
@@ -84,38 +88,41 @@
     <li>The voice is the phone's accessibility voice. On Android, change it in Settings › Accessibility › Text-to-speech output.</li>
   </ul></details>
   <details data-theme="phrases"><summary>Phrases and pronunciation</summary><ul>
-    <li>The <code>+ nick</code>, <code>+ gift</code>… buttons insert a value that changes with every message.</li>
+    <li>The <code>+ nick</code>, <code>+ gift</code>… buttons insert a value that changes with every message.<img src="/help/phrases.webp" width="753" height="430" loading="lazy" alt="The phrases for the chat, gifts, followers and subscriptions"></li>
     <li>An empty phrase says nothing.</li>
     <li>The language of the live and the language of these menus are independent. Changing the live's also changes the phrases and commands you have not edited.</li>
     <li>“Restore phrases” brings back the ones that come with that language.</li>
     <li><code>{count|like|likes}</code> picks singular or plural.</li>
-    <li>Pronunciation fixes names, acronyms or foreign words. “gg” can be read “gee gee”.</li>
+    <li>Pronunciation fixes names, acronyms or foreign words. “gg” can be read “gee gee”.<img src="/help/pronunciation.webp" width="753" height="172" loading="lazy" alt="Pronunciation: what it says and what to read instead"></li>
     <li>Spanish and English voices read names in Japanese, Chinese, Korean, Russian, Greek, Arabic or Hindi by how they sound. If one comes out wrong, add it in Pronunciation. In other alphabets they say “Someone”.</li>
-    <li>Reminders are said every so many minutes, only while you are live.</li>
+    <li>Reminders are said every so many minutes, only while you are live. If you want, only when someone wrote since the last time.</li>
   </ul></details>
   <details data-theme="gifts"><summary>Gift names</summary><ul>
     <li>What you type goes before the built-in list.</li>
     <li>The number next to “Gifts” counts the ones that arrived and have no name in your language yet.</li>
   </ul></details>
   <details data-theme="alerts"><summary>Rules and alerts</summary><ul>
-    <li>A rule links something that happens to what you choose in “Add action”: a sound, an image, a phrase, the wheel, OBS, VTube Studio, keys, Minecraft, Streamer.bot or another program.</li>
+    <li>A rule links something that happens to what you choose in “Add action”: a sound, an image, a phrase, the wheel, OBS, VTube Studio, keys, Minecraft, Streamer.bot or another program.<img src="/help/rule.webp" width="753" height="737" loading="lazy" alt="A rule for the Galaxy gift, with an alert, a phrase and a Minecraft command"></li>
     <li>If several match, the most specific one wins.</li>
     <li>Your sounds and images: press “Upload mine” next to the list where you choose them. What you upload is chosen right away, and stays in “My files” to use it again.</li>
     <li>For a different sound depending on how much is given, add a rule for each amount in “Minimum diamonds” and leave “Gift” empty: the one with the highest amount reached wins.</li>
     <li>“Volume of the sounds” is for all of them, and does not touch the voice. Each one can also have its own.</li>
     <li>Press keys (Windows): goes to the window in front. “Held for” keeps them down, for example 2000 to walk for two seconds. Some online games forbid it and can ban you: check their rules.</li>
-    <li>Streamer.bot: in its window, open Servers/Clients › WebSocket Server and press “Start Server”. Then connect here and choose one of its actions in the rule. The action gets who and what as arguments: <code>%nick%</code>, <code>%message%</code>, <code>%gift%</code>, <code>%count%</code>, <code>%diamonds%</code>.</li>
+    <li>Streamer.bot: in its window, open Servers/Clients › WebSocket Server and press “Start Server”. Then connect here and choose one of its actions in the rule. The action gets who and what as arguments: <code>%nick%</code>, <code>%message%</code>, <code>%gift%</code>, <code>%count%</code>, <code>%diamonds%</code>.<img src="/help/streamerbot.webp" width="753" height="230" loading="lazy" alt="Streamer.bot: the address, the password and the button to connect"></li>
+    <li>Minecraft (Java server): put <code>enable-rcon=true</code> and a <code>rcon.password</code> in <code>server.properties</code>, restart it and connect here. In commands you can use <code>{nick}</code>, <code>{gift}</code> and <code>{count}</code>.<img src="/help/minecraft.webp" width="753" height="198" loading="lazy" alt="Minecraft: the address, the password and the Connect button"></li>
+    <li>“Add button” makes one of your own: a name and what it does. It is under the chat, on the phone and, if you give it a key, in “Keyboard shortcuts”.<img src="/help/buttons.webp" width="719" height="527" loading="lazy" alt="A button of your own: its name, what it does and trying it"></li>
+    <li>Untick “On” to keep a rule for another day. “Test” shows what it does without waiting for the gift, and “Duplicate” makes another one the same.</li>
     <li>Price in points: only for commands, and only if points are on. Tests are free.</li>
-    <li>Sound of each moment: with several, they take turns, and the tone can vary so that it doesn't get tiring. “Without the voice” leaves only the sound.</li>
+    <li>Sound of each moment: with several, they take turns, and the tone can vary so that it doesn't get tiring. “Without the voice” leaves only the sound.<img src="/help/moments.webp" width="753" height="453" loading="lazy" alt="Sound of each moment, with that of a diamond goal"></li>
     <li>The sounds “From the app” were made for it: you can use them in your live without crediting anyone.</li>
     <li>An alert can show a video (MP4 or WebM, up to 20 MB). Short and small ones cost less memory.</li>
     <li>Use only music and sounds you have permission for: TikTok can mute or cut your stream.</li>
   </ul></details>
   <details data-theme="activities"><summary>Games, points and timer</summary><ul>
-    <li>Giveaway: anyone who types the word in chat joins.</li>
-    <li>Poll: chat votes with the number. Voting again changes the vote.</li>
-    <li>Timer: every gift, like or follower adds the time you set. You can also change it by hand.</li>
-    <li>Wheel: write what it can land on and spin it here, or from a rule with “Spin the wheel”.</li>
+    <li>Giveaway: anyone who types the word in chat joins. You can pick several winners, and close the entries or open them again.<img src="/help/giveaway.webp" width="385" height="150" loading="lazy" alt="Giveaway: the word to enter and the Open button"></li>
+    <li>Poll: chat votes with the number. Voting again changes the vote. If you give it minutes, it closes by itself and says what was voted the most.<img src="/help/poll.webp" width="385" height="338" loading="lazy" alt="Poll: the question, the options and the Open button"></li>
+    <li>Timer: every gift, like or follower adds the time you set. You can also change it by hand. “Never more than (hours)” stops what the audience adds.<img src="/help/timer.webp" width="385" height="821" loading="lazy" alt="The timer, its buttons and how much each thing adds"></li>
+    <li>Wheel: write what it can land on and spin it here, or from a rule with “Spin the wheel”.<img src="/help/wheel.webp" width="385" height="328" loading="lazy" alt="Wheel: what can come out and the Spin button"></li>
     <li>⚠ If you sell with TikTok Shop, check its rules before using the wheel or a giveaway: it does not allow games of chance to sell.</li>
     <li>Duel: chat types the name of a team to join, and from then on their gifts count for it. If a team has its own gift, that one always counts for it.</li>
     <li>Auction: whoever sends the most diamonds before the end wins. A gift in the last 10 seconds extends it.</li>
@@ -125,23 +132,23 @@
     <li>Credits at the end: who gave, followed, shared and moderated, going up like in a film. They start with their button, a keyboard shortcut or when the timer ends. Add the overlay “Credits” first.</li>
     <li>Battle scoreboard: add that overlay and it appears by itself in each TikTok battle.</li>
     <li>Counters: for deaths, wins or anything else. Change them here, from the chat or with a rule.</li>
-    <li>Points: viewers earn them by taking part. They have no money value. If what they paid for cannot be done, they are given back.</li>
+    <li>Points: viewers earn them by taking part. They have no money value. If what they paid for cannot be done, they are given back.<img src="/help/points.webp" width="385" height="649" loading="lazy" alt="Points: turning them on, what they are called, what they can buy and who has them"></li>
     <li>Commands for points: <code>!points</code> says how many they have, <code>!top</code> who has the most, <code>!shop</code> what they can buy, and <code>!give @ana 50</code> gives some to someone else. The answers show in the “Alerts” overlay.</li>
     <li>What points buy: press one in “What they can buy” and it is ready, with its command and its price. Anything with a rule can be sold too.</li>
     <li>If the app closes in the middle of a live, open it again: figures, goals and games go on where they were.</li>
-    <li>Minecraft (Java server): put <code>enable-rcon=true</code> and a <code>rcon.password</code> in <code>server.properties</code>, restart it and connect here. In commands you can use <code>{nick}</code>, <code>{gift}</code> and <code>{count}</code>.</li>
     <li>The wheel, duels, auctions, polls, giveaways, chat games, the race and the battle scoreboard have two looks: simple, which uses the least memory, or animated. Choose it at the top of “Games”.</li>
     <li>⚠ The wheel and the games are for fun, not for gambling. Giving something of value by chance in exchange for gifts can count as gambling in many countries and break TikTok's rules.</li>
   </ul></details>
   <details data-theme="songs"><summary>Songs your viewers request</summary><ul>
-    <li>Chat requests with <code>!song Hey Jude</code> (you can change the command), and people can remove their own latest request with <code>!remove</code>, never someone else's. After that they wait 10 seconds.</li>
+    <li>Chat requests with <code>!song Hey Jude</code> (you can change the command), and people can remove their own latest request with <code>!remove</code>, never someone else's. After that they wait 10 seconds.<img src="/help/requests.webp" width="385" height="659" loading="lazy" alt="Requests: the command, the required gift, approving each one and who can request"></li>
     <li>“Who can request”: matching one ticked box is enough. If you also set a gift, both are needed.</li>
     <li>Without Spotify it is a list: tick ✓ when you finish each one. Made for live musicians and DJs.</li>
+    <li>“Play next” puts a song before the others. Its overlay can show the next three.</li>
     <li>With “Required gift”, each of those gifts is worth one song, with no waiting.</li>
     <li>Your own Spotify app, just once and with a Premium account:<ol>
-      <li>Go to <a href="https://developer.spotify.com/dashboard" rel="noreferrer">developer.spotify.com/dashboard</a> and press “Create app”.</li>
-      <li>Under “Redirect URIs” paste the address shown in the Songs section, exactly as it is, press “Add” and then “Save”. If Spotify says “redirect_uri: Not matching configuration”, that address is missing there or is not identical.</li>
-      <li>Copy the “Client ID”, paste it in the app and press “Connect Spotify”. The “Client secret” isn't needed.</li>
+      <li>Go to <a href="https://developer.spotify.com/dashboard" rel="noreferrer">developer.spotify.com/dashboard</a> and press “Create app”.<img src="/help/spotify-dashboard.webp" width="1105" height="121" loading="lazy" alt="The main page, with the Create app button marked"></li>
+      <li>Under “Redirect URIs” paste the address shown in the Songs section, exactly as it is, press “Add” and then “Save”. If Spotify says “redirect_uri: Not matching configuration”, that address is missing there or is not identical.<img src="/help/spotify-create.webp" width="697" height="780" loading="lazy" alt="The Create app form: name, description, Redirect URI, Add, the box of the terms and Save"></li>
+      <li>Copy the “Client ID”, paste it in the app and press “Connect Spotify”. The “Client secret” isn't needed.<img src="/help/spotify-id.webp" width="1100" height="495" loading="lazy" alt="The page of your app in Spotify, with the button to copy the Client ID"><img src="/help/spotify.webp" width="385" height="578" loading="lazy" alt="The Spotify part of Songs: the address, the Client ID and the button to connect"></li>
       <li>Playing from another account? Add it under “User Management” in your Spotify app.</li>
     </ol></li>
     <li>Spotify must be open and playing on some device. Songs go in one at a time; while they wait here you can still remove them.</li>
@@ -150,12 +157,22 @@
     <li><strong>The app is only a remote control: it doesn't play or stream any music.</strong> Spotify is for personal use and gives no right to broadcast its music. Listen on headphones and keep its sound out of your live: TikTok can mute or cut it. The rest is in the <a href="/terms">terms of use</a>.</li>
   </ul></details>
   <details data-theme="overlays"><summary>Adding overlays to your stream</summary><ul>
-    <li>TikTok LIVE Studio: add a “Link” source and paste the link. It does not accept links with an IP: copy them with “The links are for: TikTok LIVE Studio”. They go through nip.io, a public name that leads back to your own computer; what you stream does not pass through it.</li>
-    <li>Press an overlay in the picture to open its settings: size, letters, colors and, in the chat, what shows and whether messages stay or disappear. It changes at once: there is no need to paste the link again.</li>
-    <li>OBS: add a “Browser” source.</li>
-    <li>The “Main overlay” shows everything in a single link. Drag each thing into place, and by its corners or sides to change its size: its letters follow. In “Layers”, the first one is in front of the rest. In your program, give the source the width and height chosen there.</li>
+    <li>TikTok LIVE Studio, with the numbers of the pictures:<ol>
+      <li>Press the button to add a source.<img src="/help/studio-add.webp" width="379" height="526" loading="lazy" alt="The list of sources of LIVE Studio, with the button to add one marked"></li>
+      <li>Choose “Link”, the one with the globe.</li>
+      <li>Press the button to add it.<img src="/help/studio-link.webp" width="896" height="876" loading="lazy" alt="The sources that can be added, with Link and the button to add it marked"></li>
+      <li>Paste the link of the “Main overlay”.</li>
+      <li>Turn on the custom resolution and write its “Width and height”: 1080 and 1920 in a vertical live.</li>
+      <li>Press the button to add the source.<img src="/help/studio-address.webp" width="397" height="724" loading="lazy" alt="The window of the link: the address, the resolution and the button to add the source"></li>
+    </ol></li>
+    <li>LIVE Studio does not accept links with an IP: copy them with “The links are for: TikTok LIVE Studio”. They go through nip.io, a public name that leads back to your own computer; what you stream does not pass through it.</li>
+    <li>Press an overlay in the picture to open its settings: size, letters, colors and, in the chat, what shows and whether messages stay or disappear. It changes at once: there is no need to paste the link again.<img src="/help/overlay-look.webp" width="292" height="863" loading="lazy" alt="The settings of the chat: size of the letters, place, lines and what it shows"></li>
+    <li>OBS: in “Sources”, press + › Browser › OK, paste the link in “URL” and set the same “Width and height”.</li>
+    <li>Paste the link with this app open. After that the order does not matter: if your streaming program opens first, the overlay is empty until the app opens, and then it appears by itself.</li>
+    <li>The “Main overlay” shows everything in a single link, which is pasted only once. Drag each thing into place. By a corner everything grows, letters too; by a side, only its width. The size of its letters, its place and its width can also be typed. In “Layers”, the first one is in front of the rest. In your program, give the source the width and height chosen there.<img src="/help/one-link.webp" width="753" height="900" loading="lazy" alt="The main overlay: the picture, the layers and the settings of the chosen one"></li>
     <li>“One link for each overlay” has them apart. Each link is one more page open, and it takes more memory.</li>
-    <li>Frozen? Copy the link again and replace the old one. Every copy is different, which forces a reload.</li>
+    <li>“Green background” is only for programs that capture the window and remove that color. With a “Link” or “Browser” source, leave it off: they already show what is behind.</li>
+    <li>Frozen, or added with version 1.2.4 or earlier? Copy the link again and replace the old one, with the app open.</li>
     <li>Streaming from another computer? Open the app with <code>--lan</code> and replace <code>127.0.0.1</code> with this computer's IP.</li>
     <li>Each overlay loads profile and gift pictures straight from TikTok; the app does not store them. If a picture doesn't load, only the name is shown. Turn them off in Overlays: each overlay with pictures takes about 30 MB more after a while.</li>
     <li>“Latest and biggest gift” can show just one: add <code>&amp;only=follow</code>, <code>&amp;only=gift</code> or <code>&amp;only=biggest</code> to the link.</li>
@@ -164,7 +181,7 @@
     <li>Did a link show up on your stream? “Change links” makes the old one stop working. It only appears if the app has a password.</li>
   </ul></details>
   <details data-theme="obs"><summary>Controlling OBS</summary><ul>
-    <li>In OBS 28 or later: Tools › WebSocket Server Settings › Enable. “Show Connect Info” has the password. Paste it in Overlays › OBS.</li>
+    <li>In OBS 28 or later: Tools › WebSocket Server Settings › Enable. “Show Connect Info” has the password. Paste it in Overlays › OBS.<img src="/help/obs.webp" width="753" height="207" loading="lazy" alt="OBS: the address, the password and the Connect button"></li>
     <li>Once connected, buttons for scenes, streaming, recording and clips show up in “Live” and in the phone view.</li>
     <li>Each rule can switch scenes, show or hide a source, mute an audio source or save a clip: “Add action” › OBS. “For” is how long until it is undone; 0 keeps it that way.</li>
     <li>If several gifts arrive in a row, the scene you had comes back at the end. If you change it yourself, yours stays. Rules can't start or stop the stream.</li>
@@ -174,22 +191,23 @@
     <li>The stream key goes only in OBS. This app never needs it.</li>
   </ul></details>
   <details data-theme="vtuber"><summary>Avatar and VTube Studio</summary><ul>
-    <li>The “Avatar” overlay moves its mouth with the voice. Upload its images in “VTuber”.</li>
-    <li>VTube Studio: turn on Settings › Start API and press “Connect”. The first time it asks for permission in its window.</li>
+    <li>The “Avatar” overlay moves its mouth with the voice. Upload its images in “VTuber”.<img src="/help/avatar.webp" width="753" height="346" loading="lazy" alt="Simple avatar: uploading images, mouth closed and mouth open"></li>
+    <li>VTube Studio: turn on Settings › Start API and press “Connect”. The first time it asks for permission in its window.<img src="/help/vtube-studio.webp" width="753" height="198" loading="lazy" alt="VTube Studio: the button to connect and read hotkeys"></li>
     <li>After that, each rule can trigger one of your model's hotkeys.</li>
   </ul></details>
   <details data-theme="settings"><summary>Settings: languages, window and backup</summary><ul>
     <li>The stream language decides the voices, the phrases and the commands. The menu language, only what you read in this app.</li>
     <li>On Windows, when you close the window the app asks whether to keep reading in the background or quit. In “When I close the window” you pick one of them for good, or to be asked again.</li>
     <li>On Android it is the same when you leave with “Back” during a live. The home button and turning the screen off never close it. If you swipe it away from the recent apps, it only closes if you picked “Quit the app”.</li>
-    <li>“Export” saves your settings and the points, for another computer or just in case, and “Import” brings them back. To give it to someone, untick “Include my personal information”. The addresses of your webhooks stay here: whoever has one can use it.</li>
-    <li>When the app opens, it asks GitHub whether there is a newer version, and only tells you. “Updates” says which version you have; there you can turn it off, or ask for trial versions too.</li>
+    <li>A profile keeps the settings of a kind of live, and you change from one to another here or on the phone. If you changed something, “Save here” keeps it in the one in use and “Discard changes” goes back.<img src="/help/profiles.webp" width="753" height="199" loading="lazy" alt="Profiles: the name, the button to save what you have now and the one to restore the default settings"></li>
+    <li>“Export” saves your settings and the points, for another computer or just in case, and “Import” brings them back. To give it to someone, untick “Include my personal information”. The addresses of your webhooks stay here: whoever has one can use it.<img src="/help/backup.webp" width="753" height="170" loading="lazy" alt="Backup: exporting and importing"></li>
+    <li>When the app opens, it asks GitHub whether there is a newer version, and only tells you. “Updates” says which version you have; there you can turn it off, or ask for trial versions too.<img src="/help/updates.webp" width="753" height="213" loading="lazy" alt="Updates: telling about new versions and also about trial ones"></li>
     <li>On Windows and Linux, “Update” puts it in place and opens the app again, with your settings. It checks that it is the author's first, and never does it during a live.</li>
   </ul></details>
   <details data-theme="programs"><summary>Stream Deck, shortcuts and other programs</summary><ul>
-    <li><code>cenzontle-live --command skip</code> sends a command to the open app. Also: <code>pause</code>, <code>mute</code>, <code>clear</code>, <code>winner</code>.</li>
+    <li><code>cenzontle-live --command skip</code> sends a command to the open app. Also: <code>pause</code>, <code>mute</code>, <code>clear</code>, <code>winner</code>, <code>song-next</code>. With a name, <code>"button Applause"</code> presses one of your own.</li>
     <li>With OBS: <code>--command "obs-scene Game"</code> switches scenes. Also: <code>obs-show</code>, <code>obs-hide</code> and <code>obs-mute</code> with a name; <code>obs-clip</code>, <code>obs-stream</code>, <code>obs-stream-stop</code>, <code>obs-record</code> and <code>obs-record-stop</code>.</li>
-    <li>On Windows, “Keyboard shortcuts” in Settings lets you pause, skip, clear, mute, start the timer, pick a winner and spin the wheel from any window, with the keys you choose.</li>
+    <li>On Windows, “Keyboard shortcuts” in Settings lets you pause, skip, clear, mute, start the timer, pick a winner and spin the wheel from any window, with the keys you choose.<img src="/help/shortcuts.webp" width="753" height="672" loading="lazy" alt="Keyboard shortcuts: turning them on, the keys of one and removing it"></li>
     <li>Your own program can receive the events at <code>/events</code>. See <code>API.md</code>.</li>
   </ul></details>
   <details data-theme="problems"><summary>Something does not work</summary><dl>
@@ -221,25 +239,25 @@
     <li>Basta tu usuario: escríbelo en Ajustes › <a href="#accounts">Mis cuentas</a>. No hace falta clave de transmisión ni contraseña.</li>
     <li>Puedes conectar antes de empezar: la app espera a que abras el directo.</li>
     <li>Un mensaje con una palabra bloqueada no se lee entero, ni sale en pantalla. También cuenta el nick.</li>
-    <li>Moderación: cada idioma trae su lista, con tres niveles. Reconoce disfraces como «m13rda» o «m i e r d a». Ninguna lista lo atrapa todo.</li>
+    <li>Moderación: cada idioma trae su lista, con tres niveles. Reconoce disfraces como «m13rda» o «m i e r d a». Ninguna lista lo atrapa todo.<img src="/help/es/moderation.webp" width="753" height="323" loading="lazy" alt="Moderación: el nivel de cada idioma, agregar otro idioma y ver lo que bloquea"></li>
     <li>Agrega las de otros idiomas con «+ Idioma». No bloquean palabras normales del idioma de tu directo.</li>
     <li>Si bloquea algo que en tu directo es normal, agrégalo a «Palabras permitidas».</li>
-    <li>Toca o haz clic en un mensaje del chat para bloquear a esa persona o una palabra, saltarlo o darle voz propia. Lo bloqueado desaparece también de los overlays y de lo que falta por leer.</li>
+    <li>Toca o haz clic en un mensaje del chat para bloquear a esa persona o una palabra, saltarlo o darle voz propia. Lo bloqueado desaparece también de los overlays y de lo que falta por leer.<img src="/help/es/block.webp" width="428" height="468" loading="lazy" alt="Lo que sale al hacer clic en un mensaje: bloquear, saltar, bloquear una palabra y la voz de esa persona"></li>
     <li>Para ignorar a alguien también puedes escribir su @usuario o su nombre, sin importar acentos ni letras de adorno. Con el @ o desde el chat no se escapa aunque cambie de nombre.</li>
-    <li>«A quién leer» solo se aplica al chat: con marcar una casilla que cumpla, basta. Los regalos y avisos no cambian.</li>
+    <li>«A quién leer» solo se aplica al chat de TikTok: con marcar una casilla que cumpla, basta. Las otras plataformas tienen su propia opción en «Mis cuentas». Los regalos y avisos no cambian.</li>
     <li>Los moderadores pueden usar <code>!saltar</code>, <code>!silenciar</code> (otra vez para volver) y <code>!bloquear @usuario</code> si lo permites. Entre ellos no se pueden bloquear.</li>
-    <li>Las pruebas no cuentan para rankings ni metas. Para probar un comando sin directo, escríbelo junto a «Probar voz» y pulsa «Chat» en «Probar sin estar en vivo».</li>
+    <li>Las pruebas no cuentan para rankings ni metas. Para probar un comando sin directo, escríbelo junto a «Probar voz» y pulsa «Chat» en «Probar sin estar en vivo».<img src="/help/es/try.webp" width="332" height="185" loading="lazy" alt="Probar sin estar en vivo, con el botón Regalo marcado"></li>
   </ul></details>
   <details data-theme="voice"><summary>Qué voz elegir</summary><dl>
     <dt>Automática</dt><dd>La de tu sistema en ese idioma. Si no hay, la robótica.</dd>
     <dt>Robótica</dt><dd>La que menos memoria usa.</dd>
-    <dt>Descargadas</dt><dd>Las más naturales. Sin internet; ocupan memoria solo mientras hablan.</dd>
+    <dt>Descargadas</dt><dd>Las más naturales. Sin internet; ocupan memoria solo mientras hablan.<img src="/help/es/voice-download.webp" width="753" height="420" loading="lazy" alt="Descargar más voces: el idioma, solo ligeras y el botón Descargar"></dd>
     <dt>La del celular o navegador que escucha</dt><dd>Habla el otro dispositivo. Aquí no gasta memoria.</dd></dl>
     <p>Si la voz pide crédito, ponlo en tu perfil o en la descripción del directo.</p>
     <p>⚠ TikTok Shop no permite voces artificiales en los directos que venden sus productos. Si vendes ahí, revisa antes sus reglas o apaga la lectura.</p>
     <p>«Voces propias» da otra voz a quien elijas o a los regalos desde cierto valor; la de la persona va primero. Las descargadas no cambian de tono. Con dos descargadas a la vez se ocupa la memoria de ambas.</p></details>
   <details data-theme="accounts"><summary>Mis cuentas: TikTok, Twitch, YouTube y Kick</summary><ul>
-    <li>En Ajustes › Mis cuentas, escribe tu usuario de donde haces directo. Con eso basta: sin clave ni contraseña.</li>
+    <li>En Ajustes › Mis cuentas, escribe tu usuario de donde haces directo. Con eso basta: sin clave ni contraseña.<img src="/help/es/accounts.webp" width="753" height="746" loading="lazy" alt="Mis cuentas: una línea por plataforma, con el usuario y lo que se puede cambiar en cada una"></li>
     <li>Si transmites en varias a la vez, enciéndelas todas: sus chats se leen juntos y cada mensaje lleva el dibujo de su plataforma. Lo que apagas no gasta nada.</li>
     <li>«Su voz y a quién leer» le da otra voz a una plataforma, o lee solo a sus suscriptores o moderadores. La voz propia de una persona va primero.</li>
     <li>YouTube: tu @canal, o el enlace del directo si no está listado.</li>
@@ -249,7 +267,7 @@
   <details data-theme="remote"><summary>Control remoto</summary><ol>
     <li>En la computadora, marca «Controlar esta app desde mi celular» en Ajustes › Control remoto. Si Windows pregunta, permite las redes privadas.</li>
     <li>Conecta el celular al mismo wifi.</li>
-    <li>Apunta su cámara al dibujo y abre el enlace. O, en la app de Android: Más › Ajustes › Control remoto › Buscar mi computadora.</li></ol>
+    <li>Apunta su cámara al dibujo y abre el enlace. O, en la app de Android: Más › Ajustes › Control remoto › Buscar mi computadora.<img src="/help/es/remote.webp" width="753" height="464" loading="lazy" alt="Control remoto: la casilla para activarlo, el dibujo para la cámara, y la dirección y el código"></li></ol>
     <p>¿No abre? Revisa que la app esté abierta en la computadora, mira otra vez la dirección y, en Windows, elige «Red privada» en las propiedades de tu wifi.</p>
     <p>⚠ Quien tenga el código puede usar toda la app. Si alguien lo vio en tu directo, pulsa «Cambiar el código». Lo que viaja no va cifrado: solo en un wifi de confianza.</p>
     <p>Para volver a usar la app de Android por sí sola: Más › Dejar de controlar la computadora.</p></details>
@@ -271,36 +289,41 @@
     <li>La voz es la de accesibilidad del teléfono. En Android se cambia en Ajustes › Accesibilidad › Salida de texto a voz.</li>
   </ul></details>
   <details data-theme="phrases"><summary>Frases y pronunciación</summary><ul>
-    <li>Los botones <code>+ nick</code>, <code>+ regalo</code>… insertan un dato que cambia en cada mensaje.</li>
+    <li>Los botones <code>+ nick</code>, <code>+ regalo</code>… insertan un dato que cambia en cada mensaje.<img src="/help/es/phrases.webp" width="753" height="430" loading="lazy" alt="Las frases del chat, los regalos, los seguidores y las suscripciones"></li>
     <li>Una frase vacía no dice nada.</li>
     <li>El idioma del directo y el de estos menús son independientes. Al cambiar el del directo cambian también las frases y los comandos que no hayas editado.</li>
     <li>«Restaurar frases» pone otra vez las que trae ese idioma.</li>
     <li><code>{cantidad|like|likes}</code> elige singular o plural.</li>
-    <li>Pronunciación: corrige nicks, siglas o palabras de otro idioma. «gg» puede leerse «yi yi».</li>
+    <li>Pronunciación: corrige nicks, siglas o palabras de otro idioma. «gg» puede leerse «yi yi».<img src="/help/es/pronunciation.webp" width="753" height="172" loading="lazy" alt="Pronunciación: cuando diga gg, se lee yi yi"></li>
     <li>Las voces en español e inglés leen por cómo suenan los nombres en japonés, chino, coreano, ruso, griego, árabe o hindi. Si uno sale mal, agrégalo en Pronunciación. Con otros alfabetos dicen «Alguien».</li>
-    <li>Los recordatorios se dicen cada tantos minutos, solo mientras estás en vivo.</li>
+    <li>Los recordatorios se dicen cada tantos minutos, solo mientras estás en vivo. Si quieres, solo cuando alguien escribió desde la última vez.</li>
   </ul></details>
   <details data-theme="gifts"><summary>Nombres de los regalos</summary><ul>
     <li>Lo que escribas va antes que la lista incluida.</li>
     <li>El número junto a «Regalos» son los que llegaron y aún no tienen nombre en tu idioma.</li>
   </ul></details>
   <details data-theme="alerts"><summary>Reglas y alertas</summary><ul>
-    <li>Una regla une algo que pasa con lo que elijas en «Agregar acción»: un sonido, una imagen, una frase, la ruleta, OBS, VTube Studio, teclas, Minecraft, Streamer.bot u otro programa.</li>
+    <li>Una regla une algo que pasa con lo que elijas en «Agregar acción»: un sonido, una imagen, una frase, la ruleta, OBS, VTube Studio, teclas, Minecraft, Streamer.bot u otro programa.<img src="/help/es/rule.webp" width="753" height="737" loading="lazy" alt="Una regla para el regalo Galaxia, con alerta, frase y comando de Minecraft"></li>
     <li>Si se cumplen varias, gana la más específica.</li>
     <li>Tus sonidos e imágenes: pulsa «Subir uno mío», junto a la lista donde los eliges. Lo que subes queda elegido de una vez, y se guarda en «Mis archivos» para usarlo de nuevo.</li>
     <li>Para que suene algo distinto según lo que regalen, agrega una regla por cada cantidad en «Mínimo de diamantes» y deja «Regalo» vacío: gana la de la cantidad más alta que alcance.</li>
     <li>«Volumen de los sonidos» es el de todos, y no toca la voz. Cada uno puede tener además el suyo.</li>
     <li>Pulsar teclas (Windows): llegan a la ventana que esté delante. «Pulsadas» las mantiene, por ejemplo 2000 para caminar dos segundos. Algunos juegos en línea lo prohíben y pueden expulsarte: mira sus reglas.</li>
-    <li>Streamer.bot: en su ventana, abre Servers/Clients › WebSocket Server y pulsa «Start Server». Después conéctalo aquí y elige una de sus acciones en la regla. La acción recibe quién y qué como argumentos: <code>%nick%</code>, <code>%message%</code>, <code>%gift%</code>, <code>%count%</code>, <code>%diamonds%</code>.</li>
+    <li>Streamer.bot: en su ventana, abre Servers/Clients › WebSocket Server y pulsa «Start Server». Después conéctalo aquí y elige una de sus acciones en la regla. La acción recibe quién y qué como argumentos: <code>%nick%</code>, <code>%message%</code>, <code>%gift%</code>, <code>%count%</code>, <code>%diamonds%</code>.<img src="/help/es/streamerbot.webp" width="753" height="230" loading="lazy" alt="Streamer.bot: la dirección, la contraseña y el botón para conectar"></li>
+    <li>Minecraft (servidor Java): pon <code>enable-rcon=true</code> y un <code>rcon.password</code> en <code>server.properties</code>, reinícialo y conéctalo aquí. En los comandos puedes usar <code>{nick}</code>, <code>{regalo}</code> y <code>{cantidad}</code>.<img src="/help/es/minecraft.webp" width="753" height="198" loading="lazy" alt="Minecraft: la dirección, la contraseña y el botón Conectar"></li>
+    <li>«Agregar botón» hace uno tuyo: un nombre y lo que hace. Queda debajo del chat, en el celular y, si le das una tecla, en «Atajos de teclado».<img src="/help/es/buttons.webp" width="719" height="527" loading="lazy" alt="Un botón propio: su nombre, qué hace y probarlo"></li>
+    <li>Quita la marca de «Encendida» para guardar una regla para otro día. «Probar» muestra qué hace sin esperar el regalo, y «Duplicar» hace otra igual.</li>
     <li>Precio en puntos: solo para comandos y con los puntos activados. Las pruebas son gratis.</li>
+    <li>Sonido de cada momento: con varios, se turnan, y el tono puede variar para que no canse. «Sin la voz» deja solo el sonido.<img src="/help/es/moments.webp" width="753" height="453" loading="lazy" alt="Sonido de cada momento, con el de una meta de diamantes"></li>
+    <li>Los sonidos «De la app» se hicieron para ella: puedes usarlos en tu directo sin dar crédito a nadie.</li>
     <li>Una alerta puede mostrar un video (MP4 o WebM, de hasta 20 MB). Los cortos y pequeños gastan menos memoria.</li>
     <li>Usa solo música y sonidos con permiso: TikTok puede silenciar o cortar el directo.</li>
   </ul></details>
   <details data-theme="activities"><summary>Juegos, puntos y temporizador</summary><ul>
-    <li>Sorteo: participa quien escriba la palabra en el chat.</li>
-    <li>Encuesta: el chat vota con el número. Votar otra vez cambia el voto.</li>
-    <li>Temporizador: cada regalo, like o seguidor suma el tiempo que indiques. También puedes cambiarlo a mano.</li>
-    <li>Ruleta: escribe en qué puede caer y gírala aquí, o desde una regla con «Girar la ruleta».</li>
+    <li>Sorteo: participa quien escriba la palabra en el chat. Puedes elegir varios ganadores, y cerrar la participación o abrirla otra vez.<img src="/help/es/giveaway.webp" width="385" height="150" loading="lazy" alt="Sorteo: la palabra para participar y el botón Abrir"></li>
+    <li>Encuesta: el chat vota con el número. Votar otra vez cambia el voto. Si le pones minutos, se cierra sola y dice qué fue lo más votado.<img src="/help/es/poll.webp" width="385" height="338" loading="lazy" alt="Encuesta: la pregunta, las opciones y el botón Abrir"></li>
+    <li>Temporizador: cada regalo, like o seguidor suma el tiempo que indiques. También puedes cambiarlo a mano. «Nunca más de (horas)» detiene lo que suma el público.<img src="/help/es/timer.webp" width="385" height="799" loading="lazy" alt="El temporizador, sus botones y cuánto suma cada cosa"></li>
+    <li>Ruleta: escribe en qué puede caer y gírala aquí, o desde una regla con «Girar la ruleta».<img src="/help/es/wheel.webp" width="385" height="328" loading="lazy" alt="Ruleta: lo que puede salir y el botón Girar"></li>
     <li>⚠ Si vendes con TikTok Shop, revisa sus reglas antes de usar la ruleta o un sorteo: no permite juegos de azar para vender.</li>
     <li>Duelo: el chat escribe el nombre de un equipo para unirse, y desde ahí sus regalos cuentan para él. Si un equipo tiene su propio regalo, ese siempre cuenta para él.</li>
     <li>Subasta: gana quien envíe más diamantes antes del final. Un regalo en los últimos 10 segundos la alarga.</li>
@@ -310,23 +333,23 @@
     <li>Créditos al final: quien regaló, te siguió, compartió y moderó, subiendo como en una película. Empiezan con su botón, un atajo de teclado o cuando el temporizador termina. Agrega antes el overlay «Créditos».</li>
     <li>Marcador de batallas: agrega ese overlay y aparece solo en cada batalla de TikTok.</li>
     <li>Contadores: de muertes, victorias o lo que quieras. Cámbialos aquí, desde el chat o con una regla.</li>
-    <li>Puntos: el público los gana participando. No valen dinero. Si lo que pagaron no se puede hacer, se devuelven.</li>
+    <li>Puntos: el público los gana participando. No valen dinero. Si lo que pagaron no se puede hacer, se devuelven.<img src="/help/es/points.webp" width="385" height="656" loading="lazy" alt="Puntos: activarlos, cómo se llaman, qué pueden comprar y quién tiene"></li>
     <li>Comandos de los puntos: <code>!puntos</code> dice cuántos tiene cada quien, <code>!top</code> quién tiene más, <code>!tienda</code> qué pueden comprar, y <code>!dar @ana 50</code> le da a otra persona. Las respuestas salen en el overlay «Alertas».</li>
     <li>Qué compran los puntos: pulsa uno en «Qué pueden comprar» y queda listo, con su comando y su precio. También se puede vender lo que haga cualquier regla.</li>
     <li>Si la app se cierra a mitad de un directo, ábrela otra vez: cuentas, metas y dinámicas siguen donde iban.</li>
-    <li>Minecraft (servidor Java): pon <code>enable-rcon=true</code> y un <code>rcon.password</code> en <code>server.properties</code>, reinícialo y conéctalo aquí. En los comandos puedes usar <code>{nick}</code>, <code>{regalo}</code> y <code>{cantidad}</code>.</li>
     <li>La ruleta, los duelos, las subastas, las encuestas, los sorteos, los juegos de chat, la carrera y el marcador de batallas tienen dos formas: sencilla, que gasta la menor memoria, o animada. Se elige arriba de «Dinámicas».</li>
     <li>⚠ La ruleta y las dinámicas son para divertirse, no para apostar. Dar algo de valor al azar a cambio de regalos puede contar como apuesta en muchos países y romper las reglas de TikTok.</li>
   </ul></details>
   <details data-theme="songs"><summary>Canciones que pide el público</summary><ul>
-    <li>El chat pide con <code>!cancion Hey Jude</code> (el comando se puede cambiar), y cada quien quita la última que pidió con <code>!quitar</code>, nunca la de otra persona. Tras quitarla hay que esperar 10 segundos.</li>
+    <li>El chat pide con <code>!cancion Hey Jude</code> (el comando se puede cambiar), y cada quien quita la última que pidió con <code>!quitar</code>, nunca la de otra persona. Tras quitarla hay que esperar 10 segundos.<img src="/help/es/requests.webp" width="385" height="681" loading="lazy" alt="Peticiones: el comando, el regalo que hace falta, aceptar cada una y quién puede pedir"></li>
     <li>«Quién puede pedir»: basta cumplir una de las casillas. Si además pones un regalo, hacen falta las dos cosas.</li>
     <li>Sin Spotify es una lista: marca ✓ cuando termines cada una. Sirve para tocar en vivo o poner música.</li>
+    <li>«Poner a continuación» pone una canción antes que las demás. Su overlay puede mostrar las tres siguientes.</li>
     <li>Con «Regalo que hace falta», cada regalo de esos da derecho a una canción, sin esperar turno.</li>
     <li>Tu propia app de Spotify, una sola vez y con cuenta Premium:<ol>
-      <li>Entra en <a href="https://developer.spotify.com/dashboard" rel="noreferrer">developer.spotify.com/dashboard</a> y pulsa «Create app».</li>
-      <li>En «Redirect URIs» pega la dirección que sale en la sección Canciones, tal cual, y pulsa «Add» y luego «Save». Si Spotify dice «redirect_uri: Not matching configuration», esa dirección falta ahí o no es idéntica.</li>
-      <li>Copia el «Client ID», pégalo en la app y pulsa «Conectar Spotify». El «Client secret» no hace falta.</li>
+      <li>Entra en <a href="https://developer.spotify.com/dashboard" rel="noreferrer">developer.spotify.com/dashboard</a> y pulsa «Create app».<img src="/help/spotify-dashboard.webp" width="1105" height="121" loading="lazy" alt="La página principal, con el botón Create app marcado"></li>
+      <li>En «Redirect URIs» pega la dirección que sale en la sección Canciones, tal cual, y pulsa «Add» y luego «Save». Si Spotify dice «redirect_uri: Not matching configuration», esa dirección falta ahí o no es idéntica.<img src="/help/spotify-create.webp" width="697" height="780" loading="lazy" alt="El formulario Create app: nombre, descripción, Redirect URI, Add, la casilla de las condiciones y Save"></li>
+      <li>Copia el «Client ID», pégalo en la app y pulsa «Conectar Spotify». El «Client secret» no hace falta.<img src="/help/spotify-id.webp" width="1100" height="495" loading="lazy" alt="La página de tu app en Spotify, con el botón para copiar el Client ID"><img src="/help/es/spotify.webp" width="385" height="578" loading="lazy" alt="La parte de Spotify en Canciones: la dirección, el Client ID y el botón para conectar"></li>
       <li>¿La cuenta que suena es otra? Agrégala en «User Management», en tu app de Spotify.</li>
     </ol></li>
     <li>Spotify tiene que estar abierto y sonando en algún dispositivo. Las canciones entran de una en una; mientras esperan aquí, puedes quitarlas.</li>
@@ -335,12 +358,22 @@
     <li><strong>La app es solo un control remoto: no reproduce ni transmite música.</strong> Spotify es para uso personal y no da derecho a transmitir la suya. Escúchala con audífonos y deja su sonido fuera del directo: TikTok puede silenciarlo o cortarlo. Lo demás está en las <a href="/terms">condiciones de uso</a>.</li>
   </ul></details>
   <details data-theme="overlays"><summary>Poner los overlays en tu transmisión</summary><ul>
-    <li>TikTok LIVE Studio: agrega una fuente «Enlace» y pega el enlace. No acepta enlaces con una IP: cópialos con «Los enlaces son para: TikTok LIVE Studio». Usan nip.io, un nombre público que lleva de vuelta a tu propia computadora; lo que transmites no pasa por ahí.</li>
-    <li>Pulsa un overlay en la vista para abrir sus ajustes: tamaño, letra, colores y, en el chat, qué se muestra y si los mensajes se quedan o desaparecen. Cambia al momento: no hace falta pegar el enlace otra vez.</li>
-    <li>OBS: agrega una fuente «Navegador».</li>
-    <li>El «Overlay principal» muestra todo con un solo enlace. Arrastra cada cosa a su lugar, y por sus esquinas o lados para cambiarle el tamaño: su letra lo sigue. En «Capas», el primero está delante de los demás. En tu programa, dale a la fuente el ancho y alto elegido ahí.</li>
+    <li>TikTok LIVE Studio, con los números de las imágenes:<ol>
+      <li>Pulsa «Añadir fuente».<img src="/help/studio-add.webp" width="379" height="526" loading="lazy" alt="La lista de fuentes de LIVE Studio, con el botón Añadir fuente marcado"></li>
+      <li>Elige «Enlace».</li>
+      <li>Pulsa «Añadir».<img src="/help/studio-link.webp" width="896" height="876" loading="lazy" alt="Las fuentes que se pueden añadir, con Enlace y Añadir marcados"></li>
+      <li>Pega el enlace del «Overlay principal».</li>
+      <li>Activa «Resolución personalizada» y escribe su «Ancho y alto»: 1080 y 1920 en un directo vertical.</li>
+      <li>Pulsa «Añadir fuente».<img src="/help/studio-address.webp" width="397" height="724" loading="lazy" alt="La ventana Añadir enlace: el enlace, la resolución y Añadir fuente"></li>
+    </ol></li>
+    <li>LIVE Studio no acepta enlaces con una IP: cópialos con «Los enlaces son para: TikTok LIVE Studio». Usan nip.io, un nombre público que lleva de vuelta a tu propia computadora; lo que transmites no pasa por ahí.</li>
+    <li>Pulsa un overlay en la vista para abrir sus ajustes: tamaño, letra, colores y, en el chat, qué se muestra y si los mensajes se quedan o desaparecen. Cambia al momento: no hace falta pegar el enlace otra vez.<img src="/help/es/overlay-look.webp" width="292" height="920" loading="lazy" alt="Los ajustes del chat: tamaño de letra, lugar, líneas y qué muestra"></li>
+    <li>OBS: en «Fuentes», pulsa + › Navegador › Aceptar, pega el enlace en «URL» y pon el mismo «Ancho y alto».</li>
+    <li>Pega el enlace con esta app abierta. Después ya no importa el orden: si tu programa se abre primero, el overlay está vacío hasta que abras la app, y entonces aparece solo.</li>
+    <li>El «Overlay principal» muestra todo con un solo enlace, que se pega una sola vez. Arrastra cada cosa a su lugar. Por una esquina crece todo, también la letra; por un lado, solo el ancho. El tamaño de la letra, el lugar y el ancho también se pueden escribir. En «Capas», el primero está delante de los demás. En tu programa, dale a la fuente el ancho y alto elegido ahí.<img src="/help/es/one-link.webp" width="753" height="900" loading="lazy" alt="El overlay principal: la vista, las capas y los ajustes del elegido"></li>
     <li>«Un enlace por cada overlay» los tiene sueltos. Cada enlace es una página más abierta, y gasta más memoria.</li>
-    <li>¿Se congeló? Copia el enlace otra vez y reemplaza el anterior. Cada copia es distinta y obliga a recargar.</li>
+    <li>«Fondo verde» solo sirve para programas que capturan la ventana y quitan ese color. Con una fuente «Enlace» o «Navegador», déjalo apagado: ya dejan ver lo de atrás.</li>
+    <li>¿Se congeló, o lo agregaste con la versión 1.2.4 o una anterior? Copia el enlace otra vez y reemplaza el anterior, con la app abierta.</li>
     <li>¿Transmites desde otra computadora? Abre la app con <code>--lan</code> y cambia <code>127.0.0.1</code> por la IP de esta.</li>
     <li>Las fotos y los dibujos de los regalos los pide cada overlay a TikTok; la app no los guarda. Si una foto no carga, se muestra solo el nombre. Se apagan en Overlays: cada overlay con fotos ocupa unos 30 MB más al cabo de un rato.</li>
     <li>«Último y mayor regalo» puede mostrar uno solo: agrega <code>&amp;only=follow</code>, <code>&amp;only=gift</code> o <code>&amp;only=biggest</code> al enlace.</li>
@@ -349,7 +382,7 @@
     <li>¿Se vio un enlace en tu directo? «Cambiar enlaces» hace que el anterior deje de funcionar. Solo aparece si la app tiene contraseña.</li>
   </ul></details>
   <details data-theme="obs"><summary>Manejar OBS</summary><ul>
-    <li>En OBS 28 o posterior: Herramientas › Ajustes del servidor WebSocket › Habilitar. En «Mostrar información de conexión» está la contraseña. Pégala en Overlays › OBS.</li>
+    <li>En OBS 28 o posterior: Herramientas › Ajustes del servidor WebSocket › Habilitar. En «Mostrar información de conexión» está la contraseña. Pégala en Overlays › OBS.<img src="/help/es/obs.webp" width="753" height="207" loading="lazy" alt="OBS: la dirección, la contraseña y el botón Conectar"></li>
     <li>Al conectar salen los botones de escenas, transmitir, grabar y clip en «En vivo» y en la vista del celular.</li>
     <li>Cada regla puede cambiar de escena, mostrar u ocultar una fuente, silenciar un audio o guardar un clip: «Agregar acción» › OBS. «Durante» es cuánto tarda en deshacerse; con 0 se queda así.</li>
     <li>Si llegan varios regalos seguidos, al final vuelve la escena que tenías. Si la cambias tú, se queda la tuya. Las reglas no pueden empezar ni cortar la transmisión.</li>
@@ -359,22 +392,23 @@
     <li>La clave de transmisión va solo en OBS. Esta app no la necesita nunca.</li>
   </ul></details>
   <details data-theme="vtuber"><summary>Avatar y VTube Studio</summary><ul>
-    <li>El overlay «Avatar» mueve la boca con la voz. Sus imágenes se suben en «VTuber».</li>
-    <li>VTube Studio: activa Ajustes › Start API y pulsa «Conectar». La primera vez pide permiso en su ventana.</li>
+    <li>El overlay «Avatar» mueve la boca con la voz. Sus imágenes se suben en «VTuber».<img src="/help/es/avatar.webp" width="753" height="346" loading="lazy" alt="Avatar sencillo: subir imágenes, boca cerrada y boca abierta"></li>
+    <li>VTube Studio: activa Ajustes › Start API y pulsa «Conectar». La primera vez pide permiso en su ventana.<img src="/help/es/vtube-studio.webp" width="753" height="198" loading="lazy" alt="VTube Studio: el botón para conectar y leer atajos"></li>
     <li>Después, cada regla puede activar un atajo de tu modelo.</li>
   </ul></details>
   <details data-theme="settings"><summary>Ajustes: idiomas, ventana y copia</summary><ul>
     <li>El idioma del directo decide las voces, las frases y los comandos. El de los menús, solo lo que se lee en esta app.</li>
     <li>En Windows, al cerrar la ventana la app pregunta si sigue leyendo en segundo plano o se cierra. En «Al cerrar la ventana» eliges una de las dos para siempre, o que vuelva a preguntar.</li>
     <li>En Android pasa lo mismo al salir con «Atrás» durante un directo. El botón de inicio y apagar la pantalla nunca la cierran. Si la quitas de las apps recientes, solo se cierra si elegiste «Cerrar la app».</li>
-    <li>«Exportar» guarda tus ajustes y los puntos, para otra computadora o por si acaso, e «Importar» los trae de vuelta. Para dárselos a alguien, quita la marca de «Incluir mi información personal». Las direcciones de tus webhooks se quedan aquí: quien tenga una puede usarla.</li>
-    <li>Al abrirse, la app le pregunta a GitHub si hay una versión nueva, y solo te avisa. «Actualizaciones» dice qué versión tienes; ahí puedes apagarlo, o pedir también las de prueba.</li>
+    <li>Un perfil guarda los ajustes de un tipo de directo, y pasas de uno a otro aquí o en el celular. Si cambiaste algo, «Guardar aquí» lo deja en el que está en uso y «Descartar cambios» vuelve a como estaba.<img src="/help/es/profiles.webp" width="753" height="199" loading="lazy" alt="Perfiles: el nombre el botón para guardar lo que tienes ahora y el de restablecer"></li>
+    <li>«Exportar» guarda tus ajustes y los puntos, para otra computadora o por si acaso, e «Importar» los trae de vuelta. Para dárselos a alguien, quita la marca de «Incluir mi información personal». Las direcciones de tus webhooks se quedan aquí: quien tenga una puede usarla.<img src="/help/es/backup.webp" width="753" height="170" loading="lazy" alt="Copia de seguridad: exportar e importar"></li>
+    <li>Al abrirse, la app le pregunta a GitHub si hay una versión nueva, y solo te avisa. «Actualizaciones» dice qué versión tienes; ahí puedes apagarlo, o pedir también las de prueba.<img src="/help/es/updates.webp" width="753" height="213" loading="lazy" alt="Actualizaciones: avisar de versiones nuevas y también de las de prueba"></li>
     <li>En Windows y Linux, «Actualizar» la pone en su lugar y vuelve a abrir la app, con tus ajustes. Antes comprueba que es la de su autor, y nunca lo hace durante un directo.</li>
   </ul></details>
   <details data-theme="programs"><summary>Stream Deck, atajos y otros programas</summary><ul>
-    <li><code>cenzontle-live --command skip</code> manda una orden a la app abierta. También: <code>pause</code> (pausar), <code>mute</code> (silenciar), <code>clear</code> (vaciar), <code>winner</code> (ganador).</li>
+    <li><code>cenzontle-live --command skip</code> manda una orden a la app abierta. También: <code>pause</code> (pausar), <code>mute</code> (silenciar), <code>clear</code> (vaciar), <code>winner</code> (ganador), <code>song-next</code> (siguiente canción). Con un nombre, <code>"button Aplauso"</code> pulsa uno de los tuyos.</li>
     <li>Con OBS: <code>--command "obs-scene Juego"</code> cambia de escena. También: <code>obs-show</code> (mostrar), <code>obs-hide</code> (ocultar) y <code>obs-mute</code> (silenciar) con un nombre; <code>obs-clip</code>, <code>obs-stream</code> (transmitir), <code>obs-stream-stop</code>, <code>obs-record</code> (grabar) y <code>obs-record-stop</code>.</li>
-    <li>En Windows, «Atajos de teclado», en Ajustes, deja pausar, saltar, vaciar, silenciar, iniciar el temporizador, elegir ganador y girar la ruleta desde cualquier ventana, con las teclas que elijas.</li>
+    <li>En Windows, «Atajos de teclado», en Ajustes, deja pausar, saltar, vaciar, silenciar, iniciar el temporizador, elegir ganador y girar la ruleta desde cualquier ventana, con las teclas que elijas.<img src="/help/es/shortcuts.webp" width="753" height="672" loading="lazy" alt="Atajos de teclado: encenderlos, las teclas de uno y quitarlo"></li>
     <li>Tu propio programa puede recibir los eventos en <code>/events</code>. Está en <code>API.md</code>.</li>
   </ul></details>
   <details data-theme="problems"><summary>Algo no funciona</summary><dl>
@@ -405,7 +439,44 @@ document.documentElement.lang = page.lang;
 back.lastElementChild.textContent = TEXTS.Back ?? "Back";
 document.title = `${page.querySelector("h1").textContent} · Cenzontle Live`;
 if (history.length > 1) back.onclick = e => { e.preventDefault(); history.back(); };
+// ---- The search: only the topics and the lines that have every word, whatever their accents ----
+const search = document.querySelector("#search"), plain = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+search.placeholder = search.ariaLabel = TEXTS.Search ?? "Search";
+const topics = [...page.querySelectorAll("details")].map(topic => ({
+  topic, title: plain(topic.querySelector("summary").textContent),
+  // The steps of a list with numbers go together, and what is answered with its question.
+  parts: [...topic.querySelectorAll(":scope > * > :is(li, dt), :scope > p")].reduce((parts, e) => {
+    const before = parts.at(-1);
+    if (e.parentElement.tagName === "OL" && before?.[0].parentElement === e.parentElement) before.push(e);
+    else parts.push(e.tagName === "DT" ? [e, e.nextElementSibling] : [e]);
+    return parts;
+  }, []).map(all => ({ all, text: plain(all.map(e => e.textContent).join(" ")) })),
+}));
+/** The one that was open before searching. */
+let opened = null;
+function find() {
+  const words = plain(search.value).split(/\s+/).filter(Boolean), has = (...where) => words.every(w => where.some(s => s.includes(w)));
+  let found = 0;
+  if (words.length) opened ??= topics.filter(({ topic }) => topic.open).map(({ topic }) => topic);
+  for (const { topic, title, parts } of topics) {
+    let some = has(title);
+    const whole = some;
+    for (const { all, text } of parts) {
+      const fits = whole || has(title, text);
+      some ||= fits;
+      for (const e of all) e.hidden = !fits;
+    }
+    topic.hidden = !some;
+    if (words.length || opened) topic.open = words.length ? some : opened.includes(topic);
+    found += some;
+  }
+  if (!words.length) opened = null;
+  document.querySelector("#nothing").textContent = found ? "" : TEXTS["Nothing found."] ?? "Nothing found.";
+}
+search.oninput = find;
+
 function openTheme() {
+  if (search.value) { search.value = ""; find(); }
   const theme = page.querySelector(`[data-theme="${CSS.escape(location.hash.slice(1))}"]`) ?? page.querySelector("details");
   theme.open = true;
   theme.scrollIntoView();

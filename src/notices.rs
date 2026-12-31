@@ -2,7 +2,7 @@
 
 use crate::config::{Config, Rule};
 use crate::text::{clean, readable, undecorated, without_accents};
-use crate::tiktok::{Event, Kind, Person};
+use crate::tiktok::{Event, Kind, Person, Roles};
 use crate::{gifts, languages, moderation, people, phonetics, voice};
 use std::borrow::Cow;
 use std::collections::HashMap;
@@ -140,6 +140,22 @@ pub fn without_prefix<'a>(text: &'a str, prefix: &str) -> Option<&'a str> {
     (complete && without_accents(start) == without_accents(prefix)).then(|| rest.trim_start())
 }
 
+/// Of two equal commands, only one would ever be obeyed. The later one goes back to that of the language, which comes next to it
+/// here, and if that is still the same, so does the other one.
+pub fn set_apart(commands: &mut [(&mut String, &str)]) {
+    let same = |a: &str, b: &str| without_accents(a) == without_accents(b);
+    // Going back can make it the same as another one: each time, one more is as it comes.
+    for _ in 0..commands.len() {
+        for (i, j) in (1..commands.len()).flat_map(|i| (0..i).map(move |j| (i, j))) {
+            for k in [i, j] {
+                if same(commands[i].0, commands[j].0) {
+                    *commands[k].0 = commands[k].1.into();
+                }
+            }
+        }
+    }
+}
+
 /// The person or what they wrote is blocked: it is neither read nor triggers rules.
 pub fn blocked(e: &Event, c: &Config) -> bool {
     person_blocked(&e.who, c) || matches!(&e.kind, Kind::Chat(t) if has_blocked(t, c))
@@ -224,7 +240,7 @@ pub fn reading(e: &Event, c: &Config, rule: Option<&Rule>) -> Option<Reading> {
 
 /// The most specific rule that applies: first those asking for something concrete (a gift or a command), better with
 /// its whole name than with a part, then those for a group of people and, among equals, the one with the highest
-/// minimum.
+/// minimum. Of two that ask for the same, the last one.
 /// `class`: that of the event or, for its first message in the live, "first". `ready`: whether that one can fire now.
 pub fn rule_for<'a>(e: &Event, class: &str, c: &'a Config, ready: impl Fn(usize, &Rule) -> bool) -> Option<(usize, &'a Rule)> {
     let value = match &e.kind {
@@ -240,12 +256,61 @@ pub fn rule_for<'a>(e: &Event, class: &str, c: &'a Config, ready: impl Fn(usize,
         Kind::Gift { name, .. } => r.filter.is_empty() || gifts::matches(name, &r.filter, &c.language, &c.gifts),
         _ => true,
     };
-    let whole = |r: &Rule| matches!(&e.kind, Kind::Gift { name, .. } if gifts::is_whole_name(name, &r.filter));
+    // “!dance salsa” asks for more than “!dance”, which it also starts with.
+    let exact = |r: &Rule| match &e.kind {
+        Kind::Gift { name, .. } => usize::from(gifts::is_whole_name(name, &r.filter, &c.language, &c.gifts)),
+        Kind::Chat(_) if class == "chat" => r.filter.chars().count(),
+        _ => 0,
+    };
     c.rules
         .iter()
         .enumerate()
-        .filter(|(i, r)| r.when == class && value >= r.min && people::is_in(e.who.roles, &r.who) && matches(r) && ready(*i, r))
-        .max_by_key(|(_, r)| (!r.filter.is_empty(), whole(r), !r.who.is_empty(), r.min))
+        .filter(|(i, r)| r.when == class && !r.off && value >= r.min && people::is_in(e.who.roles, &r.who) && matches(r) && ready(*i, r))
+        .max_by_key(|(_, r)| (!r.filter.is_empty(), exact(r), !r.who.is_empty(), r.min))
+}
+
+/// The least that fires a rule: someone who is only what it asks for, with the smallest gift it takes. Those of goals and
+/// buttons have none.
+pub fn least_for(r: &Rule) -> Event {
+    let (what, least) = (r.filter.clone(), r.min.max(1));
+    let kind = match r.when.as_str() {
+        "gift" => Kind::Gift { gift: 0, name: what, count: 1, diamonds: least, image: String::new() },
+        "likes" => Kind::Likes(least),
+        "chat" => Kind::Chat(what),
+        "first" => Kind::Chat(String::new()),
+        "share" => Kind::Share,
+        "join" => Kind::Join,
+        "subscription" => Kind::Subscription(1),
+        _ => Kind::Follow,
+    };
+    let nick = if ["join", "first"].contains(&r.when.as_str()) { r.filter.trim_start_matches('@').to_string() } else { String::new() };
+    let is = |group: &str| r.who == group;
+    let roles = Roles {
+        follow: is("followers"),
+        subscriber: is("subscribers"),
+        club: is("club").into(),
+        gifter: is("gifters"),
+        moderator: is("moderators"),
+        host: false,
+    };
+    Event { who: Person { username: nick.clone(), nick, roles, ..Default::default() }, kind }
+}
+
+/// The button with that name. Of several, the last one, as with the rest of the rules.
+pub fn button(name: &str, c: &Config) -> Option<usize> {
+    let name = without_accents(name.trim());
+    c.rules.iter().rposition(|r| r.when == "button" && !r.off && !name.is_empty() && without_accents(&r.filter) == name)
+}
+
+/// The rule that a live would use instead of that one, while it is not waiting. None if it is itself, or if it is off.
+pub fn goes_first(i: usize, c: &Config) -> Option<usize> {
+    let r = c.rules.get(i).filter(|r| !r.off)?;
+    let chosen = match r.when.as_str() {
+        "goal" => c.rules.iter().position(|r| r.when == "goal" && !r.off),
+        "button" => button(&r.filter, c),
+        class => rule_for(&least_for(r), class, c, |_, _| true).map(|(i, _)| i),
+    };
+    chosen.filter(|chosen| *chosen != i)
 }
 
 /// The language of the voice that will read it.
@@ -363,7 +428,6 @@ impl Streaks {
 mod tests {
     use super::*;
     use crate::config::OwnVoice;
-    use crate::tiktok::Roles;
 
     fn who(id: i64, nick: &str) -> Person {
         Person { id, nick: nick.into(), ..Default::default() }
@@ -482,6 +546,41 @@ mod tests {
         assert_eq!(which(gift("Rose", 1, 500)), Some(1));
         assert_eq!(which(gift("Pegasus", 1, 5000)), Some(2));
         assert_eq!(which(Kind::Follow), None);
+    }
+
+    #[test]
+    fn a_longer_command_asks_for_more_and_what_is_off_for_nothing() {
+        let rule = |filter: &str, off| Rule { when: "chat".into(), filter: filter.into(), off, ..Rule::default() };
+        let mut c = Config { rules: vec![rule("!dance salsa", false), rule("!dance", false)], ..Config::for_language("en") };
+        let which = |c: &Config, t: &str| rule_for(&ev("Ana", Kind::Chat(t.into())), "chat", c, |_, _| true).map(|(i, _)| i);
+        assert_eq!([which(&c, "!dance salsa now"), which(&c, "!dance tango"), which(&c, "!dances")], [Some(0), Some(1), None]);
+        c.rules[0].off = true;
+        assert_eq!(which(&c, "!dance salsa now"), Some(1));
+    }
+
+    #[test]
+    fn which_rule_a_live_would_use_instead() {
+        let rule = |when: &str, filter: &str, min, who: &str| Rule { when: when.into(), filter: filter.into(), min, who: who.into(), ..Rule::default() };
+        let instead = |rules: Vec<Rule>| {
+            let c = Config { rules, ..Config::for_language("es") };
+            (0..c.rules.len()).map(|i| goes_first(i, &c)).collect::<Vec<_>>()
+        };
+        // Others that are more particular do not take its place: it is still used for the rest.
+        assert_eq!(instead(vec![rule("gift", "", 0, ""), rule("gift", "rose", 0, ""), rule("gift", "", 100, ""), rule("gift", "", 0, "followers")]), [None; 4]);
+        assert_eq!(instead(vec![rule("gift", "coraz", 0, ""), rule("gift", "corazón coreano", 0, "")]), [None; 2]);
+        // The same: the last one. Also with its name in the other language, or if the smallest gift is already worth 1.
+        assert_eq!(instead(vec![rule("gift", "rose", 5, ""), rule("gift", "rose", 5, "")]), [Some(1), None]);
+        assert_eq!(instead(vec![rule("gift", "rosa", 5, ""), rule("gift", "rose", 5, "")]), [Some(1), None]);
+        assert_eq!(instead(vec![rule("gift", "", 1, ""), rule("gift", "", 0, "")]), [None, Some(0)]);
+        for (when, filter, who) in
+            [("follow", "", "club"), ("join", "@ana", ""), ("first", "@ana", ""), ("first", "", "moderators"), ("chat", "!a", "gifters"), ("likes", "", "")]
+        {
+            let one = rule(when, filter, 0, who);
+            assert_eq!(instead(vec![one.clone(), one.clone(), rule(when, filter, 0, "subscribers")]), [Some(1), None, None], "{when}");
+            assert_eq!(instead(vec![one.clone(), Rule { off: true, ..one }]), [None, None], "{when}");
+        }
+        assert_eq!(instead(vec![rule("goal", "", 0, ""), rule("goal", "", 0, "")]), [None, Some(0)]);
+        assert_eq!(goes_first(9, &Config::default()), None);
     }
 
     #[test]

@@ -16,7 +16,7 @@ const RATE: u32 = 22_050;
 const TONES: [f64; 3] = [0.0, 0.06, 0.25];
 
 /// Moments that can have their own, besides the rules.
-pub const MOMENTS: [&str; 20] = [
+pub const MOMENTS: [&str; 21] = [
     "chat",
     "gift",
     "follow",
@@ -30,6 +30,7 @@ pub const MOMENTS: [&str; 20] = [
     "goal_gift",
     "end",
     "raffle",
+    "poll",
     "prediction",
     "race",
     "wheel",

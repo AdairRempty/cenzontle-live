@@ -16,6 +16,8 @@ const MAX_ON_WHEEL: usize = 24;
 /// They have to fit on screen together.
 pub const MAX_GIFT_GOALS: usize = 6;
 const MAX_LABEL: usize = 60;
+/// Letters of the name of a button: it has to fit in it.
+const MAX_BUTTON: usize = 40;
 /// There are fewer overlays than this.
 const MAX_IN_SCENE: usize = 30;
 
@@ -26,6 +28,8 @@ pub struct Config {
     /// On TikTok. Those of the other platforms are in `platforms`.
     pub username: String,
     pub platforms: Platforms,
+    /// The one that was used or saved last, of those in `profiles.rs`. It may have been deleted since.
+    pub profile: String,
 
     /// Two-letter code. Decides the automatic voice, the pronunciation and the gift names.
     pub language: String,
@@ -233,10 +237,10 @@ pub struct GiftGoal {
 #[serde(default)]
 pub struct Rule {
     /// "gift", "follow", "share", "likes", "subscription", "join", "chat", "first" (the first message of each person in the
-    /// live) or "goal".
+    /// live), "goal" or "button" (one that whoever streams has at hand: see `State::press`).
     pub when: String,
-    /// Part of the gift's name, the command the chat message starts with or, when someone joins or writes for the first time,
-    /// who. See `people::is`.
+    /// Part of the gift's name, the command the chat message starts with, the name of the button or, when someone joins or writes
+    /// for the first time, who. See `people::is`.
     pub filter: String,
     /// Diamonds or likes from which it applies.
     pub min: i64,
@@ -285,6 +289,17 @@ pub struct Rule {
     pub wait_each: u32,
     /// What the audience reads in the overlay of what each gift does. Without it, the app says it if it can.
     pub label: String,
+    /// Kept for another day: as if it did not exist, except to try it.
+    pub off: bool,
+}
+
+impl Rule {
+    /// Whether anything would happen, besides knowing when.
+    pub fn does_something(&self) -> bool {
+        let sounds = if self.sounds.files.is_empty() { Sounds::default() } else { self.sounds.clone() };
+        let when = Rule { when: String::new(), filter: String::new(), min: 0, who: String::new(), cost: 0, wait: 0, wait_each: 0, off: false, ..self.clone() };
+        Rule { sounds, image: String::new(), label: String::new(), ..when } != Rule::default()
+    }
 }
 
 /// Something said every so often during the live.
@@ -296,11 +311,13 @@ pub struct Reminder {
     pub read: bool,
     /// As an alert on screen.
     pub show: bool,
+    /// It waits until someone writes in the chat, so that it is not said over and over to nobody.
+    pub if_chat: bool,
 }
 
 impl Default for Reminder {
     fn default() -> Self {
-        Reminder { text: String::new(), minutes: 15, read: true, show: true }
+        Reminder { text: String::new(), minutes: 15, read: true, show: true, if_chat: false }
     }
 }
 
@@ -314,6 +331,8 @@ pub struct Timer {
     pub per_share: f64,
     pub per_100_likes: f64,
     pub per_subscription: f64,
+    /// From these hours on, what the audience does no longer adds time. 0 = no limit.
+    pub most_hours: u32,
     pub end_message: String,
 }
 
@@ -371,6 +390,8 @@ pub struct Overlay {
     /// In the rankings.
     pub title: bool,
     pub rows: u8,
+    /// In the one of the songs, those that come next too.
+    pub next: bool,
 }
 
 /// Several overlays in one link: a single page in the streaming program weighs less than one for each.
@@ -385,7 +406,8 @@ pub struct Scene {
     pub order: Vec<String>,
 }
 
-/// In percentages of the scene.
+/// A room of the scene, in percentages, and since 1.2.5 the exact `frame` too. With a frame the rest is only a copy of it, for the
+/// versions that do not know it: that is why these are still whole numbers.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(default)]
 pub struct Place {
@@ -398,8 +420,57 @@ pub struct Place {
     pub across: Option<u8>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub down: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub frame: Option<Frame>,
     /// Kept in its place, but not shown.
     pub hidden: bool,
+    /// The panel neither moves it nor changes its size.
+    pub locked: bool,
+}
+
+/// What is seen of an overlay, in pixels of the scene. The letters do not depend on it: they have their own size.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(default)]
+pub struct Frame {
+    pub x: u16,
+    pub y: u16,
+    pub wide: u16,
+    pub tall: u16,
+    /// Percentage of the letter size of all the overlays.
+    pub letters: f64,
+    /// The width was chosen. If not, it is the one of what is shown.
+    pub by_hand: bool,
+}
+
+/// Smaller, there would be nothing to grab it by.
+const SMALLEST_FRAME: u16 = 20;
+
+impl Default for Frame {
+    fn default() -> Self {
+        Frame { x: 0, y: 0, wide: 0, tall: 0, letters: 100.0, by_hand: false }
+    }
+}
+
+impl Frame {
+    fn normalize(&mut self, wide: u16, tall: u16) {
+        (self.wide, self.tall) = (self.wide.clamp(SMALLEST_FRAME, wide), self.tall.clamp(SMALLEST_FRAME, tall));
+        (self.x, self.y) = (self.x.min(wide - self.wide), self.y.min(tall - self.tall));
+        self.letters = if self.letters.is_finite() { (self.letters.clamp(10.0, 1000.0) * 10.0).round() / 10.0 } else { 100.0 };
+    }
+}
+
+impl Place {
+    fn normalize(&mut self, wide: u16, tall: u16) {
+        if let Some(f) = &mut self.frame {
+            f.normalize(wide, tall);
+            let part = |n: u16, all: u16| ((100 * u32::from(n) + u32::from(all) / 2) / u32::from(all)) as u8;
+            (self.x, self.y, self.wide, self.tall) = (part(f.x, wide), part(f.y, tall), part(f.wide, wide), part(f.tall, tall));
+            (self.across, self.down) = (None, None);
+        }
+        (self.wide, self.tall) = (self.wide.clamp(5, 100), self.tall.clamp(5, 100));
+        (self.x, self.y) = (self.x.min(100 - self.wide), self.y.min(100 - self.tall));
+        (self.across, self.down) = (self.across.map(|n| n.min(100)), self.down.map(|n| n.min(100)));
+    }
 }
 
 impl Default for Overlay {
@@ -418,6 +489,7 @@ impl Default for Overlay {
             hide: Vec::new(),
             title: true,
             rows: 5,
+            next: false,
         }
     }
 }
@@ -498,11 +570,8 @@ impl Scene {
         while self.places.len() > MAX_IN_SCENE {
             self.places.pop_last();
         }
-        for p in self.places.values_mut() {
-            (p.wide, p.tall) = (p.wide.clamp(5, 100), p.tall.clamp(5, 100));
-            (p.x, p.y) = (p.x.min(100 - p.wide), p.y.min(100 - p.tall));
-            (p.across, p.down) = (p.across.map(|n| n.min(100)), p.down.map(|n| n.min(100)));
-        }
+        let (wide, tall) = if self.shape == "wide" { (1920, 1080) } else { (1080, 1920) };
+        self.places.values_mut().for_each(|p| p.normalize(wide, tall));
         let mut seen = HashSet::new();
         self.order.retain(|name| self.places.contains_key(name) && seen.insert(name.clone()));
         // Those that have no turn yet go in front: first the alerts, and the small ones before the big ones, that would cover them.
@@ -541,6 +610,8 @@ impl Style {
         let own = |mine: &String, general: &String| if o.own_colors && !mine.is_empty() { mine.clone() } else { general.clone() };
         json!({
             "size": f64::from(self.size) * f64::from(o.size) / 100.0,
+            // In a scene each one has its own, from this one.
+            "general": self.size,
             "look": self.look,
             "font": self.font,
             "text_color": own(&o.text_color, &self.text_color),
@@ -555,6 +626,7 @@ impl Style {
             "newest_first": o.newest_first,
             "title": o.title,
             "rows": o.rows,
+            "next": o.next,
         })
     }
 }
@@ -564,6 +636,7 @@ impl Default for Config {
         Config {
             username: String::new(),
             platforms: Platforms::default(),
+            profile: String::new(),
             language: "en".into(),
             voice: String::new(),
             volume: 100,
@@ -669,6 +742,7 @@ impl Default for Timer {
             per_share: 0.0,
             per_100_likes: 0.0,
             per_subscription: 300.0,
+            most_hours: 0,
             end_message: "Time's up!".into(),
         }
     }
@@ -752,14 +826,12 @@ pub fn read(path: &Path) -> io::Result<Option<Vec<u8>>> {
     }
 }
 
-/// Keeps a copy of a damaged file, which the next save would erase, and says where.
-pub fn set_aside(path: &Path) -> String {
+/// Keeps a copy of a damaged file, which the next save would erase, and says where. If it is not possible, it is still in its place.
+pub fn set_aside(path: &Path) -> PathBuf {
     let copy = with_suffix(path, ".damaged");
     // Without room for a copy, the file itself.
-    match fs::copy(path, &copy).map(|_| ()).or_else(|_| fs::rename(path, &copy)) {
-        Ok(()) => format!("The previous file is in {}", copy.display()),
-        Err(e) => format!("The previous file could not be kept: {e}"),
-    }
+    let kept = fs::copy(path, &copy).is_ok() || fs::rename(path, &copy).is_ok();
+    if kept { copy } else { path.into() }
 }
 
 fn between_half_and_double(n: f64) -> f64 {
@@ -877,6 +949,7 @@ impl Config {
                 *field = field.trim().to_string();
             }
         }
+        self.timer.most_hours = self.timer.most_hours.min(99);
         self.gift_goals.iter_mut().for_each(|g| g.gift = g.gift.trim().to_string());
         self.gift_goals.retain(|g| g.goal > 0 && !g.gift.is_empty());
         self.gift_goals.truncate(MAX_GIFT_GOALS);
@@ -890,7 +963,12 @@ impl Config {
                 r.sounds.files.push(old);
             }
             r.sounds.normalize();
-            r.filter = r.filter.trim().to_lowercase();
+            // The name of a button is seen as it was typed.
+            r.filter = match r.when.as_str() {
+                // It also goes between quotes, for a Stream Deck.
+                "button" => r.filter.replace('"', "").split_whitespace().collect::<Vec<_>>().join(" ").chars().take(MAX_BUTTON).collect(),
+                _ => r.filter.trim().to_lowercase(),
+            };
             r.vts = r.vts.trim().to_string();
             r.webhook = r.webhook.trim().to_string();
             r.keys = r.keys.trim().to_lowercase();
@@ -910,7 +988,7 @@ impl Config {
         self.wheel.truncate(MAX_ON_WHEEL);
         self.quiz = self.quiz.normalize();
         self.credits.message = self.credits.message.trim().chars().take(MAX_GOODBYE).collect();
-        hotkeys::normalize(&mut self.shortcuts);
+        hotkeys::normalize(&mut self.shortcuts, |button| self.rules.iter().any(|r| r.when == "button" && r.filter == button));
         for r in &mut self.reminders {
             r.text = r.text.trim().to_string();
             r.minutes = r.minutes.clamp(1, 24 * 60);
@@ -949,7 +1027,10 @@ impl Config {
         let path = path();
         let Some(data) = read(&path)? else { return Ok((Self::default().normalize(), None)) };
         let (config, error) = Self::understand(&data);
-        Ok((config, error.map(|e| format!("Part of the settings could not be read and is back to its factory values ({e}). {}", set_aside(&path)))))
+        let told = |e| {
+            format!("Part of the settings could not be read and is back to its factory values ({e}). The previous file is in {}", set_aside(&path).display())
+        };
+        Ok((config, error.map(told)))
     }
 
     /// Whatever can be used. A value this version does not understand must not take all the others with it.
@@ -1045,6 +1126,30 @@ mod tests {
     }
 
     #[test]
+    fn a_frame_stays_inside_of_the_scene_and_the_versions_before_it_understand_the_rest() {
+        let scene = |json: &str| Config::default().with_changes(format!(r#"{{"scene":{json}}}"#).as_bytes()).unwrap().scene;
+        let s = scene(
+            r#"{"places":{"feed":{"frame":{"x":76,"y":756,"wide":756,"tall":580},"across":50,"down":3},
+                          "timer":{"frame":{"x":5000,"y":60000,"wide":1,"tall":9,"letters":99999,"by_hand":true},"locked":true}}}"#,
+        );
+        let feed = &s.places["feed"];
+        assert_eq!(feed.frame, Some(Frame { x: 76, y: 756, wide: 756, tall: 580, letters: 100.0, by_hand: false }));
+        assert_eq!((feed.x, feed.y, feed.wide, feed.tall, feed.across, feed.down), (7, 39, 70, 30, None, None));
+        let timer = &s.places["timer"];
+        assert_eq!(timer.frame, Some(Frame { x: 1060, y: 1900, wide: 20, tall: 20, letters: 1000.0, by_hand: true }));
+        assert_eq!((timer.x, timer.y, timer.wide, timer.tall, timer.locked), (95, 95, 5, 5, true));
+        // As 1.2.4 reads it: with a decimal, or a number that is not from 0 to 255, the whole scene would be lost.
+        for p in serde_json::to_value(&s).unwrap()["places"].as_object().unwrap().values() {
+            assert!(["x", "y", "wide", "tall"].iter().all(|k| p[k].as_u64().is_some_and(|n| n <= 100)), "{p}");
+        }
+        // Lying down, there is more room across.
+        let s = scene(r#"{"shape":"wide","places":{"feed":{"frame":{"x":1500,"y":900,"wide":300,"tall":400,"letters":87.26}}}}"#);
+        assert_eq!(s.places["feed"].frame, Some(Frame { x: 1500, y: 680, wide: 300, tall: 400, letters: 87.3, by_hand: false }));
+        let again: Scene = serde_json::from_str(&serde_json::to_string(&s).unwrap()).unwrap();
+        assert_eq!(again, s, "the same after being kept");
+    }
+
+    #[test]
     fn the_layers_of_a_scene_are_kept_in_order() {
         let scene = |order: &str| -> Scene {
             let text = format!(
@@ -1116,7 +1221,7 @@ mod tests {
         assert!(read(&folder.join("held.json")).is_err() && read(&folder.join("absent.json")).unwrap().is_none());
         let file = folder.join("points.json");
         fs::write(&file, "[[7,").unwrap();
-        assert!(set_aside(&file).ends_with("points.json.damaged"));
+        assert_eq!(set_aside(&file), folder.join("points.json.damaged"));
         assert_eq!(fs::read(folder.join("points.json.damaged")).unwrap(), b"[[7,");
         fs::remove_dir_all(folder).unwrap();
     }

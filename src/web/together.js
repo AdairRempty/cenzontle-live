@@ -1,7 +1,7 @@
 // A worker shared by every overlay open in the same program (OBS, LIVE Studio…). It asks the app once for all of
 // them, and wakes a page only when what that page shows has changed. Each one asking on its own, more than once
 // per second, was most of what the overlays cost.
-importScripts("/common.js");
+importScripts("/common.js" + location.search);
 
 /** To whoever has had no news for this long, the same is sent again: silence means that this worker ended. */
 const REASSURE = 15000;
@@ -45,8 +45,10 @@ function receive({ all }) {
 function answer() {
   for (const page of waiting) {
     const news = latest.get(page.module);
-    if ((!news || news === page.has) && performance.now() - page.since < REASSURE) continue;
+    // To one just opened it is told even that there is no news: the app is closed, and this worker is not.
+    if ((!news || news === page.has) && page.told && performance.now() - page.since < REASSURE) continue;
     waiting.delete(page);
+    page.told = true;
     page.port.postMessage(page.has = news);
   }
 }

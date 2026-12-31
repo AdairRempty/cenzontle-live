@@ -242,7 +242,17 @@ time.sleep(1.5)
 
 OWNER_ONLY = ["/panel", "/config", "/history", "/gifts"]
 SHOW = ["/state?m=feed", "/state?m=feed&v=0", "/events", "/files/a-x.png", "/audio/1.wav"]
-COMMANDS = "config connect disconnect say simulate raffle poll voice-download voice-delete file?name=a.png file-delete pause mute skip clear reset vts streamerbot-connect minecraft-connect winner test-goal".split()
+# Every order of the app, from its source: a new one is looked at without anyone having to remember it.
+def orders_in(name, pattern):
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../src", name)
+    return re.findall(pattern, open(path, encoding="utf-8").read().split("mod tests")[0], re.M)
+
+
+COMMANDS = {n for name in ("server.rs", "obs.rs", "songs.rs") for n in orders_in(name, r'^ +"/([a-z-]+)"[^\n]*=>')}
+COMMANDS |= set(orders_in("state.rs", r'^ {12}"([a-z-]+)" => (?:self|\{)')) | {"file?name=a.png", "remote-on", "remote-off", "remote-code"}
+# Anybody can see these pages, and "quit" would end the test.
+COMMANDS = sorted(COMMANDS - {"overlay", "spotify", "terms", "licenses", "quit"})
+assert len(COMMANDS) > 90 and {"pause", "points-undo", "obs-scene", "song-remove", "restore"} <= set(COMMANDS), COMMANDS
 
 
 # ---- Permissions ----

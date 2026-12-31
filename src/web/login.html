@@ -14,12 +14,18 @@
   a { color: #8fd8ff; justify-self: center; }
   :focus-visible { outline: 3px solid #8fd8ff; outline-offset: 1px; }
   #error { color: #ff9b9b; min-height: 1.5em; margin: 0; }
+  #where { margin: -6px 0 0; color: #abafbc; font-size: 14px; }
+  input[type=checkbox] { width: 20px; min-height: 20px; margin: 0 8px 0 0; vertical-align: -4px; accent-color: #ff6b93; }
+  [aria-invalid=true] { border-color: #ff9b9b; }
+  [hidden] { display: none; }
 </style>
 <main>
 <form>
   <img src="/icon.svg" alt="">
   <h1>Cenzontle Live</h1>
-  <label><span id="what">Password</span> <input type="password" name="password" autocomplete="current-password" required autofocus></label>
+  <label><span id="what">Password</span> <input type="password" name="password" autocomplete="current-password" aria-describedby="where error" required autofocus></label>
+  <p id="where" hidden>It is on the computer: Settings › Remote control.</p>
+  <label id="show"><input type="checkbox"><span>Show password</span></label>
   <button>Sign in</button>
   <p id="error" role="alert"></p>
   <a href="/terms">Terms of use</a>
@@ -35,16 +41,22 @@ if (remote) {
   document.getElementById("what").textContent = "Code";
   Object.assign(field, { type: "text", autocomplete: "off", autocapitalize: "characters", spellcheck: false, placeholder: "ABCD-EFGH" });
 }
-for (const e of document.querySelectorAll("label span, button, a")) e.textContent = t(e.textContent);
+document.getElementById("where").hidden = !remote;
+const show = document.getElementById("show");
+show.hidden = remote;
+show.onchange = e => field.type = e.target.checked ? "text" : "password";
+for (const e of document.querySelectorAll("label span, button, a, #where")) e.textContent = t(e.textContent);
 /** The link of the drawing leads to /remote, which only serves to come in. */
 const enter = () => location.pathname !== "/remote" ? location.reload() : location.replace(navigator.userAgent.includes("CenzontleLive") ? "/mobile" : "/");
 form.onsubmit = async e => {
   e.preventDefault();
   error.textContent = "";
+  field.removeAttribute("aria-invalid");
   try {
     const r = await fetch("/login", { method: "POST", headers: { "X-Panel": "1" }, body: JSON.stringify({ password: field.value }) });
     if (r.ok) return enter();
     const why = await r.text();
+    field.setAttribute("aria-invalid", true);
     error.textContent = t(remote && why === "Wrong password." ? "That is not the code. Look at it on the computer: Settings › Remote control." : why);
   } catch { error.textContent = t("The app is not responding. Was it closed?"); }
   field.select();

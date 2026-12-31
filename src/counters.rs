@@ -56,6 +56,17 @@ pub fn normalize(list: &mut Vec<Counter>) {
     list.truncate(MAX_COUNTERS);
 }
 
+/// Adds one, at the end or where it was. false if there is already one that is typed the same, or too many.
+pub fn add(list: &mut Vec<Counter>, new: Counter, at: Option<usize>) -> bool {
+    let before = list.len();
+    if before >= MAX_COUNTERS || find(list, &new.name).is_some() {
+        return false;
+    }
+    list.insert(at.unwrap_or(before).min(before), new);
+    normalize(list);
+    list.len() > before
+}
+
 pub fn find<'a>(list: &'a mut [Counter], name: &str) -> Option<&'a mut Counter> {
     let name = typed(name);
     list.iter_mut().find(|c| typed(&c.name) == name)
@@ -106,6 +117,15 @@ mod tests {
         list.extend((0..20).map(|i| one(&format!("c{i}"), i)));
         normalize(&mut list);
         assert_eq!((list.len(), list[0].name.as_str(), list[0].value), (MAX_COUNTERS, "Muertes del Día", MAX_VALUE));
+        assert!(!add(&mut list, one("Otro", 0), None), "it is full");
+        // One that was deleted goes back where it was, with what it had.
+        let third = list.remove(2);
+        assert!(!add(&mut list, one("muertesdeldia", 0), Some(0)) && !add(&mut list, one("💀", 0), None));
+        assert!(add(&mut list, third, Some(2)));
+        assert_eq!((list[2].name.as_str(), list[2].value, list.len()), ("c1", 1, MAX_COUNTERS));
+        list.truncate(1);
+        assert!(add(&mut list, one("Al final", 3), Some(99)) && list[1].value == 3);
+        list.truncate(1);
         find(&mut list, "MuertesDelDia").unwrap().apply(Change::Add(i64::MAX));
         assert_eq!(list[0].value, MAX_VALUE);
         assert!(find(&mut list, "").is_none() && find(&mut list, "vidas").is_none());

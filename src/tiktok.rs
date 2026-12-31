@@ -38,6 +38,13 @@ pub struct Event {
     pub kind: Kind,
 }
 
+impl Event {
+    /// For what happens without anybody from the live doing it.
+    pub fn of_nobody() -> Event {
+        Event { who: Person::default(), kind: Kind::Follow }
+    }
+}
+
 #[derive(Debug, Default, PartialEq, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Person {

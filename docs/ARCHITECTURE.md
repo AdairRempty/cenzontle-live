@@ -163,6 +163,11 @@ The overlays open in the same program share a worker (`web/together.js`) that as
 only when what it shows has changed. Without that worker, or if it ends, each one asks on its own. Those that go with the
 voice always do: they cannot wait for the rest.
 
+**The overlay waits for the app.** Streaming programs often open before the app, and ask for the link only once. So the page of an overlay
+and its scripts are the only thing the app lets them keep (`Cache-Control: max-age`): from their own copy, the page opens without the app and
+asks until it answers. Each answer brings `edition`, a hash of those files. If it is not the one of the page, it loads itself again, so an
+update never leaves an old one behind. The panel, the settings and everything else go with `no-store`.
+
 **The scene** is several overlays in one page, `/overlay?m=scene`, each in a frame of its own. Only that page asks, for all
 of them at once: a browser keeps at most six requests open to the same place, counting all its pages, and a seventh would
 wait. The app compares what they would see every 700 ms and answers when something is different.
@@ -236,12 +241,12 @@ On Android everything is in the app's private folder, and in the container, in `
 
 | What | Limit in the tests | Measured on Linux x64 |
 |---|---|---|
-| Private RAM at the peak of 10,000 events per second | 20 MB | 16.4 MB |
-| Private RAM after it: 300,000 events from 200,000 people | 9 MB | 8.4 MB |
-| When another live starts | 4 MB | 3.7 MB |
-| CPU for every 10,000 events | 0.5 s | 0.40 s |
-| At rest, without a live | | 0.9 MB private, 7 resident, 0 wake-ups per second |
-| Size of the program | | 3.7 MB |
+| Private RAM at the peak of 10,000 events per second | 20 MB | 16.5 MB |
+| Private RAM after it: 300,000 events from 200,000 people | 9 MB | 8.5 MB |
+| When another live starts | 4 MB | 3.8 MB |
+| CPU for every 10,000 events | 0.5 s | 0.47 s |
+| At rest, without a live | | 1 MB private, 8 resident, 0 wake-ups per second |
+| Size of the program | | 5.3 MB, 1.3 of them the pictures of the help |
 
 A natural voice adds 100 to 190 MB in its own process, only while it speaks.
 

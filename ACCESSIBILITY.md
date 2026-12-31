@@ -8,8 +8,8 @@ it, also with a screen reader, only with the keyboard or with low vision. The go
 
 ## What there is
 
-- **Keyboard:** everything in the panel can be used with it, and where you are is always marked. The overlays that are moved by dragging
-  can also be moved with sliders.
+- **Keyboard:** everything in the panel can be used with it, and where you are is always marked. What is moved by dragging
+  can also be moved with the arrow keys, buttons or by typing its place.
 - **Screen readers:** buttons, fields and drawings have a name, and important notices are announced. New chat messages are not, because the
   app already reads them aloud.
 - **Seeing:** letters have enough contrast, the pages can be enlarged with the browser's zoom, and nothing is told only by its color.
@@ -31,7 +31,7 @@ An automatic check finds only part of the problems.
 - It has not been tested thoroughly with NVDA, Narrator, TalkBack or other screen readers. **If you use one, your opinion is worth a lot.**
 - The overlays move, and do not follow the system's request for less movement: they are drawn by the streaming program. The fireworks can
   bother people sensitive to flashes. They are off until you add them.
-- The colors you choose for your overlays are yours: the app does not warn if they are hard to read.
+- The colors you choose for your overlays are yours: the app warns if they are hard to see, but does not stop you.
 - TikTok's own page, when it wants to check that a person is there, does not depend on us.
 
 ## If something gets in your way

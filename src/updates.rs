@@ -40,7 +40,7 @@ fn newer(text: &str, mine: &str, trials: bool) -> Option<String> {
 
 fn fetch(path: &str, limit: usize) -> Result<Vec<u8>, String> {
     let mut data = Cursor::new(vec![0; limit].into_boxed_slice());
-    network::download(&connection::github().url("http", &format!("/AdairRempty/cenzontle-live/releases{path}")), &mut data, |_, _| {})?;
+    network::download(&connection::github().url("http", &format!("/AdairRempty/cenzontle-live/releases{path}")), &mut data, |_| true)?;
     let length = data.position() as usize;
     let mut data = data.into_inner().into_vec();
     data.truncate(length);

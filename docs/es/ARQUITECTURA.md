@@ -162,6 +162,11 @@ Los overlays abiertos en un mismo programa comparten un worker (`web/together.js
 a cada uno solo cuando cambia lo que muestra. Sin ese worker, o si se termina, cada uno pregunta por su cuenta. Los que van
 con la voz siempre lo hacen: no pueden esperar a los demás.
 
+**El overlay espera a la app.** Los programas de transmisión suelen abrirse antes que la app, y piden el enlace una sola vez. Por eso la página
+de un overlay y sus scripts son lo único que la app les deja guardar (`Cache-Control: max-age`): con su propia copia, la página abre sin la app y
+pregunta hasta que contesta. Cada respuesta trae `edition`, un resumen de esos archivos. Si no es el de la página, se carga de nuevo, y así una
+actualización nunca deja una vieja. El panel, los ajustes y todo lo demás van con `no-store`.
+
 **La escena** son varios overlays en una página, `/overlay?m=scene`, cada uno en su propio marco. Solo esa página pregunta, por
 todos a la vez: un navegador mantiene como mucho seis peticiones abiertas al mismo sitio, contando todas sus páginas, y la
 séptima esperaría. La app compara lo que verían cada 700 ms y contesta cuando algo es distinto.
@@ -235,12 +240,12 @@ En Android todo está en la carpeta privada de la app, y en el contenedor, en `/
 
 | Qué | Límite en las pruebas | Medido en Linux x64 |
 |---|---|---|
-| RAM privada en el pico de 10,000 eventos por segundo | 20 MB | 16.4 MB |
-| RAM privada después: 300,000 eventos de 200,000 personas | 9 MB | 8.4 MB |
-| Cuando empieza otro directo | 4 MB | 3.7 MB |
-| CPU por cada 10,000 eventos | 0.5 s | 0.40 s |
-| En reposo, sin directo | | 0.9 MB privados, 7 residentes, 0 despertares por segundo |
-| Tamaño del programa | | 3.7 MB |
+| RAM privada en el pico de 10,000 eventos por segundo | 20 MB | 16.5 MB |
+| RAM privada después: 300,000 eventos de 200,000 personas | 9 MB | 8.5 MB |
+| Cuando empieza otro directo | 4 MB | 3.8 MB |
+| CPU por cada 10,000 eventos | 0.5 s | 0.47 s |
+| En reposo, sin directo | | 1 MB privado, 8 residentes, 0 despertares por segundo |
+| Tamaño del programa | | 5.3 MB, 1.3 de ellos las imágenes de la ayuda |
 
 Una voz natural suma de 100 a 190 MB en su propio proceso, solo mientras habla.
 

@@ -5,6 +5,42 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions
 [Semantic Versioning](https://semver.org).
 
+## [1.2.5] - 2026-12-31
+
+### Added
+
+- **The overlay link is pasted only once.** If LIVE Studio or OBS open before the app, the overlay waits and appears by itself. Paste it one
+  last time with this version open.
+- **Your own buttons**, in **Alerts**: a sound, an alert or anything a rule does, with one tap. They are under the chat, on the phone, in the
+  keyboard shortcuts and in `--command "button <name>"`. With many, they have a search.
+- Rules can be turned off, duplicated and tried one by one. A message can be read again, and an alert shown again.
+- Giveaways can close their entries, open them again and list who won. Polls can close by themselves and say what was voted the most. The
+  timer can have a limit.
+- **Undo** for what is removed or replaced: rules, reminders, counters, points, profiles and an imported copy.
+- Profiles say which one is in use and whether it has changes. They are on the phone too.
+- A song can be put next, and its overlay can show the next three. A reminder can wait until someone writes.
+- A voice download says how much it weighs, shows a bar and can be cancelled.
+- The help has pictures of the steps, such as those of LIVE Studio and Spotify, and a search. The program weighs about 1.3 MB more for them, and
+  uses no memory until you open a topic.
+
+### Changed
+
+- **The editor of the main overlay is new.** By a corner everything grows, letters too; by a side, only the width. Letters, place and width
+  can also be typed. It can be undone, aligned, fixed in its place, and it sticks to the edges and to the others. What you had placed looks
+  the same until you move it.
+- The app says what was silent before: when the voice is muted or paused, what is not read and why, a rule that would never be used, colors
+  that are hard to see, and files that could not be read or saved.
+- What is running shows in the menu, and Minecraft is now in **Alerts**.
+
+### Fixed
+
+- In the editor, the highlight of a piece went over the top bar when scrolling.
+- Rules for a goal ignored the effects, the timer and the counters.
+- Two urgent messages in a row were heard in the wrong order.
+- Several notices only came out in English.
+
+If you go back to 1.2.4, your buttons do not work there, the rules you turned off turn on again, and the pieces lose their exact letters.
+
 ## [1.2.4] - 2026-12-30
 
 ### Added

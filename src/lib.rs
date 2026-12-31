@@ -67,7 +67,7 @@ use state::State;
 use std::io::{ErrorKind, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::process::ExitCode;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 use voice::{Voice, Voices};
 
@@ -90,7 +90,7 @@ Voice, alerts and overlays for TikTok lives, in TikTok LIVE Studio, OBS or where
   --no-voice         only overlays and alerts
   --command <name>   controls the app that is already open: pause, mute, skip, clear, disconnect,
                      timer, timer-more, timer-less, winner, poll-close,
-                     quit, obs-clip, 'obs-scene <name>', 'obs-mute <audio>'...
+                     quit, obs-clip, 'obs-scene <name>', 'obs-mute <audio>', 'button <name>'...
   --test <text>      reads that text and shows the memory used
   --save <wav>       with --test, saves the audio instead of playing it
   --voices           lists the voices ready to use
@@ -238,6 +238,14 @@ fn console(text: &str) {
     }
 }
 
+/// The one of the app that is open.
+static STATE: OnceLock<&State> = OnceLock::new();
+
+/// Something the user has to know, from where the state is not at hand, is busy or does not exist yet: the panel says it.
+fn tell(text: String) {
+    std::thread::spawn(move || STATE.wait().failure(&text));
+}
+
 fn ram() -> String {
     memory::measure().map_or("not available".into(), |(private, resident)| format!("{private} MB private, {resident} MB resident"))
 }
@@ -264,7 +272,7 @@ fn run() -> Result<(), String> {
         return Ok(());
     }
     if o.catalog {
-        for v in downloads::catalog() {
+        for (v, mb) in downloads::catalog().zip(downloads::sizes()) {
             let (usage, license) = downloads::license(v);
             let money = match usage {
                 "yes" => "allows earning money",
@@ -274,7 +282,7 @@ fn run() -> Result<(), String> {
                 "no" => "does NOT allow earning money",
                 _ => "doubtful origin: avoid it if you earn money",
             };
-            println!("{v}\t{money}\t{license}");
+            println!("{v}\t{mb} MB\t{money}\t{license}");
         }
         return Ok(());
     }
@@ -366,6 +374,8 @@ fn run() -> Result<(), String> {
 const PORT_TAKEN: &str =
     "The app can't open: another program is using port {port}. Close it, or open the app with --port 8770 and copy your overlay links again.";
 
+const SETTINGS_TAKEN: &str = "Could not read the settings: {reason}. Nothing was changed: close whatever is using them and open the app again.";
+
 /// On Windows this can end up in a window, for someone who has never seen a console: in their language.
 fn told(text: &str) -> String {
     #[cfg(windows)]
@@ -383,18 +393,20 @@ fn start(o: &Options, on_lan: bool) -> Result<(&'static State, u16), String> {
     let listener = TcpListener::bind((ip, o.port)).map_err(|e| match e.kind() {
         // Windows also keeps some for itself.
         ErrorKind::AddrInUse | ErrorKind::PermissionDenied => told(PORT_TAKEN).replace("{port}", &o.port.to_string()),
-        _ => format!("Could not open {ip}, port {}: {e}", o.port),
+        _ => told("Could not open {ip}, port {port}: {reason}").replace("{ip}", ip).replace("{port}", &o.port.to_string()).replace("{reason}", &e.to_string()),
     })?;
     state::recover_session();
+    points::forget_before();
+    backup::forget_before();
     let port = listener.local_addr().map_err(|e| e.to_string())?.port();
-    let (config, lost) =
-        Config::load().map_err(|e| format!("Could not read the settings: {e}. Nothing was changed: close whatever is using them and open the app again."))?;
+    let (config, lost) = Config::load().map_err(|e| told(SETTINGS_TAKEN).replace("{reason}", &e.to_string()))?;
     let (actions, pending) = std::sync::mpsc::sync_channel(50);
     let mut state = State::new(config, actions);
     state.access = access;
     state.port = port;
     state.no_speakers = o.server;
     let state: &'static State = Box::leak(Box::new(state));
+    _ = STATE.set(state);
     if let Some(lost) = lost {
         state.failure(&lost);
     }

@@ -72,6 +72,8 @@ data: {"blocked":false,"count":3,"diamonds":15,"gift":"Rose","gift_id":5655,"gif
 | `raffle` | Un sorteo eligió a alguien | `nick` |
 | `auction` | Terminó una subasta | `item`; `nick` y `diamonds` de quien ganó, vacío y 0 si nadie envió nada |
 | `quiz` | Alguien ganó una ronda de un juego de chat | `nick`, `answer` |
+| `poll` | Se cerró una encuesta | `option`: la más votada, `null` si hubo empate; `percent`. Sin votos no llega |
+| `button` | Se pulsó uno de los botones propios del panel | `name` |
 | `prediction` | Se dio la respuesta correcta de una encuesta | `answer`, `count` |
 | `race` | Alguien ganó la carrera de canicas | `nick` |
 | `battle` | Empezó o terminó una batalla de TikTok | `ended`; `sides`: cada lado con `nick`, `points` y `ours` |
@@ -122,8 +124,8 @@ es que la conexión se cortó.
 | `/quit` | | Cierra la app. Solo desde su propia computadora |
 | `/reset` | | Guarda las cuentas del directo en el historial y empieza de cero |
 | `/timer` | | Lo inicia o lo pausa. `/timer-set` con `{"seconds": 5400}` pone el tiempo exacto, y con `{"add": -60}` lo cambia. También `/timer-more` y `/timer-less` (5 minutos) y `/timer-reset` |
-| `/raffle` | `{"word":"yo"}` | Abre un sorteo. `/winner` elige a alguien y `/raffle-remove` lo quita |
-| `/poll` | `{"question":"¿Qué jugamos?","options":["Ajedrez","Damas"]}` | De 2 a 9 opciones. Se vota en el chat con el número o el texto exacto. Después, `/poll-close` y `/poll-remove` |
+| `/raffle` | `{"word":"yo"}` | Abre un sorteo. `/winner` elige a alguien, nunca dos veces a la misma persona, y `/raffle-remove` lo quita. `/raffle-close` deja de recibir gente y `/raffle-reopen` la recibe otra vez |
+| `/poll` | `{"question":"¿Qué jugamos?","options":["Ajedrez","Damas"],"minutes":2}` | De 2 a 9 opciones. Se vota en el chat con el número o el texto exacto. Con `minutes` se cierra sola. Después, `/poll-close` y `/poll-remove` |
 | `/poll-answer` | `{"option":1,"points":50}` | Para predicciones: dice cuál opción era la correcta, cierra la votación y da esos puntos a quien la eligió, si están activados. Participar no cuesta nada |
 | `/wheel` | | Gira la ruleta del panel. Si ya está girando, espera turno |
 | `/duel` | `{"teams":[{"name":"Rojo"},{"name":"Azul","gift":"Rose"}],"minutes":3}` | Dos equipos compiten con regalos, hasta 24 horas. Después, `/duel-end` y `/duel-remove` |
@@ -131,9 +133,14 @@ es que la conexión se cortó.
 | `/quiz` | `{"game":"word"}` | Un juego de chat: `word` (palabra oculta), `letters` (letras revueltas), `number` (adivina el número), `sum` (cuentas) o `questions` (tus preguntas). Gana quien responde primero, y sigue otra ronda. Después, `/quiz-end` y `/quiz-remove` |
 | `/credits` | | Empieza los créditos del final, o los para |
 | `/race` | `{"word":"corre"}` | Una carrera de canicas: entran las primeras 30 personas que escriban la palabra. Después, `/race-start` y `/race-remove` |
-| `/points` | `{"id":"100","give":50}` | Da puntos a esa persona; con un número negativo, se los quita |
-| `/counter` | `{"name":"Muertes","add":1}` | Suma a ese contador; con un número negativo, le resta, y con `{"value":0}` lo deja ahí. `/counter-new` y `/counter-delete`, con `name` |
-| `/profile-use` | `{"name":"Cantar"}` | Cambia a ese perfil. `/profile-save` guarda los ajustes actuales con ese nombre, y `/profile-delete` lo borra |
+| `/points` | `{"id":"100","give":50}` | Da puntos a esa persona; con un número negativo, se los quita. `/points-reset` borra los de todos, y `/points-undo` los devuelve |
+| `/counter` | `{"name":"Muertes","add":1}` | Suma a ese contador; con un número negativo, le resta, y con `{"value":0}` lo deja ahí. `/counter-new`, que admite también su valor (`value`) y su lugar en la lista (`at`), y `/counter-delete`, con `name` |
+| `/button` | `{"name":"Aplauso"}` | Pulsa ese botón del panel. `heard` dice si algo va a sonar |
+| `/test-rule` | `{"rule":0}` | Prueba esa regla, por su lugar en los ajustes, sin contar nada. Admite `message`. `instead` es la que iría primero en un directo, o `null` |
+| `/again` | `{"n":12}` | Lee esa línea del chat del panel y muestra su alerta otra vez |
+| `/song-first` | `{"n":3}` | Pone esa canción pedida antes que las demás |
+| `/profile-use` | `{"name":"Cantar"}` | Cambia a ese perfil. `/profile-save` guarda los ajustes actuales con ese nombre, o lo que traiga `profile`, y `/profile-delete` lo borra |
+| `/restore-undo` | | Devuelve lo que cambió la última copia importada |
 | `/factory-settings` | | Deja los ajustes como venían, menos el usuario, el idioma y a quién y qué se bloquea |
 | `/obs-scene`, `/obs-show`, `/obs-hide`, `/obs-mute` | `{"value":"Juego"}` | Con OBS conectado: va a esa escena, muestra u oculta esa fuente, o silencia ese audio y lo activa |
 | `/obs-clip`, `/obs-stream`, `/obs-record` | | Guarda un clip, empieza a transmitir o empieza a grabar. `/obs-stream-stop` y `/obs-record-stop` paran |
@@ -146,7 +153,7 @@ empieza por `!` ejecuta además el comando, como `!cancion` o `!puntos`, para pr
 «Test», o lo que diga `who`, y tiene todos los roles.
 
 Las órdenes sin datos también se pueden dar con el propio programa, por ejemplo desde un botón de Stream
-Deck: `cenzontle-live --command skip`. Si la app tiene contraseña, se añade `--password` o se pone en la
+Deck: `cenzontle-live --command skip`. Las de OBS, `button` y `profile-use` llevan un nombre: `--command "button Aplauso"`. Si la app tiene contraseña, se añade `--password` o se pone en la
 variable `TTS_PASSWORD`. En AutoHotkey 2:
 
 ```
@@ -187,8 +194,8 @@ son de los overlays.
 | `goals` | `[{"current":110,"goal":0,"helped":[],"what":"diamonds"},{"current":30,"goal":0,"helped":[],"what":"likes"},{"current":2,"goal":0,"helped":[],"what":"followers"}]` y, por cada regalo con meta, `{"current":4,"goal":50,"helped":[],"name":"Rosa","what":"gift"}`. `helped`: ya cumplida, los tres que más ayudaron. |
 | `viewers` | `117` |
 | `timer` | `{"remaining":3596802,"running":true}`, en milisegundos |
-| `raffle` | `{"open":true,"participants":0,"winner":"","word":"me"}` |
-| `poll` | `{"open":true,"options":[{"text":"Chess","votes":0},{"text":"Checkers","votes":1}],"question":"What do we play?","right":null}`. `right` es la posición de la respuesta correcta, desde 0 |
+| `raffle` | `{"open":true,"participants":3,"left":2,"winner":"Ana","winners":["Ana"],"word":"yo"}`. `left`: quienes todavía pueden ganar. `winners`: los últimos |
+| `poll` | `{"open":true,"options":[{"text":"Chess","votes":0},{"text":"Checkers","votes":1}],"question":"What do we play?","right":null,"t":55000}`. `right` es la posición de la respuesta correcta, desde 0. `t`: milisegundos que quedan, o `null` si no se cierra sola |
 | `wheel` | `{"n":1,"nick":"Ana","options":["Sing","Dance"],"result":1,"t":5576}`. `result` es la posición en `options`, y `t` los milisegundos desde que empezó: se para en 5000. `null` si está quieta |
 | `duel` | `{"open":true,"t":174396,"teams":[{"gift":"","members":4,"name":"Red","total":0},{"gift":"Rose","members":2,"name":"Blue","total":5}]}`. `t`: milisegundos que quedan. `null` si no hay |
 | `auction` | `{"item":"A drawing","open":true,"t":114395,"top":[{"nick":"Ana","photo":"","value":5}]}`. `null` si no hay |
@@ -212,6 +219,8 @@ son de los overlays.
 
 `GET /config` y `GET /panel`, solo con permiso para todo, son del panel. Solo dos de sus campos están pensados para otros:
 `can_visit` y `robot`, [explicados arriba](#cuando-tiktok-quiere-comprobar-que-hay-una-persona).
+
+`GET /profiles`, solo con permiso para todo: `{"names":["Cantar"],"used":"Cantar","changed":false}`. Con `?name=Cantar`, lo que guarda ese.
 
 `GET /points?q=ana&n=20`, solo con permiso para todo: las personas con puntos cuyo nick o @usuario contenga ese texto, o las que
 más tienen si va vacío. `n` es cuántas, hasta 1000. `blocked` dice si esa persona está bloqueada.

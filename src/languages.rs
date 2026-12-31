@@ -254,7 +254,7 @@ mod tests {
                 for piece in phrase.as_str().unwrap().split('{').skip(1) {
                     let word = piece.split(['}', '|']).next().unwrap();
                     // The ones of the games are filled in apart.
-                    let of_games = ["points", "result", "team", "item", "answer", "other", "command"].contains(&word);
+                    let of_games = ["points", "result", "team", "item", "option", "percent", "answer", "other", "command"].contains(&word);
                     assert!(variable(word).is_some() || of_games, "{code}, {name}: {word}");
                 }
             }
@@ -307,6 +307,48 @@ mod tests {
         }
     }
 
+    /// What the app writes, in English, is translated by the pages: see `fromApp`.
+    #[test]
+    fn what_the_app_says_is_translated() {
+        /// For whoever writes programs or commands; and a joke that is in Spanish.
+        const NOT_SEEN: [&str; 2] = ["Send the body with Content-Length: ", "Hola, amigos de YouTube."];
+        let holes = |text: &str| -> String {
+            let mut parts = text.split('{');
+            let first = parts.next().unwrap_or_default().to_string();
+            parts.fold(first, |all, p| all + "{}" + p.split_once('}').map_or(p, |(_, after)| after))
+        };
+        let mut es: Vec<_> = group("es", "texts").keys().map(|k| holes(k)).collect();
+        // The usual phrases, which each language has as its own.
+        es.extend(group("en", "phrases").values().filter_map(Value::as_str).map(holes));
+        let known = |text: &str| es.iter().any(|k| k == text);
+        // The reason goes after a colon, and is translated apart.
+        let in_parts =
+            |text: &str| text.split_once(": ").is_some_and(|(what, why)| (what == "{}" || known(&format!("{what}: {{}}"))) && (why == "{}" || known(why)));
+        let (mut seen, mut missing) = (0, vec![]);
+        for file in std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/src")).unwrap().map(|f| f.unwrap().path()) {
+            let Some(code) = std::fs::read_to_string(&file).ok().filter(|_| file.extension().is_some_and(|e| e == "rs")) else { continue };
+            // On Windows, git ends the lines its own way.
+            let code = code.replace('\r', "");
+            let code = code.split("\n#[cfg(test)]\nmod ").next().unwrap();
+            // What is only for a console, or for the one who opens the app from there.
+            let console = file.ends_with("lib.rs") || file.ends_with("android.rs");
+            let lines = code.lines().map(str::trim).filter(|l| !l.starts_with("//") && !l.contains("console(") && (!console || l.contains("told(")));
+            for text in lines.flat_map(|l| l.split('"').skip(1).step_by(2)) {
+                let words = text.split(' ').count();
+                let sentence = words > 1 && text.ends_with(['.', '…', '?', '!']) || words > 3 && text.ends_with("}") || text.ends_with("})");
+                if !sentence || !text.starts_with(|c: char| c.is_uppercase() || c == '{' || c == '“') || NOT_SEEN.iter().any(|n| text.starts_with(n)) {
+                    continue;
+                }
+                let text = holes(text);
+                if text.contains(char::is_alphabetic) && !known(&text) && !in_parts(&text) {
+                    missing.push(format!("{}: {text}", file.file_name().unwrap().display()));
+                }
+                seen += 1;
+            }
+        }
+        assert!(missing.is_empty() && seen > 150, "of {seen}, not translated: {missing:#?}");
+    }
+
     #[test]
     fn pages_are_translated() {
         let es = group("es", "texts");
@@ -318,6 +360,7 @@ mod tests {
             include_str!("web/pages.js"),
             include_str!("web/songs.js"),
             include_str!("web/games.js"),
+            include_str!("web/scene.js"),
             include_str!("web/people.js"),
             include_str!("web/copies.js"),
         ];

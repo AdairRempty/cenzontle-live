@@ -6,6 +6,8 @@ use std::collections::BTreeMap;
 
 /// What a shortcut can do. The first four have one from the start.
 pub const COMMANDS: [&str; 8] = ["pause", "skip", "clear", "mute", "timer", "winner", "wheel", "credits"];
+/// And one of the buttons of whoever streams, with its name after this.
+pub const BUTTON: &str = "button ";
 const MODIFIERS: [&str; 3] = ["ctrl", "alt", "shift"];
 
 pub fn usual() -> BTreeMap<String, String> {
@@ -29,12 +31,13 @@ fn parts(keys: &str) -> Option<([bool; 3], &str, u16)> {
     fits.then_some((held, key, code))
 }
 
-/// Leaves out what can't be a shortcut and the second one with the same keys.
-pub fn normalize(shortcuts: &mut BTreeMap<String, String>) {
+/// Leaves out what can't be a shortcut and the second one with the same keys. `button`: whether there is one with that name.
+pub fn normalize(shortcuts: &mut BTreeMap<String, String>, button: impl Fn(&str) -> bool) {
     let mut taken = vec![];
     shortcuts.retain(|command, keys| {
         let written = keys.to_lowercase();
-        let Some((held, key, _)) = parts(&written).filter(|_| COMMANDS.contains(&command.as_str())) else { return false };
+        let exists = COMMANDS.contains(&command.as_str()) || command.strip_prefix(BUTTON).is_some_and(&button);
+        let Some((held, key, _)) = parts(&written).filter(|_| exists) else { return false };
         *keys = MODIFIERS.iter().zip(held).filter(|(_, h)| *h).map(|(m, _)| *m).chain([key]).collect::<Vec<_>>().join("+");
         let free = !taken.contains(keys);
         taken.push(keys.clone());
@@ -102,7 +105,7 @@ mod tests {
     fn they_are_kept_in_order_and_without_repeating() {
         let mut usual = usual();
         let before = usual.clone();
-        normalize(&mut usual);
+        normalize(&mut usual, |_| false);
         assert_eq!(usual, before);
         let mut mine = BTreeMap::from([
             ("clear".to_string(), "Shift + Ctrl + K".to_string()),
@@ -110,9 +113,11 @@ mod tests {
             ("skip".into(), String::new()),
             ("wheel".into(), "f9".into()),
             ("quit".into(), "f10".into()),
+            ("button Applause".into(), "F11".into()),
+            ("button Gone".into(), "f12".into()),
         ]);
-        normalize(&mut mine);
-        assert_eq!(mine, BTreeMap::from([("clear".into(), "ctrl+shift+k".into()), ("wheel".into(), "f9".into())]));
+        normalize(&mut mine, |name| name == "Applause");
+        assert_eq!(mine, BTreeMap::from([("button Applause", "f11"), ("clear", "ctrl+shift+k"), ("wheel", "f9")].map(|(c, k)| (c.into(), k.into()))));
     }
 
     #[test]

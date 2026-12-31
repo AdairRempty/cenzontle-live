@@ -23,7 +23,7 @@ async function saved(what, condition) {
 const lost = (sent, kept, path = '') => typeof sent !== 'object' || !sent ? []
   : Object.keys(sent).flatMap(k => kept?.[k] === undefined ? [`${path}.${k}`] : lost(sent[k], kept[k], `${path}.${k}`));
 /** What only comes sometimes. */
-const OPTIONAL = /\.(hidden|across|down|id|name|drawing|photo|text|speech|platform)$|\.platforms\.\w+$/;
+const OPTIONAL = /\.(hidden|across|down|frame|id|name|drawing|photo|text|speech|platform)$|\.platforms\.\w+$/;
 /** In the page: notes down every piece of data it asks for and the app does not send. */
 function strict() {
   const seen = new Set();
@@ -56,7 +56,7 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
     await p.addInitScript(strict);
     p.on('pageerror', e => errors.push(`${address}: ${e.message}`));
     // The browser may pick a connection the app has just closed: the pages ask again by themselves.
-    p.on('console', m => m.type() === 'error' && !m.text().includes('ERR_SOCKET_NOT_CONNECTED') && errors.push(`${address}: ${m.text()}`));
+    p.on('console', m => m.type() === 'error' && !m.text().includes('ERR_SOCKET_NOT_CONNECTED') && errors.push(`${address}: ${m.text()} ${m.location().url}`));
     // The simulated pictures do not exist: whatever is not from the app gets an empty one.
     await p.route(url => url.origin !== U, r => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg"/>' }));
     await p.exposeFunction('noted', u => unknown.add(u));
@@ -161,6 +161,16 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   await tested;
   await saved('the message has where to show up', c => c.scene.shape === 'wide' && c.scene.order.join() === 'feed');
   await next();
+  await on('more');
+  ok('without TikTok there are no gifts or goals to talk about', await novice.textContent('#step-number') === '7 / 7');
+  // With TikTok there are.
+  for (let i = 0; i < 6; i++) await novice.click('#guide-back');
+  await on('account');
+  await novice.click('#guide-platforms [data-platform=tiktok]');
+  ok('choosing it is enough to have them', await novice.textContent('#step-number') === '1 / 9');
+  await novice.fill('#guide-username', 'ana');
+  await next();
+  for (let i = 0; i < 5; i++) await novice.click('#guide-skip');
   await on('alerts');
   const given = novice.waitForRequest(U + '/simulate');
   await novice.click('#guide-gift');
@@ -294,13 +304,13 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   await go(p, 'alerts');
   await p.locator('#rules section').first().waitFor();
   ok('many rules are kept by what they are for', (await p.locator('#rules h4').allTextContents()).join() === 'Gift (45),Follower (1)');
-  ok('the cheapest first, saying what sounds', /^Gift · ≥ 600 · meme-44$/.test(await p.locator('#rules summary').first().textContent()) && /meme-00, meme-01, meme-02 \+2$/.test(await p.locator('#rules summary').last().textContent()));
+  ok('the cheapest first, saying what sounds', /^Any gift · ≥ 600 · meme-44$/.test(await p.locator('#rules summary').first().textContent()) && /meme-00, meme-01, meme-02 \+2$/.test(await p.locator('#rules summary').last().textContent()));
   ok('the closed ones weigh nothing', !await p.locator('#rules :is(select, input)').count());
   await p.locator('#rules summary').first().click();
   ok('and they are filled in on opening', await p.locator('#rules [data-rule="44"] [data-key=min]').inputValue() === '600' && await p.locator('#rules .chips li').count() === 1);
   await p.locator('#rules summary').first().click();
   await p.fill('#rule-search', 'meme 07');
-  ok('a rule can be looked for', (await p.locator('#rules summary:visible').allTextContents()).join() === 'Gift · ≥ 4300 · meme-07' && await p.locator('#rules h4:visible').count() === 1);
+  ok('a rule can be looked for', (await p.locator('#rules summary:visible').allTextContents()).join() === 'Any gift · ≥ 4300 · meme-07' && await p.locator('#rules h4:visible').count() === 1);
   await p.fill('#rule-search', 'nothing like it');
   ok('and it says when there is none', await p.textContent('#rules-none') === 'No results.');
   await p.fill('#rule-search', '');
@@ -479,14 +489,18 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   await p.locator('#duel input').nth(0).fill('Red');
   await p.click('#duel button >> nth=0');
   ok('a duel needs both teams', await p.waitForSelector('#notice:not([hidden])').then(n => n.innerText()).then(t => t.includes('different name')));
-  errors.splice(errors.findIndex(e => e.includes('400')), 1); // the browser notes down the refusal just asked for
+  // The browser notes down the refusal just asked for, maybe a moment later.
+  const refusal = () => errors.findIndex(e => e.includes('400') && e.endsWith('/duel'));
+  for (let i = 0; i < 60 && refusal() < 0; i++) await pause(50);
+  assert(refusal() >= 0, 'the refusal was noted down');
+  errors.splice(refusal(), 1);
   await p.locator('#duel input').nth(2).fill('Blue');
   await p.locator('#duel input').nth(3).fill('Rose');
   await p.locator('#duel input').nth(3).press('Enter');
-  await p.waitForFunction(() => /Red – Blue · 00:0/.test(document.querySelector('#duel [role=status]').textContent));
+  await p.waitForFunction(() => /Red – Blue · 00:0/.test(document.querySelector('#duel-state').textContent));
   await p.locator('#auction input').nth(0).fill('A drawing');
   await p.locator('#auction input').nth(0).press('Enter');
-  await p.waitForFunction(() => /A drawing · 00:0/.test(document.querySelector('#auction [role=status]').textContent));
+  await p.waitForFunction(() => /A drawing · 00:0/.test(document.querySelector('#auction-state').textContent));
   console.log('ok: a duel and an auction are opened');
   await p.locator('#poll-right summary').click();
   await p.selectOption('#poll-right select', { label: '2. Azul' });
@@ -514,9 +528,11 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   await p.click('[aria-label="One more: Deaths"]');
   await p.waitForFunction(() => document.querySelector('#counters input[type=number]').value === '1');
   // With settings from elsewhere halfway: what is being added must not vanish when they arrive.
-  let arrive;
-  const halfway = new Promise(r => arrive = r), requested = new Promise(r => p.route('**/config', async route => { r(); await halfway; await route.continue(); }, { times: 1 }));
   await p.evaluate(() => document.activeElement.blur());
+  await p.waitForFunction(() => panel.config === version); // the counter has already arrived
+  let arrive, isAsked;
+  const halfway = new Promise(r => arrive = r), requested = new Promise(r => isAsked = r);
+  await p.route('**/config', async route => { isAsked(); await halfway; await route.continue(); }, { times: 1 });
   await fetch(U + '/config', { method: 'POST', headers: { 'X-Panel': '1' }, body: JSON.stringify({ like_goal: 777 }) });
   await requested;
   await p.click('#new-gift-goal');
@@ -531,9 +547,10 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   await go(p, 'settings');
   await p.fill('#profile-name', 'Singing');
   await p.locator('#profile-name').press('Enter');
-  await p.waitForSelector('[aria-label="Use: Singing"]');
+  await p.waitForSelector('[aria-label="Delete: Singing"]');
+  await p.locator('#profile-name').blur(); // while something is typed, what changes elsewhere waits
   await fetch(U + '/config', { method: 'POST', headers: { 'X-Panel': '1' }, body: JSON.stringify({ volume: 31, ignored_users: ['@troll'] }) });
-  await p.click('[aria-label="Use: Singing"]');
+  await p.click('[aria-label="Discard changes: Singing"]');
   await saved('a profile brings back the settings, but nobody who was blocked', c => c.volume !== 31 && c.ignored_users.includes('@troll'));
   await p.click('#notice-button');
   await saved('changing the profile can be undone', c => c.volume === 31 && c.ignored_users.includes('@troll'));
@@ -750,29 +767,32 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
     await p.check('#shaded');
     for (const m of ['feed', 'viewers', 'raffle', 'alerts']) await p.selectOption('#add-layer', m);
     await saved('what is added has a place, and nothing covers anything', c => {
-      const all = Object.values(c.scene.places);
+      const all = Object.values(c.scene.places).map(o => o.frame);
       return all.length === 4 && all.every((a, i) => all.slice(i + 1).every(b => a.x + a.wide <= b.x || b.x + b.wide <= a.x || a.y + a.tall <= b.y || b.y + b.tall <= a.y));
     });
     // The last one no longer fits.
-    const seen = Object.entries((await config()).scene.places).filter(([m, a]) => m !== 'alerts' && !(a.x >= 7 && a.x + a.wide <= 93 && a.y >= 9 && a.y + a.tall <= 70));
+    const seen = Object.entries((await config()).scene.places).filter(([m, { frame: a }]) => m !== 'alerts' && !(a.x >= 76 && a.x + a.wide <= 1004 && a.y >= 173 && a.y + a.tall <= 1344));
     ok(`nor is it where TikTok writes: ${JSON.stringify(seen)}`, seen.length === 0);
     const together = await open('en-US', 1080, 1920, '/overlay?m=scene'), asked = new Set();
     await together.waitForFunction(() => /Ana|Beto/.test(frames.feed?.document.body?.innerText) && /\d/.test(frames.viewers?.document.body?.innerText));
     together.on('request', r => r.url().includes('/state?') && asked.add(new URL(r.url()).searchParams.get('m')));
     await pause(1600);
     ok(`one page asks for all of them: ${[...asked]}`, asked.size === 1 && asked.has('scene'));
-    // What is inside grows with its box.
-    const letters = () => together.evaluate(() => parseFloat(frames.viewers.document.documentElement.style.getPropertyValue('--size')));
-    const usual = await letters();
-    await together.evaluate(() => { const f = frameOf('viewers'); f.style.width = '80%'; f.style.height = '30%'; });
+    const send = (where, d) => fetch(U + where, { method: 'POST', headers: { 'X-Panel': '1' }, body: JSON.stringify(d ?? {}) });
+    // What was placed before 1.2.5: its letters grow and shrink with its room.
+    const letters = () => together.evaluate(() => parseFloat(frames.viewers.document.documentElement.style.getPropertyValue('--size'))), usual = await letters(), now = (await config()).scene;
+    const inRoom = (wide, tall) => send('/config', { scene: { ...now, places: { ...now.places, viewers: { x: 10, y: 60, wide, tall } } } });
+    await inRoom(80, 30);
     await together.waitForFunction(s => parseFloat(frames.viewers.document.documentElement.style.getPropertyValue('--size')) > s * 1.4, usual);
-    console.log(`ok: with a larger box the letters grow, from ${usual} to ${await letters()} px`);
-    await together.evaluate(() => { const f = frameOf('viewers'); f.style.width = '20%'; f.style.height = '6%'; });
+    console.log(`ok: with a larger room the letters grow, from ${usual} to ${await letters()} px`);
+    await inRoom(20, 6);
     await together.waitForFunction(s => parseFloat(frames.viewers.document.documentElement.style.getPropertyValue('--size')) < s * .7, usual);
     console.log(`ok: and with a smaller one they shrink, to ${await letters()} px`);
+    await send('/config', { scene: now });
+    await together.waitForFunction(s => parseFloat(frames.viewers.document.documentElement.style.getPropertyValue('--size')) === s, usual);
+    console.log('ok: with a frame of its own, they are those that were chosen');
     // Whoever has nothing to show is not even loaded. It wakes up for what comes, and goes back to sleep.
     const loaded = m => together.evaluate(m => !!frames[m], m);
-    const send = (where, d) => fetch(U + where, { method: 'POST', headers: { 'X-Panel': '1' }, body: JSON.stringify(d ?? {}) });
     await send('/raffle-remove');
     await pause(800);
     await together.reload();
@@ -798,92 +818,34 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
     await together.waitForFunction(() => !Object.keys(places).includes('song'));
     await send('/raffle', { word: 'otra yo' });
     await together.waitForFunction(() => frames.raffle?.document.body?.innerText.includes('otra')); // left open: it is looked at again further down
-    const inScene = m => together.evaluate(m => { const r = document.querySelector(`iframe[name=${m}]`).getBoundingClientRect(); return [r.x / innerWidth, r.y / innerHeight, r.width / innerWidth].map(n => Math.round(100 * n)); }, m);
-    await p.locator('.piece[data-m=viewers]').click();
-    const slider = k => p.getByRole('slider', { name: { wide: 'Wide', x: 'Left', y: 'Top' }[k] });
-    await slider('wide').press('End');
-    await saved('the keyboard makes it wider, without leaving the scene', c => c.scene.places.viewers.wide === 100 && c.scene.places.viewers.x === 0);
-    await slider('wide').fill('40');
-    await saved('and narrower', c => c.scene.places.viewers.wide === 40);
-    const area = await p.locator('.stage').boundingBox();
-    const dragBy = async (x, y, dx, dy) => {
-      await p.mouse.move(x, y);
-      await p.mouse.down();
-      await p.mouse.move(x + dx * area.width / 100, y + dy * area.height / 100, { steps: 4 });
-      await p.mouse.up();
-    };
-    // The frame is around what is seen, here and in the live, and not around its room: with empty space, it would not get to the edges.
-    const shownAt = (page, m) => page.evaluate(m => {
+    // How it is dragged, stretched and undone is in editor.js.
+    const number = name => p.locator('#chosen').getByRole('spinbutton', { name, exact: true }), chosen = m => p.click(`#layers [data-layer=${m}][data-act=choose]`);
+    await chosen('viewers');
+    await number('Wide').fill('5000');
+    await number('Wide').press('Enter');
+    await saved('a number that is too large does not take it out of the scene', c => c.scene.places.viewers.frame.wide === 1080 && c.scene.places.viewers.frame.x === 0);
+    await p.click('#hug');
+    await saved('and its width goes back to that of its content', c => c.scene.places.viewers.frame.wide < 500);
+    /** Where something is seen in the live, in %. */
+    const inScene = m => together.evaluate(m => {
       const f = document.querySelector(`iframe[name=${m}]`), o = f.getBoundingClientRect(), r = f.contentDocument.getElementById(m).getBoundingClientRect();
-      return [(o.x + r.x) / innerWidth, (o.y + r.y) / innerHeight, r.width / innerWidth, r.height / innerHeight].map(n => 100 * n);
+      return [(o.x + r.x) / innerWidth, (o.y + r.y) / innerHeight, r.width / innerWidth].map(n => 100 * n);
     }, m);
-    const frameAt = m => p.locator(`.piece[data-m=${m}]`).evaluate(e => ['left', 'top', 'width', 'height'].map(k => parseFloat(e.style[k])));
-    /** Until the live agrees. */
-    const ends = async (what, m, right) => {
-      let now, frame;
-      for (let i = 0; i < 40; i++) {
-        [now, frame] = [await shownAt(together, m), await frameAt(m)];
-        if (right(now) && now.every((n, k) => Math.abs(n - frame[k]) < 1)) return console.log('ok: ' + what);
-        await pause(150);
-      }
-      ok(`${what}: ${now} in the live, ${frame} in the panel`, false);
-    };
-    const close = (a, b, far = 1.6) => Math.abs(a - b) <= far;
-    const high = Number(await slider('y').inputValue());
-    await slider('y').press('ArrowRight');
-    await ends('and moves it', 'viewers', ([, y]) => close(y, high + 1, .6));
-    await slider('x').press('End');
-    await ends('up to the edge', 'viewers', ([x, , wide]) => close(x + wide, 100));
     await p.selectOption('#add-layer', 'gifters');
-    for (const m of ['viewers', 'gifters']) {
-      await together.waitForFunction(m => frameOf(m)?.contentDocument.getElementById(m)?.childNodes.length, m);
-      const piece = p.locator(`.piece[data-m=${m}]`), middle = async () => { const r = await piece.boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
-      await p.click(`#layers [data-layer=${m}][data-act=choose]`);
-      await piece.scrollIntoViewIfNeeded();
-      Object.assign(area, await p.locator('.stage').boundingBox());
-      await dragBy(...await middle(), 100, 100);
-      await ends(`${m} gets to the right and to the bottom`, m, ([x, y, wide, tall]) => close(x + wide, 100) && close(y + tall, 100));
-      await dragBy(...await middle(), -100, -100);
-      await ends(`${m} gets to the left and to the top`, m, ([x, y]) => close(x, 0) && close(y, 0));
-      await dragBy(...await middle(), 30, 20);
-      await ends(`${m} stays where it is left`, m, ([x, y]) => close(x, 31) && close(y, 20.6));
-      const was = await shownAt(together, m), corner = await piece.locator('i[data-side=se]').boundingBox();
-      await dragBy(corner.x + corner.width / 2, corner.y + corner.height / 2, was[2] * .4, was[3] * .4);
-      await ends(`${m} grows by a corner, and the opposite one stays`, m, ([x, y, wide, tall]) => close(x, was[0]) && close(y, was[1]) && close(wide, was[2] * 1.4, 4) && close(tall, was[3] * 1.4, 4));
-      await p.waitForFunction(() => essence(config.scene) === essence(savedOne.scene));
-      const full = (await shownAt(together, m))[2] / ((await config()).scene.places[m].wide - 2400 / 1080);
-      ok(`${m} can be stretched by a side only if it takes all of its room: ${full.toFixed(2)}`, await piece.locator('i[data-side=e]').isVisible() === full > .96);
-    }
+    await p.waitForFunction(() => shownAt('gifters') && !added);
     // A picture that arrives late, letters that finish loading: what is seen changes size without a new piece of data.
     const late = await p.evaluate(async () => {
       const f = [...stage.querySelector('iframe').contentDocument.querySelectorAll('iframe')].find(f => f.name === 'gifters');
       f.contentDocument.getElementById('gifters').style.paddingRight = '90px';
       for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
-      return Math.abs(parseFloat(document.querySelector('.piece[data-m=gifters]').style.width) - shownAt('gifters').wide);
+      return Math.abs(parseFloat(document.querySelector('.piece[data-m=gifters]').style.width) - shownAt('gifters').wide / 10.8);
     });
-    ok(`the frame follows what changes size by itself: ${late.toFixed(2)}`, late < .5);
+    ok(`the frame follows what changes size by itself: ${late.toFixed(2)}`, late < .1);
     await p.locator('#layers .chosen').getByRole('button', { name: 'Remove' }).click();
     await saved('and it is taken out', c => !c.scene.places.gifters);
-    // The chat uses all of its room: by each corner and each side, the opposite one stays where it was.
-    const chatWas = (await config()).scene.places.feed;
-    await p.evaluate(() => { Object.assign(config.scene.places.feed, { x: 25, y: 40, wide: 40, tall: 20 }); chooseLayer('feed'); return save(); });
-    const piece = p.locator('.piece[data-m=feed]');
-    await piece.scrollIntoViewIfNeeded();
-    Object.assign(area, await p.locator('.stage').boundingBox());
-    for (const [side, dx, dy] of [['nw', -.1, -.05], ['s', 0, .1], ['e', -.08, 0], ['n', 0, .06], ['w', .05, 0], ['se', .06, .05], ['ne', -.05, -.04], ['sw', -.06, .04]]) {
-      const was = (await config()).scene.places.feed, grab = await piece.locator(`i[data-side=${side}]`).boundingBox(), x = grab.x + grab.width / 2, y = grab.y + grab.height / 2;
-      await p.mouse.move(x, y);
-      await p.mouse.down();
-      await p.mouse.move(x + dx * area.width, y + dy * area.height, { steps: 4 });
-      await p.mouse.up();
-      const near = (a, b) => Math.abs(a - b) <= 1, [left, top] = [side.includes('w') ? 100 * dx : 0, side.includes('n') ? 100 * dy : 0];
-      const wide = (side.includes('e') ? 100 * dx : 0) - left, tall = (side.includes('s') ? 100 * dy : 0) - top;
-      await saved(`stretched by ${side}`, ({ scene: { places: { feed: v } } }) => near(v.x, was.x + left) && near(v.y, was.y + top) && near(v.wide, was.wide + wide) && near(v.tall, was.tall + tall)
-        && (left || v.x === was.x) && (top || v.y === was.y) && JSON.stringify(v) !== JSON.stringify(was));
-    }
-    await p.evaluate(was => { config.scene.places.feed = was; Object.assign(config.scene.places.viewers, { x: 50, y: 42, wide: 40, tall: 10 }); paint(); return save(); }, chatWas);
+    await p.evaluate(() => { Object.assign(frameOn('viewers'), { x: 540, y: 806 }); return commit(); });
     await pause(1000);
-    ok('it moves on screen without a new link', Math.abs((await inScene('viewers'))[0] - 50) <= 1);
+    ok(`it moves on screen without a new link: ${await inScene('viewers')}`, Math.abs((await inScene('viewers'))[0] - 50) <= 1);
     const size = () => together.evaluate(() => parseFloat(frames.viewers.getComputedStyle(frames.viewers.document.body).fontSize)), whole = await size();
     await together.setViewportSize({ width: 540, height: 960 });
     await pause(300);
@@ -913,12 +875,13 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
     await saved('and by dragging it, to the front', c => c.scene.order[0] === 'feed');
     await pause(1200);
     ok('the live follows the same order', await height('feed') > await height('viewers'));
-    const from = (await config()).scene.places.feed.y;
+    const from = (await config()).scene.places.feed.frame.y;
     await p.locator('.piece[data-m=feed]').press('Shift+ArrowDown');
     await p.locator('.piece[data-m=feed]').press('ArrowUp');
-    await saved('the arrows move it, and further with Shift', c => c.scene.places.feed.y === from + 9);
+    await saved('the arrows move it, and further with Shift', c => c.scene.places.feed.frame.y === from + 9);
+    const { frame } = (await config()).scene.places.viewers;
     await layer('viewers', 'hide');
-    await saved('one can be hidden without losing its place', c => c.scene.places.viewers.hidden && c.scene.places.viewers.wide === 40);
+    await saved('one can be hidden without losing its place', c => c.scene.places.viewers.hidden && JSON.stringify(c.scene.places.viewers.frame) === JSON.stringify(frame));
     await together.waitForFunction(() => !frames.viewers);
     ok('hidden, it is not even in the live', await p.locator('.piece[data-m=viewers]').count() === 0);
     for (const m of ['credits', 'viewers']) {
@@ -988,7 +951,8 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
   await go(p, 'settings');
   await restoreCopy(all, 'Only the settings');
   await saved('only the settings come back if that is what is chosen', c => JSON.stringify(c) === JSON.stringify(withFiles));
-  ok('and it says which files are missing', /: pipe\.wav, photo\.png$/.test(await p.textContent('#notice')) && !(await inApp('a-pipe.wav')).length);
+  await p.waitForFunction(() => /: pipe\.wav, photo\.png$/.test(document.querySelector('#notice span').textContent));
+  ok('and it says which files are missing', !(await inApp('a-pipe.wav')).length);
   await restoreCopy(again, 'Everything');
   ok('or everything, just as it was', (await inApp('a-pipe.wav')).equals(sound) && (await inApp('a-alone.wav')).equals(other) && (await inApp('a-photo.png')).equals(image));
   // Someone else's, over what is here: nothing of whoever receives it is lost.
@@ -1452,7 +1416,7 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
     quiz: { game: 'questions', text: 'What is the capital of Australia?', answer: null, t: 30000 }, throne: { nick: 'Beto_oficial_mx', photo: '', text: 'Lion', diamonds: 29999 },
     counters: [{ name: 'Deaths', value: 12 }, { name: 'Wins', value: 3 }], gifts: [{ name: 'Rose', min: 0, cost: '', does: 'Spins the wheel' }, { name: 'Lion', min: 100, cost: '', does: 'Dance' }],
     viewers: 12345, timer: { running: false, remaining: 5025000 }, raffle: { open: true, word: 'participate', participants: 1234, winner: '' },
-    poll: { question: 'What do we play?', right: null, options: ['Minecraft', 'Fortnite', 'Roblox'].map(text => ({ text, votes: 40 })) },
+    poll: { question: 'What do we play?', open: true, t: 65000, right: null, options: ['Minecraft', 'Fortnite', 'Roblox'].map(text => ({ text, votes: 40 })) },
     subtitles: { speech: { text: 'Beto says: hello everyone, what a lovely live, greetings from Guadalajara' } }, wheel: { options: ['Dance', 'Sing', 'Nothing'], result: 1, t: 9000, nick: 'Beto_oficial_mx' },
     alerts: [{ n: 1e9, nick: 'Beto_oficial_mx', text: 'Beto_oficial_mx sent 5 Roses!', image: '', photo: '', drawing: cover, seconds: 60, hidden: false }],
   };
@@ -1488,7 +1452,8 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
     const games = {
       duel: [samples.duel, { ...samples.duel, open: false, t: null }], battle: [samples.battle, { ...samples.battle, open: false, t: null }],
       auction: [{ ...samples.auction, top: [] }, samples.auction, { ...samples.auction, open: false, t: null }],
-      raffle: [samples.raffle, { ...samples.raffle, open: false, winner: 'Beto_oficial_mx' }], poll: [samples.poll, { ...samples.poll, open: false, right: 1 }],
+      raffle: [samples.raffle, { ...samples.raffle, open: false }, { ...samples.raffle, open: false, winner: 'Beto_oficial_mx' }],
+      poll: [{ ...samples.poll, t: null }, samples.poll, { ...samples.poll, open: false, t: null }, { ...samples.poll, open: false, t: null, right: 1 }],
       quiz: [{ game: 'word', text: 'M_CK_NGB_RD', between: null, answer: null, winner: null, t: 30000 }, { game: 'word', text: 'M_CK_NGB_RD', between: null, answer: 'MOCKINGBIRD', winner: 'Ana', t: 0 }, { ...samples.quiz, answer: null, winner: null }],
       wheel: [{ ...samples.wheel, t: 0 }, samples.wheel],
       race: [{ word: 'yo', open: true, runners: best.map(({ nick }) => ({ nick, photo: '' })), order: null, t: 0, finished: false }, { word: 'yo', open: false, runners: best.map(({ nick }) => ({ nick, photo: '' })), order: [2, 0, 1, 4, 3], t: 5000, finished: false },

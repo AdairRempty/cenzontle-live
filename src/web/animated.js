@@ -36,19 +36,20 @@ const hop = (e, times = 1) => move(e, [{ transform: "none" }, { transform: "tran
 /** If what changed is a number, it is also noticed. */
 const count = (e, n) => write(e, number(n)) && !parts.isNew && bump(e);
 
-/** Paper, over the whole source. Only when something ends while it is being watched. */
+/** Paper, over the whole source, or in a scene around what is seen. Only when something ends while it is being watched. */
 function party() {
   if (simple) return;
   const paper = el("paper", "");
+  (document.body.classList.contains("placed") ? box : document.body).append(paper);
+  const { offsetWidth: wide, offsetHeight: tall } = paper;
   for (let i = 0; i < 44; i++) {
     const p = el("", ""), x = Math.random() * 100;
     p.style.left = x + "%";
     p.style.background = COLOURS[i % COLOURS.length];
     paper.append(p);
-    p.animate([{ transform: "translateY(-5vh)" }, { transform: `translate(${(Math.random() - .5) * 30}vw, 108vh) rotate(${(Math.random() - .5) * 6}turn)` }],
+    p.animate([{ transform: `translateY(${-.05 * tall}px)` }, { transform: `translate(${(Math.random() - .5) * .3 * wide}px, ${1.08 * tall}px) rotate(${(Math.random() - .5) * 6}turn)` }],
       { duration: 1700 + Math.random() * 1500, delay: Math.random() * 500, easing: "cubic-bezier(.3, .5, .7, 1)", fill: "both" });
   }
-  document.body.append(paper);
   setTimeout(() => paper.remove(), 3800);
 }
 
@@ -124,14 +125,14 @@ Object.assign(paint, {
 
   /** A drum with a ball for each one. The one that comes out has the name of whoever won. */
   raffle(d) {
-    if (!d.open && !d.winner) return clear();
-    const p = made(d.open ? "raffle" : "raffled", () => {
-      const title = el("", ""), big = el("big nick", ""), cage = el("cage", ""), much = el("", ""), b = bird(d.open ? "waits" : "wins");
-      return { title, big, cage, much, all: [title, big, el("drawn", "", b, el("drum", "", cage)), ...d.open ? [much] : []] };
+    if (!d.word) return clear();
+    const out = !d.open && d.winner, p = made(out ? "raffled" : "raffle", () => {
+      const title = el("", ""), big = el("big nick", ""), cage = el("cage", ""), much = el("", ""), b = bird(out ? "wins" : "waits");
+      return { title, big, cage, much, all: [title, big, el("drawn", "", b, el("drum", "", cage)), ...out ? [] : [much]] };
     });
-    write(p.title, t(d.open ? "raffle" : "winner"));
-    write(p.big, d.open ? d.word : d.winner);
-    if (!d.open) {
+    write(p.title, t(out ? "winner" : d.open ? "raffle" : "raffle_closed"));
+    write(p.big, out ? d.winner : d.word);
+    if (out) {
       if (!p.isNew) return;
       p.cage.parentNode.classList.add("out");
       p.cage.append(el("ball", "★"));
@@ -161,9 +162,12 @@ Object.assign(paint, {
       const title = document.createElement("h2");
       const lanes = d.options.map((_, i) => ({ text: el("", ""), bird: bird("", COLOURS[i % COLOURS.length]), run: el("run", ""), crown: el("crown", "👑") }));
       lanes.forEach(l => l.run.append(l.bird, l.crown));
-      return { title, lanes, all: [title, ...lanes.flatMap(l => [l.text, el("lane", "", l.run)])] };
+      const under = el("", "");
+      return { title, lanes, under, all: [title, ...lanes.flatMap(l => [l.text, el("lane", "", l.run)]), under] };
     });
+    clearTimeout(advancing);
     write(p.title, d.question);
+    p.under.replaceChildren(...underPoll(d));
     d.options.forEach((o, i) => {
       const l = p.lanes[i], more = l.votes !== undefined && o.votes > l.votes;
       write(l.text, `${i === d.right ? "✅ " : ""}${i + 1}. ${o.text}: ${Math.round(100 * o.votes / total)}\u00a0% (${number(o.votes)})`);
@@ -250,7 +254,7 @@ Object.assign(paint, {
     const slices = d.options.map((text, i) => {
       const fill = COLOURS[i === n - 1 && i % COLOURS.length === 0 && n > 1 ? 1 : i % COLOURS.length], short = text.length > 16 ? text.slice(0, 15) + "…" : text;
       const shape = n === 1 ? svg("circle", { r: 100, fill }) : svg("path", { d: `M0 0L${at(i * part, 100)}A100 100 0 ${part > 180 ? 1 : 0} 1 ${at((i + 1) * part, 100)}Z`, fill, stroke: "#fff", "stroke-width": 1.5 });
-      return svg("g", {}, shape, svg("text", { transform: `rotate(${(i + .5) * part - 90}) translate(76 0)`, "text-anchor": "end", "dominant-baseline": "central", "font-size": Math.min(11, 460 / 3 / n + 3, 112 / short.length), fill: "#fff" }, short));
+      return svg("g", {}, shape, svg("text", { transform: `rotate(${(i + .5) * part - 90}) translate(76 0)`, "text-anchor": "end", "dominant-baseline": "central", "font-size": Math.min(16, 460 / 3 / n + 3, 112 / short.length), ...EDGED }, short));
     });
     // A pin where each slice begins. With very many they would be a ring.
     const pins = n <= 24 ? slices.map((_, i) => svg("circle", { r: 2.6, fill: "#fff", transform: `translate(${at(i * part, 97)})` })) : [];

@@ -16,10 +16,10 @@ from onnxruntime.quantization import QuantType, quantize_dynamic
 
 voice, folder, address = sys.argv[1], Path(sys.argv[2]), sys.argv[3].rstrip("/")
 catalog = Path(__file__).parent.parent / "src" / "voices.tsv"
-record = next((f for f in (l.split("\t") for l in catalog.read_text().splitlines()) if f[0] == voice and len(f) == 6), None)
+record = next((f for f in (l.split("\t") for l in catalog.read_text().splitlines()) if f[0] == voice and len(f) == 7), None)
 if not record:
     sys.exit(f"«{voice}” is not a standalone voice from {catalog}")
-_, hash, json_hash, url, espeak, speaker = record
+_, _, hash, json_hash, url, espeak, speaker = record
 folder.mkdir(parents=True, exist_ok=True)
 
 
@@ -44,4 +44,5 @@ quantize_dynamic(original, model, weight_type=QuantType.QUInt8, nodes_to_exclude
 original.unlink()
 
 hash = hashlib.sha256(model.read_bytes()).hexdigest()
-print("\nLine for src/voices.tsv:\n" + "\t".join([name, hash, json_hash, f"{address}/{name}", espeak, speaker]))
+megabytes = max(1, round(model.stat().st_size / 1e6))
+print("\nLine for src/voices.tsv:\n" + "\t".join([name, str(megabytes), hash, json_hash, f"{address}/{name}", espeak, speaker]))

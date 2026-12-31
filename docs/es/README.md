@@ -5,7 +5,7 @@
 [English](../../README.md)
 
 Lee en voz alta el chat de tu directo en TikTok, Twitch, YouTube y Kick, y también los regalos de TikTok, y te da overlays, alertas y juegos para tu público.
-Pensado para laptops modestas: **un solo archivo de unos 3.7 MB. Mientras lee, usa cerca de 7 MB de RAM en Linux y de 17 a
+Pensado para laptops modestas: **un solo archivo de unos 5 MB. Mientras lee, usa cerca de 8 MB de RAM en Linux y de 17 a
 22 en Windows**. En Windows su ventana suma unos 130 MB, solo mientras la tienes abierta.
 
 Gratis y de código abierto, sin cuenta y sin anuncios. Solo pide tu nombre de usuario. Para Windows, Linux, Android
@@ -58,13 +58,13 @@ Lo demás, paso a paso, está en el [manual](MANUAL.md). **¿Algo no funciona?**
 
 ![Metas, alertas, chat, top de donadores, encuesta, temporizador y avatar sobre un directo](overlays.webp)
 
-**Un solo enlace los muestra todos.** En **Overlays** › **Overlay principal**, elige qué mostrar, copia el enlace y pégalo una vez en tu
-programa: una fuente «Enlace» en **TikTok LIVE Studio**, o una fuente «Navegador» en **OBS**.
+**Un solo enlace los muestra todos.** En **Overlays** › **Overlay principal**, elige qué mostrar, copia el enlace y pégalo una sola vez en tu
+programa: una fuente «Enlace» en **TikTok LIVE Studio**, o una fuente «Navegador» en **OBS**. En cada directo vuelve solo.
 [Con imágenes, paso a paso](MANUAL.md#poner-overlays-en-tu-directo).
 
 <img src="one-link.webp" width="460" alt="El overlay principal: la vista con lo que TikTok tapa sombreado, las capas y los ajustes del elegido">
 
-Arrastra cada uno a su lugar y estíralo por cualquier lado: su letra crece y se achica con él. Las capas dicen cuál va delante, y lo
+Arrastra cada uno a su lugar. Por una esquina crece todo, también la letra; por un lado, solo el ancho. Las capas dicen cuál va delante, y lo
 sombreado muestra lo que TikTok tapa o los celulares recortan. Lo que cambias se ve al momento en tu directo, sin pegar el enlace otra vez.
 Cada overlay tiene también su propio enlace, por si lo necesitas aparte, y «Audio» solo tiene ese.
 
@@ -108,6 +108,7 @@ nada. En Android también funciona sola, sin computadora.
 | **Canciones** | El público las pide con `!cancion`, con límites o tu visto bueno. Como lista o con tu propio Spotify |
 | **OBS** | Cambia de escena, transmite, graba y guarda clips desde el panel o el celular |
 | **Alertas** | Por regalo, diamantes, likes, seguidor, suscripción, comando o meta, con sonido, imagen y frase |
+| **Tus propios botones** | Un sonido, una alerta o un cambio de escena con un toque: debajo del chat, en el celular, con una tecla o desde un Stream Deck |
 | **Dinámicas** | Temporizador, metas, sorteo, encuesta, ruleta, duelo, subasta, juegos de chat, carrera de canicas, contadores, puntos y recordatorios |
 | **VTubers** | Un avatar que mueve la boca con la voz, y atajos de VTube Studio |
 | **Otros programas** | [API](API.md), webhooks, Streamer.bot, Minecraft, teclas, Stream Deck y atajos de teclado |
@@ -120,8 +121,8 @@ nada. En Android también funciona sola, sin computadora.
 
 | Situación | RAM | CPU |
 |---|---|---|
-| Abierta, sin directo | 7 MB | Nada |
-| Directo tranquilo, con el panel y nueve overlays | 7 MB | 0.2 % de un núcleo |
+| Abierta, sin directo | 8 MB | Nada |
+| Directo tranquilo, con el panel y nueve overlays | 8 MB | 0.2 % de un núcleo |
 | Directo enorme: 10,000 eventos por segundo de 200,000 personas | 23 MB como máximo | 40 % de un núcleo |
 
 | Lo que se suma | RAM | Cuándo |

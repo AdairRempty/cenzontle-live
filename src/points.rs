@@ -95,6 +95,12 @@ impl Settings {
                 *command = factory.clone();
             }
         }
+        // To give, there is always something after it: it can be the same as another.
+        notices::set_apart(&mut [
+            (&mut self.command, &factory.points_command),
+            (&mut self.top_command, &factory.top_command),
+            (&mut self.shop_command, &factory.shop_command),
+        ]);
         // Whoever only changed the name to "coins" does not want "1 point".
         if self.name == *name && self.one.is_empty() {
             self.one = one.clone();
@@ -164,13 +170,19 @@ fn path() -> std::path::PathBuf {
     paths::config().join("points.json")
 }
 
+/// Everyone's, just before deleting them, for whoever regrets it.
+fn before_path() -> std::path::PathBuf {
+    paths::config().join("points-before.json")
+}
+
 impl Points {
     fn people(&mut self) -> &mut HashMap<i64, Account> {
         self.people.get_or_insert_with(|| {
             let saved = config::read(&path()).and_then(|d| Ok(d.map_or(Ok(vec![]), |d| read(&d))?));
             let saved = saved.unwrap_or_else(|e| {
                 // The next save would erase everyone's.
-                crate::console(&format!("* The points could not be read ({e}). {}", config::set_aside(&path())));
+                let aside = config::set_aside(&path());
+                crate::tell(format!("The points could not be read ({e}) and start from zero. The previous file is in {}", aside.display()));
                 vec![]
             });
             saved.into_iter().collect()
@@ -336,10 +348,35 @@ impl Points {
         }
     }
 
+    /// Deletes everyone's, and gives what has to be kept for whoever regrets it.
+    pub fn start_over(&mut self) -> Vec<u8> {
+        let all = self.data();
+        self.forget_everyone();
+        all
+    }
+
+    /// Puts back what `start_over` gave, plus what each one has earned since then.
+    pub fn take_back(&mut self, before: &[u8]) -> serde_json::Result<()> {
+        for (id, mut account) in read(before)? {
+            if let Some(now) = self.people().remove(&id) {
+                account = Account { total: account.total.saturating_add(now.total), followed: account.followed || now.followed, ..now };
+            }
+            self.people().insert(id, account);
+        }
+        self.changed = true;
+        Ok(())
+    }
+
     pub fn forget_everyone(&mut self) {
         self.people = Some(HashMap::new());
         self.changed = true;
         self.saved = 0;
+    }
+
+    /// As `points.json` keeps them.
+    fn data(&mut self) -> Vec<u8> {
+        let all: Vec<_> = self.people().iter().map(|(id, a)| (id, &a.nick, a.total, &a.username, a.followed)).collect();
+        serde_json::to_vec(&all).unwrap_or_default()
     }
 
     /// What has to be written now. When turned off, also gives back the memory.
@@ -347,8 +384,7 @@ impl Points {
         let due = self.changed && (!enabled || self.saved == 0 || now - self.saved >= SAVE_EVERY_MS);
         let data = due.then(|| {
             (self.changed, self.saved) = (false, now.max(1));
-            let all: Vec<_> = self.people().iter().map(|(id, a)| (id, &a.nick, a.total, &a.username, a.followed)).collect();
-            serde_json::to_vec(&all).unwrap_or_default()
+            self.data()
         });
         if !enabled {
             self.people = None;
@@ -384,6 +420,20 @@ fn read(data: &[u8]) -> serde_json::Result<Vec<(i64, Account)>> {
 
 pub fn save(data: &[u8]) -> std::io::Result<()> {
     config::write(&path(), data)
+}
+
+/// What `start_over` gave, for as long as the app is open.
+pub fn keep_before(data: &[u8]) -> std::io::Result<()> {
+    config::write(&before_path(), data)
+}
+
+/// None if nobody deleted them since the app was opened, or they are already back.
+pub fn before() -> Option<Vec<u8>> {
+    std::fs::read(before_path()).ok()
+}
+
+pub fn forget_before() {
+    _ = std::fs::remove_file(before_path());
 }
 
 #[cfg(test)]
@@ -461,6 +511,22 @@ mod tests {
         let mut p = empty();
         assert!(p.answers(1, "balance", 0) && !p.answers(1, "balance", 9_999) && p.answers(1, "missing", 9_999) && p.answers(2, "balance", 9_999));
         assert!(p.answers(1, "balance", 10_000) && p.answers(0, "balance", 0) && p.answers(0, "balance", 0));
+    }
+
+    #[test]
+    fn deleted_and_taken_back() {
+        let mut p = empty();
+        p.follow(&who(1, "Ana", "ana"), 10.0);
+        p.earn(&who(2, "Beto", "beto"), 7.5);
+        let before = p.start_over();
+        assert_eq!((p.of(1), p.list("", 9).len()), (0, 0));
+        // What is earned in the meantime is not lost, and following does not count twice.
+        p.earn(&who(2, "Beto 🎮", "beto"), 0.5);
+        p.earn(&who(3, "Caro", "caro"), 4.0);
+        p.take_back(&before).unwrap();
+        p.follow(&who(1, "Ana", "ana"), 10.0);
+        assert_eq!((p.of(1), p.of(2), p.of(3), p.list("beto", 9)[0]["nick"].as_str().unwrap().to_string()), (10, 8, 4, "Beto 🎮".into()));
+        assert!(p.take_back(b"[[7,").is_err() && p.of(2) == 8, "a damaged one changes nothing");
     }
 
     #[test]

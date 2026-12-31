@@ -91,6 +91,19 @@ function readHere(text, language, extra = {}) {
 const usefulVoices = language => !window.speechSynthesis ? []
   : speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith(language)).sort((a, b) => b.localService - a.localService);
 
+// ---- The avatar of whoever has no pictures of their own ----
+const FACE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 190" width="400">
+  <path d="M30 60 40 12l40 24M170 60 160 12l-40 24" fill="#ff8fb0" stroke="#2b2030" stroke-width="6" stroke-linejoin="round"/>
+  <ellipse cx="100" cy="105" rx="82" ry="74" fill="#ffb3c9" stroke="#2b2030" stroke-width="6"/>
+  <g fill="#2b2030"><ellipse cx="68" cy="95" rx="9" ry="13"/><ellipse cx="132" cy="95" rx="9" ry="13"/></g>
+  <g fill="#fff"><circle cx="71" cy="90" r="3.5"/><circle cx="135" cy="90" r="3.5"/></g>
+  <g fill="#ff6f98" opacity=".6"><ellipse cx="46" cy="122" rx="12" ry="7"/><ellipse cx="154" cy="122" rx="12" ry="7"/></g>
+  MOUTH</svg>`;
+const MOUTHS = [`<path d="M86 124q7 9 14 0q7 9 14 0" fill="none" stroke="#2b2030" stroke-width="5" stroke-linecap="round"/>`,
+  `<ellipse cx="100" cy="133" rx="16" ry="15" fill="#8c2440" stroke="#2b2030" stroke-width="5"/>`];
+/** 0: with its mouth closed; 1: open. */
+const mascot = open => "data:image/svg+xml," + encodeURIComponent(FACE.replace("MOUTH", MOUTHS[open]));
+
 // ---- Icons: 24×24 strokes that take the colour of the text. ----
 const ICONS = {
   drag: "M9 5v.5M15 5v.5M9 12v.5M15 12v.5M9 19v.5M15 19v.5", forward: "M12 19V6M6 11l6-6 6 6", backward: "M12 5v13M6 13l6 6 6-6",
@@ -176,3 +189,15 @@ const ROOM = { feed: [378, 290], alerts: [540, 220], subtitles: [540, 110], avat
   counters: [270, 90], viewers: [270, 90], timer: [270, 90], raffle: [270, 90] };
 /** The same for the games drawn by animated.js, which are those that have two forms. */
 const DRAWN_ROOM = { poll: [270, 280], wheel: [270, 320], duel: [500, 260], battle: [500, 290], auction: [378, 330], quiz: [378, 280], race: [400, 420], raffle: [270, 260] };
+/** In a scene, these have a box of their own, with its width and its height. The rest are as large as what they show. */
+const BOXES = ["feed", "jar", "fireworks", "hearts", "credits", "race"];
+/** What a phone shows of a tall live, 1080 × 1920, that TikTok does not cover: from the left to the right, and from the top to the bottom. */
+const CLEAR = { x: [76, 1004], y: [173, 1344] };
+/** The point of an overlay placed in a scene that does not move when its content changes, from 0 (its left, its top) to 1: the edge that it
+    touches, its middle if it is centred, and if not, the side of its text. The avatar stands on its feet. */
+function heldAt(m, frame, [wide, tall], { side, height }) {
+  if (m === "avatar") return [.5, 1];
+  const clear = tall > wide ? CLEAR : { x: [0, wide], y: [0, tall] }, sides = [{ center: .5, right: 1 }[side] ?? 0, { middle: .5, bottom: 1 }[height] ?? 0];
+  return [["x", "wide", wide], ["y", "tall", tall]].map(([from, long, all], i) =>
+    [.5, 1, 0].find(part => [[0, all], clear[from]].some(([least, most]) => Math.abs(least + (most - least) * part - frame[from] - frame[long] * part) < 3)) ?? sides[i]);
+}

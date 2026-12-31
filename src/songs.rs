@@ -26,6 +26,8 @@ const MAX_TITLE: usize = 200;
 /// Searches waiting. Any more are rejected: nobody should be able to use up the Spotify quota.
 const MAX_SEARCHING: usize = 5;
 const MAX_CREDITS: u32 = 10;
+/// Of those that come next, how many the overlay can show.
+const SHOWN_NEXT: usize = 3;
 /// People whose last request is remembered. Past this, whoever can already request again is forgotten.
 const MAX_PEOPLE: usize = 1000;
 /// At most this many rejections are announced: one every so often, so nobody floods the chat with them.
@@ -123,6 +125,7 @@ impl Settings {
             // If empty, every chat message would be a request.
             *command = command.split_whitespace().next().unwrap_or(factory).to_lowercase();
         }
+        notices::set_apart(&mut [(&mut self.command, song), (&mut self.remove_command, remove)]);
         self.gift = self.gift.trim().to_lowercase();
         self.max = self.max.clamp(1, 100);
         self.who.club_level = self.who.club_level.max(1);
@@ -884,20 +887,28 @@ impl Songs {
         })
     }
 
-    /// What the overlay sees: what is playing or, in the manual list, the current one.
+    /// What the overlay sees: what is playing or, in the manual list, the current one. And what comes next, if it shows it.
     pub fn overlay(&self, c: &Config) -> Value {
         self.with(c, |i, now| {
             self.look(i, now);
-            if i.list_mode() {
-                let p = i.requested.iter().find(|p| p.phase == Phase::Queued);
-                return p.map_or(Value::Null, |p| json!({"title": p.song.title, "artist": p.song.artist, "nick": p.nick}));
+            let mut v = if i.list_mode() {
+                let Some(p) = i.requested.iter().find(|p| p.phase == Phase::Queued) else { return Value::Null };
+                json!({"title": p.song.title, "artist": p.song.artist, "nick": p.nick})
+            } else {
+                let Some(a) = i.now.as_ref().filter(|a| a.playback.playing) else { return Value::Null };
+                let mut v = a.playback.song.json();
+                v["nick"] = a.nick.as_str().into();
+                v["duration"] = a.playback.song.length_ms.into();
+                v["start"] = a.start.into();
+                v["t"] = a.progress(now).into();
+                v
+            };
+            if c.style.overlays.get("song").is_some_and(|o| o.next) {
+                // Not those still to be approved: nobody has looked at what they say.
+                let accepted = i.requested.iter().filter(|p| matches!(p.phase, Phase::Sent(false) | Phase::Queued));
+                let coming = accepted.skip(usize::from(i.list_mode())).take(SHOWN_NEXT);
+                v["next"] = coming.map(|p| json!({"title": p.song.title, "nick": p.nick})).collect();
             }
-            let Some(a) = i.now.as_ref().filter(|a| a.playback.playing) else { return Value::Null };
-            let mut v = a.playback.song.json();
-            v["nick"] = a.nick.as_str().into();
-            v["duration"] = a.playback.song.length_ms.into();
-            v["start"] = a.start.into();
-            v["t"] = a.progress(now).into();
             v
         })
     }
@@ -979,6 +990,17 @@ pub fn run_command(path: &str, body: &[u8], state: &State) -> Result<(), (u16, S
                 }
             }
             "/song-next" => i.skip = true,
+            "/song-first" => {
+                // What is playing, or was already sent to Spotify, does not wait any more.
+                let waiting = |p: &Entry| p.phase == Phase::Queued;
+                let from = i.search(n).filter(|k| waiting(&i.requested[*k]));
+                let to = i.requested.iter().position(waiting).map(|first| first + usize::from(i.list_mode()));
+                if let (Some(from), Some(to)) = (from, to)
+                    && from > to
+                {
+                    i.requested[to..=from].rotate_right(1);
+                }
+            }
             "/songs-clear" => {
                 refunds.extend(i.requested.iter().filter(|p| !matches!(p.phase, Phase::Sent(_))).filter_map(|p| p.paid.clone()));
                 i.requested.retain(|p| matches!(p.phase, Phase::Sent(_)));
@@ -1038,7 +1060,7 @@ fn work(state: &State) {
             drop(i);
             let r = Client::login(&e, &code);
             if let Ok(Err(e)) = r.as_ref().map(|new| new.session.save()) {
-                crate::console(&format!("* Could not save the connection with Spotify: {e}"));
+                crate::tell(format!("Could not save the connection with Spotify: {e}"));
             }
             let mut i = c.inner.lock().unwrap();
             i.code = None;
@@ -1343,6 +1365,63 @@ mod tests {
         );
         let a = Settings { command: "  ".into(), max: 0, spotify: " ab-c/1 ".into(), ..Default::default() }.normalize("!cancion", "!quitar");
         assert_eq!((a.command.as_str(), a.max, a.spotify.as_str()), ("!cancion", 1, "abc1"));
+        // The same for both: nobody could ask for anything.
+        for (both, left) in [("!Música", ("!música", "!quitar")), ("!quitar", ("!cancion", "!quitar"))] {
+            let a = Settings { command: both.into(), remove_command: both.replace('ú', "u"), ..Default::default() }.normalize("!cancion", "!quitar");
+            assert_eq!((a.command.as_str(), a.remove_command.as_str()), left);
+        }
+    }
+
+    #[test]
+    fn what_comes_next_can_be_seen_and_put_forward() {
+        let state = State::new(config(|a| (a.wait, a.per_person) = (0, 0)), std::sync::mpsc::sync_channel(1).0);
+        let c = state.config();
+        for t in ["a", "b", "c", "d", "e", "f"] {
+            assert!(say(&state.songs, 1, &format!("!cancion {t}"), &c).starts_with("🎵"));
+        }
+        let titles = |i: &Inner| i.requested.iter().map(|p| p.song.title.clone()).collect::<String>();
+        let first = |n: u64| {
+            run_command("/song-first", json!({"n": n}).to_string().as_bytes(), &state).unwrap();
+            titles(&state.songs.inner.lock().unwrap())
+        };
+        // “a” is the one being sung now, and nobody takes its place.
+        assert_eq!((first(5), first(5), first(1), first(99)), ("aebcdf".into(), "aebcdf".into(), "aebcdf".into(), "aebcdf".into()));
+        state.songs.inner.lock().unwrap().requested[2].phase = Phase::ToApprove;
+        assert_eq!(first(2), "aebcdf", "it has to be approved before");
+        assert_eq!(state.songs.overlay(&c), json!({"title": "a", "artist": "", "nick": "u1"}));
+        let mut c = c;
+        c.style.overlays.insert("song".into(), crate::config::Overlay { next: true, ..Default::default() });
+        let next = |v: Value| v["next"].as_array().unwrap().iter().map(|s| s["title"].as_str().unwrap().to_string()).collect::<String>();
+        assert_eq!(next(state.songs.overlay(&c)), "ecd");
+    }
+
+    #[test]
+    fn with_spotify_the_one_already_sent_goes_first() {
+        let mut c = config(|a| (a.wait, a.per_person) = (0, 0));
+        c.style.overlays.insert("song".into(), crate::config::Overlay { next: true, ..Default::default() });
+        let connected = with_spotify(&mut c);
+        let state = State::new(c.clone(), std::sync::mpsc::sync_channel(1).0);
+        std::mem::swap(&mut *state.songs.inner.lock().unwrap(), &mut *connected.inner.lock().unwrap());
+        for t in ["a", "b", "c", "d"] {
+            say(&state.songs, 1, &format!("!cancion {t}"), &c);
+        }
+        {
+            let mut i = state.songs.inner.lock().unwrap();
+            i.found_songs(1, vec![song("a", 3)], &c, 0);
+            i.found_songs(2, vec![song("b", 3)], &c, 0);
+            i.found_songs(3, vec![song("c", 3)], &c, 0);
+            i.requested[0].phase = Phase::Sent(false);
+        }
+        run_command("/song-first", br#"{"n": 3}"#, &state).unwrap();
+        run_command("/song-first", br#"{"n": 4}"#, &state).unwrap();
+        let mut i = state.songs.inner.lock().unwrap();
+        assert_eq!(i.requested.iter().map(|p| p.n).collect::<Vec<_>>(), [1, 3, 2, 4], "the last one is still being searched for");
+        i.now = playing(song("z", 3), 0).map(|playback| NowPlaying { playback, nick: String::new(), spoken: 0, start: 0 });
+        drop(i);
+        assert_eq!(
+            state.songs.overlay(&c)["next"],
+            json!([{"title": "Tema a", "nick": "u1"}, {"title": "Tema c", "nick": "u1"}, {"title": "Tema b", "nick": "u1"}])
+        );
     }
 
     #[test]

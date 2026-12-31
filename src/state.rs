@@ -9,7 +9,7 @@ use crate::connection::{Listener, Phase};
 use crate::counters::{self, Change};
 use crate::credits::{Cast, Credits};
 use crate::effects::{self, Effects};
-use crate::games::{self, Auction, Duel, Poll, Raffle, Timer, Wheel};
+use crate::games::{self, Auction, Duel, Poll, Raffle, Timer, Voted, Wheel};
 use crate::notices::{self, Joins, Streaks};
 use crate::people::{self, Command};
 use crate::platforms::{self, Platform};
@@ -19,12 +19,13 @@ use crate::quiz::{News, Quiz};
 use crate::race::Race;
 use crate::ranking::Ranking;
 use crate::remote::Remote;
+use crate::server::EDITION;
 use crate::songs::{self, Note, Response, Songs};
 use crate::sounds::Sounds;
 use crate::text::clean;
 use crate::tiktok::{Event, Kind, Person, Roles};
 use crate::updates;
-use crate::{console, downloads, game, gifts, languages, memory, obs, paths, streamerbot};
+use crate::{console, downloads, game, gifts, hotkeys, languages, memory, obs, paths, streamerbot};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -40,6 +41,8 @@ const MAX_FEED: usize = 30;
 /// People pass through a live all the time: without this, those joining would push the chat out of sight.
 const MAX_JOINS_IN_FEED: usize = 3;
 const MAX_ALERTS: usize = 10;
+/// The gifts, followers and subscriptions that can be shown again. In a big live the chat takes their lines away in seconds.
+const MAX_THANKED: usize = 30;
 /// Latest followers remembered, so that whoever unfollows and follows again is not thanked twice.
 const MAX_FOLLOWERS: usize = 500;
 /// Untranslated gifts remembered so the user can name them.
@@ -88,16 +91,44 @@ struct Line {
 
 struct Alert {
     n: u64,
+    /// Its line of the chat; 0 without one.
+    line: u64,
     nick: String,
     text: String,
     image: String,
     seconds: u32,
     from: Option<Arc<Event>>,
     hidden: bool,
+    /// Its message was skipped: it does not come back.
+    skipped: bool,
+    /// When it will have been seen, if nothing changes.
+    until: u64,
     /// Someone asked for it with a command: it leaves as soon as another one comes.
     asked: bool,
     /// A list under the text, in three columns.
     rows: Vec<[String; 3]>,
+}
+
+/// Why something reacts: it just arrived, that rule is being tried, or it is shown once more.
+#[derive(Clone, Copy, PartialEq)]
+enum Why {
+    Arrived,
+    Test(usize),
+    Again,
+}
+
+/// An event on its way to the voice, the screen and the rules.
+#[derive(Clone, Copy)]
+struct Moment<'a> {
+    e: &'a Arc<Event>,
+    /// Its line of the chat; 0 without one.
+    line: u64,
+    why: Why,
+}
+
+/// What is thanked, and can be shown again.
+fn is_thanked(k: &Kind) -> bool {
+    matches!(k, Kind::Gift { .. } | Kind::Follow | Kind::Subscription(_))
 }
 
 /// What is playing right now, for the avatar and the audio overlay.
@@ -193,6 +224,8 @@ struct Inner {
     hidden_at: u64,
     feed: VecDeque<Line>,
     alerts: VecDeque<Alert>,
+    /// The latest that can be shown again, with their line of the chat.
+    thanked: VecDeque<(u64, Arc<Event>)>,
     /// Last time each rule fired.
     rules_used: HashMap<usize, u64>,
     /// The same for each person, for the rules that make them wait.
@@ -214,8 +247,8 @@ struct Inner {
     screen_until: [u64; 2],
     /// The moderators who wrote: they can't be blocked from the chat.
     bosses: Vec<(Platform, String)>,
-    /// When each reminder was last said.
-    reminded: Vec<u64>,
+    /// When each reminder was last said, and how many messages there were.
+    reminded: Vec<(u64, i64)>,
     /// Something new has to be looked at on time: see `State::watch`.
     wake: bool,
     speech: Option<Speech>,
@@ -307,27 +340,45 @@ impl Inner {
         if self.alerts.len() == MAX_ALERTS {
             self.alerts.pop_front();
         }
-        self.alerts.push_back(Alert { n, nick: nick.into(), text, image: image.into(), seconds, from: None, hidden: false, asked: false, rows: vec![] });
-        self.screen_until = [self.screen_until[0].max(self.now) + u64::from(seconds) * 1000, 0];
+        let until = self.screen_until[0].max(self.now) + u64::from(seconds) * 1000;
+        self.screen_until = [until, 0];
+        let (nick, image) = (nick.into(), image.into());
+        self.alerts.push_back(Alert { n, line: 0, nick, text, image, seconds, from: None, hidden: false, skipped: false, until, asked: false, rows: vec![] });
         self.alerts.back_mut().unwrap()
     }
 
-    /// Voice, alert, sound and actions of an event that is not blocked.
-    fn react(&mut self, e: &Arc<Event>, x: &Context) {
+    /// The alert of that line of the chat leaves the screen, or does not get to it. false if it had already been seen.
+    fn put_away(&mut self, line: u64) -> bool {
+        let mut some = false;
+        for a in self.alerts.iter_mut().filter(|a| line != 0 && a.line == line && !a.skipped) {
+            a.skipped = true;
+            some |= a.until > self.now;
+            // What comes next no longer has to wait for it.
+            let left = a.until.saturating_sub(self.now).min(u64::from(a.seconds) * 1000);
+            self.screen_until[0] = self.screen_until[0].saturating_sub(left);
+        }
+        some
+    }
+
+    /// Voice, alert, sound and actions of an event that is not blocked. false if there is nothing to hear.
+    fn react(&mut self, m: Moment, x: &Context) -> bool {
+        let e = m.e;
         // While on cooldown it behaves as if the rule did not exist: another one may take its place.
-        let rule = self.rule_for(e, notices::class(&e.kind), x);
+        let rule = self.rule_for(m, notices::class(&e.kind), x);
         let r = rule.as_ref().map(|(_, r)| r);
         // Tests, which come without a person number, are free.
         let charged = r.filter(|r| r.cost > 0 && r.when == "chat" && self.config.points.enabled && e.who.id != 0).map(|r| r.cost);
-        if let Some(r) = r.filter(|r| r.cost > 0 && notices::has_message(&r.phrase))
+        if let Some(r) = r.filter(|r| m.why == Why::Arrived && r.cost > 0 && notices::has_message(&r.phrase))
             && matches!(&notices::without_command(e, r).kind, Kind::Chat(t) if t.is_empty())
         {
-            return self.tell_usage(&e.who, &format!("{} …", r.filter), x);
+            self.tell_usage(&e.who, &format!("{} …", r.filter), x);
+            return true;
         }
         if let Some(cost) = charged
             && let Err(missing) = self.points.pay(e.who.id, cost)
         {
-            return self.tell_points("missing", &e.who, missing, x);
+            self.tell_points("missing", &e.who, missing, x);
+            return true;
         }
 
         let reading = notices::reading(e, &self.config, r);
@@ -337,7 +388,8 @@ impl Inner {
         let chosen = of_rule.or_else(|| self.config.sounds.get(class).map(|s| (class.into(), s)));
         let reading = reading.filter(|_| !chosen.as_ref().is_some_and(|(_, s)| s.only));
         let sound = chosen.and_then(|(who, s)| s.pick(&mut self.last_sounds, &who));
-        let message = |text, sound| Message { text, sound, from: Some(e.clone()), voice: None };
+        let heard = sound.is_some() || reading.is_some();
+        let message = |text, sound| Message { text, sound, from: Some(e.clone()), line: m.line, voice: None };
         match reading {
             Some(l) => match l.key {
                 Some(key) if common => x.queue.discardable(message(l.text, sound), &key),
@@ -348,28 +400,42 @@ impl Inner {
             None => x.queue.with_value(message(String::new(), sound), reading_value(&e.kind)),
         }
 
-        if let Kind::Gift { image, count, diamonds, .. } = &e.kind {
+        if let Kind::Gift { image, count, diamonds, .. } = &e.kind
+            && m.why != Why::Again
+        {
             let photo = if self.config.photos { e.who.photo.as_str() } else { "" };
             self.stats.effects.gift(image, *count, *diamonds, (&e.who.nick, photo), &self.config.effects);
         }
         if let Some((i, r)) = &rule {
-            self.fire(*i, r, e, charged, x);
-        } else if self.config.basic_alerts && matches!(e.kind, Kind::Gift { .. } | Kind::Follow | Kind::Subscription(_)) {
+            self.fire(*i, r, m, charged, x);
+        } else if self.config.basic_alerts && is_thanked(&e.kind) {
             let text = notices::phrase(e, &self.config, None, false);
-            self.alert(&e.who.nick, text, "", BASIC_ALERT_SECONDS).from = Some(e.clone());
+            self.alert_of(m, text, "", BASIC_ALERT_SECONDS);
         }
+        heard
+    }
+
+    fn alert_of(&mut self, m: Moment, text: String, image: &str, seconds: u32) {
+        let a = self.alert(&m.e.who.nick, text, image, seconds);
+        (a.from, a.line) = (Some(m.e.clone()), m.line);
     }
 
     /// The one that applies now and is not waiting, neither for everyone nor for that person.
-    fn rule_for(&self, e: &Event, class: &str, x: &Context) -> Option<(usize, Rule)> {
+    fn rule_for(&self, m: Moment, class: &str, x: &Context) -> Option<(usize, Rule)> {
+        // The one that was asked for, even if it is off, it is waiting or another one goes first.
+        if let Why::Test(i) = m.why {
+            return Some((i, self.config.rules.get(i)?.clone()));
+        }
         let passed = |since: Option<&u64>, seconds: u32| since.is_none_or(|t| x.now - t >= u64::from(seconds) * 1000);
-        let ready =
-            |i: usize, r: &Rule| passed(self.rules_used.get(&i), r.wait) && (r.wait_each == 0 || passed(self.rules_used_by.get(&(i, e.who.id)), r.wait_each));
-        notices::rule_for(e, class, &self.config, ready).map(|(i, r)| (i, r.clone()))
+        let ready = |i: usize, r: &Rule| {
+            m.why == Why::Again
+                || passed(self.rules_used.get(&i), r.wait) && (r.wait_each == 0 || passed(self.rules_used_by.get(&(i, m.e.who.id)), r.wait_each))
+        };
+        notices::rule_for(m.e, class, &self.config, ready).map(|(i, r)| (i, r.clone()))
     }
 
-    /// What a rule does besides sounding. `charged`: the points it cost.
-    fn fire(&mut self, i: usize, r: &Rule, e: &Arc<Event>, charged: Option<u32>, x: &Context) {
+    /// What was just done has to wait before it is done again.
+    fn start_waiting(&mut self, i: usize, r: &Rule, e: &Event, x: &Context) {
         self.rules_used.insert(i, x.now);
         if r.wait_each > 0 && e.who.id != 0 {
             if self.rules_used_by.len() >= MAX_WAITING {
@@ -381,29 +447,73 @@ impl Inner {
                 self.rules_used_by.insert((i, e.who.id), x.now);
             }
         }
-        let plain = notices::without_command(e, r);
-        let own_phrase = Some(r.phrase.as_str()).filter(|f| !f.trim().is_empty());
-        let text = notices::phrase(if own_phrase.is_some() { &plain } else { e }, &self.config, own_phrase, false);
-        if r.seconds > 0 {
-            self.alert(&e.who.nick, text.clone(), &r.image, r.seconds).from = Some(e.clone());
-        }
-        let payment = charged.map(|cost| Payment::new(&e.who, cost));
-        let mut done = self.activate(r, notices::class(&e.kind), &text, value(&e.kind), || data_of(e, &self.config), payment.as_ref(), x);
+    }
+
+    /// What a rule moves in the overlays of fireworks and hearts. false if that one is off.
+    fn move_things(&mut self, r: &Rule, who: &Person) -> bool {
+        let photo = if self.config.photos { who.photo.as_str() } else { "" };
+        r.effect.is_empty() || self.stats.effects.show(&r.effect, (&who.nick, photo), &self.config.effects)
+    }
+
+    /// What a rule does in other programs and in the games of the live. `e`: what it answers to; `called`: what the other programs
+    /// receive, which is its class, its text and its data. false if something could not be done.
+    fn act(&mut self, r: &Rule, e: &Event, called: (&str, &str, impl FnOnce(&Config) -> Value), paid: Option<&Payment>, x: &Context) -> bool {
+        let (class, text, data) = called;
+        let mut done = self.activate(r, class, text, value(&e.kind), || data(&self.config), paid, x);
         if !r.minecraft.is_empty() {
-            done &= x.job(Action::Minecraft(game::command(&r.minecraft, &plain, &self.config)), payment.as_ref());
+            done &= x.job(Action::Minecraft(game::command(&r.minecraft, e, &self.config)), paid);
         }
         if !r.counter.is_empty() {
             // Five roses are five.
             self.count(&r.counter, Change::Add(if let Kind::Gift { count, .. } = &e.kind { *count } else { 1 }));
         }
         done &= !r.wheel || self.spin_wheel(&e.who.nick, x);
-        if r.timer > 0 {
-            self.timer.adjust(r.timer.into(), x.now);
+        done & (r.timer == 0 || self.timer.up_to(self.config.timer.most_hours, x.now, |t| t.adjust(r.timer.into(), x.now)))
+    }
+
+    /// What a button of whoever streams does. There is nobody behind it, so it says and shows just what it was told. Returns whether
+    /// there is something to hear.
+    fn press(&mut self, n: usize, x: &Context) -> bool {
+        let r = self.config.rules[n].clone();
+        let text = notices::fill_in(&r.phrase, &[("nick", self.config.someone.clone(), 1)]).trim().to_string();
+        // It is not in the chat, but skipping what is heard has to take away what is seen.
+        let line = self.next_id();
+        let own_sound = Some(&r.sounds).filter(|s| !s.files.is_empty());
+        let m = own_sound.map_or_else(|| clean(&text).into(), |s| with_sound(&text, &rule_key(n), s, &mut self.last_sounds));
+        let heard = m.sound.is_some() || !m.text.is_empty();
+        let m = Message { line, ..m };
+        x.queue.urgent(m);
+        if r.seconds > 0 {
+            // Without a phrase or a picture there would be nothing to see.
+            let shown = if text.is_empty() && r.image.is_empty() { r.filter.clone() } else { text.clone() };
+            self.alert("", shown, &r.image, r.seconds).line = line;
         }
-        if !r.effect.is_empty() {
-            let photo = if self.config.photos { e.who.photo.as_str() } else { "" };
-            done &= self.stats.effects.show(&r.effect, (&e.who.nick, photo), &self.config.effects);
+        let (nobody, name) = (Event::of_nobody(), json!({"name": r.filter}));
+        self.publish("button", |_| name.clone(), x);
+        self.move_things(&r, &nobody.who);
+        self.act(&r, &nobody, ("button", &text, |_: &Config| name), None, x);
+        heard
+    }
+
+    /// What a rule does besides sounding. `charged`: the points it cost.
+    fn fire(&mut self, i: usize, r: &Rule, m: Moment, charged: Option<u32>, x: &Context) {
+        let e = m.e;
+        if m.why == Why::Arrived {
+            self.start_waiting(i, r, e, x);
         }
+        let plain = notices::without_command(e, r);
+        let own_phrase = Some(r.phrase.as_str()).filter(|f| !f.trim().is_empty());
+        let text = notices::phrase(if own_phrase.is_some() { &plain } else { e }, &self.config, own_phrase, false);
+        if r.seconds > 0 {
+            self.alert_of(m, text.clone(), &r.image, r.seconds);
+        }
+        let moved = self.move_things(r, &e.who);
+        // Once more, only what is seen and heard: the rest already happened.
+        if m.why == Why::Again {
+            return;
+        }
+        let payment = charged.map(|cost| Payment::new(&e.who, cost));
+        let done = self.act(r, &plain, (notices::class(&e.kind), &text, |c: &Config| data_of(e, c)), payment.as_ref(), x) && moved;
         // What other programs are doing now may still fail: then they give it back themselves.
         if !done {
             self.refund(payment.as_ref(), x);
@@ -427,16 +537,20 @@ impl Inner {
         if e.who.id == 0 || self.stats.wrote.len() >= MAX_WHO_WROTE || !self.stats.wrote.insert(e.who.id) {
             return;
         }
-        self.greet(&Arc::new(e.clone()), x);
+        self.greet(&Arc::new(e.clone()), Why::Arrived, x);
     }
 
-    fn greet(&mut self, e: &Arc<Event>, x: &Context) {
-        if let Some((i, r)) = self.rule_for(e, "first", x) {
-            let text = Some(&r.phrase).filter(|f| !r.sounds.only && !f.trim().is_empty()).map(|f| notices::phrase(e, &self.config, Some(f), true));
-            let sound = r.sounds.pick(&mut self.last_sounds, &rule_key(i));
-            x.queue.with_value(Message { text: text.unwrap_or_default(), sound, from: Some(e.clone()), voice: None }, 0);
-            self.fire(i, &r, e, None, x);
-        }
+    /// false if there is nothing to hear.
+    fn greet(&mut self, e: &Arc<Event>, why: Why, x: &Context) -> bool {
+        // It is not a line of the chat: that is what they wrote.
+        let m = Moment { e, line: 0, why };
+        let Some((i, r)) = self.rule_for(m, "first", x) else { return false };
+        let text = Some(&r.phrase).filter(|f| !r.sounds.only && !f.trim().is_empty()).map(|f| notices::phrase(e, &self.config, Some(f), true));
+        let sound = r.sounds.pick(&mut self.last_sounds, &rule_key(i));
+        let heard = sound.is_some() || text.is_some();
+        x.queue.with_value(Message { text: text.unwrap_or_default(), sound, from: Some(e.clone()), ..Default::default() }, 0);
+        self.fire(i, &r, m, None, x);
+        heard
     }
 
     /// false if there is no counter with that name. It does not count as a change of the settings, which every open panel would
@@ -602,13 +716,14 @@ impl Inner {
             Kind::Join => {}
             _ => {
                 if self.stats.joins.confirm(e.who.id, now) && only_if_they_stay {
-                    self.show_and_react(&Arc::new(Event { kind: Kind::Join, who: e.who.clone() }), x);
+                    self.show_and_react(&Arc::new(Event { kind: Kind::Join, who: e.who.clone() }), Why::Arrived, x);
                 }
             }
         }
 
         let ended = self.timer.next();
-        self.timer.add_up(games::seconds_for(&e.kind, &self.config.timer), now);
+        let seconds = games::seconds_for(&e.kind, &self.config.timer);
+        self.timer.up_to(self.config.timer.most_hours, now, |t| t.add_up(seconds, now));
         // Something may take time away. If it only adds, the clock wakes up when it would have ended and looks again.
         self.wake |= self.timer.next() < ended;
         match &e.kind {
@@ -672,7 +787,7 @@ impl Inner {
             }
             _ => {}
         }
-        self.show_and_react(&e, x);
+        self.show_and_react(&e, Why::Arrived, x);
         self.check_goals(x);
     }
 
@@ -726,14 +841,23 @@ impl Inner {
         true
     }
 
-    fn show_and_react(&mut self, e: &Arc<Event>, x: &Context) {
+    /// false if there is nothing to hear.
+    fn show_and_react(&mut self, e: &Arc<Event>, why: Why, x: &Context) -> bool {
         // Blocked things are not shown on screen either: the whole audience sees it.
         if notices::blocked(e, &self.config) {
-            return;
+            return false;
         }
         let text = if let Kind::Chat(t) = &e.kind { t.clone() } else { notices::phrase(e, &self.config, None, false) };
-        self.log(notices::class(&e.kind), &e.who.nick, text).from = Some(e.clone());
-        self.react(e, x);
+        let l = self.log(notices::class(&e.kind), &e.who.nick, text);
+        l.from = Some(e.clone());
+        let line = l.n;
+        if is_thanked(&e.kind) {
+            if self.thanked.len() == MAX_THANKED {
+                self.thanked.pop_front();
+            }
+            self.thanked.push_back((line, e.clone()));
+        }
+        self.react(Moment { e, line, why }, x)
     }
 
     fn add_up(&mut self, e: &Event, diamonds: i64, likes: i64) {
@@ -756,7 +880,7 @@ impl Inner {
         // Raising the goal makes it possible to reach it again.
         self.stats.goals = now;
         if let Some(i) = new {
-            self.celebrate_goal(["goal_diamonds", "goal_likes", "goal_followers"].get(i).unwrap_or(&"goal_gift"), &self.helpers(i), x);
+            self.celebrate_goal(["goal_diamonds", "goal_likes", "goal_followers"].get(i).unwrap_or(&"goal_gift"), &self.helpers(i), None, x);
         }
     }
 
@@ -771,9 +895,10 @@ impl Inner {
         }
     }
 
-    /// `moment`: which one it was, for its sound. `helpers`: what {nick} says in its message.
-    fn celebrate_goal(&mut self, moment: &str, helpers: &[String], x: &Context) {
-        let rule = self.config.rules.iter().find(|r| r.when == "goal").cloned();
+    /// `moment`: which one it was, for its sound. `helpers`: what {nick} says in its message. `test`: with that rule.
+    fn celebrate_goal(&mut self, moment: &str, helpers: &[String], test: Option<usize>, x: &Context) {
+        let rules = &self.config.rules;
+        let rule = test.map_or_else(|| rules.iter().find(|r| r.when == "goal" && !r.off), |i| rules.get(i)).cloned();
         let own_one = rule.as_ref().map(|r| r.phrase.clone()).filter(|f| !f.trim().is_empty());
         let phrase = own_one.unwrap_or_else(|| self.config.goal_message.clone());
         let with_nicks = |nick: fn(&str, &Config) -> String| {
@@ -784,21 +909,16 @@ impl Inner {
         let (message, said) = (with_nicks(notices::short_nick), with_nicks(notices::said_nick));
         let r = rule.unwrap_or(Rule { seconds: BASIC_ALERT_SECONDS, ..Default::default() });
         let own_sound = Some(&r.sounds).filter(|s| !s.files.is_empty());
-        let m = own_sound.map(|s| with_sound(&said, "goal", s, &mut self.last_sounds));
-        x.queue.urgent(m.unwrap_or_else(|| self.with_its_sound(moment, &said)));
-        self.log("goal", "", message.clone());
+        let m = own_sound.map(|s| with_sound(&said, "goal", s, &mut self.last_sounds)).unwrap_or_else(|| self.with_its_sound(moment, &said));
+        let line = self.log("goal", "", message.clone()).n;
+        x.queue.urgent(Message { line, ..m });
         self.publish("goal", |_| json!({"text": message}), x);
         if r.seconds > 0 {
-            self.alert("", message.clone(), &r.image, r.seconds);
+            self.alert("", message.clone(), &r.image, r.seconds).line = line;
         }
-        self.activate(&r, "goal", &message, 0, || json!({"nick": ""}), None, x);
-        if !r.minecraft.is_empty() {
-            let nobody = Event { who: Person::default(), kind: Kind::Follow };
-            x.job(Action::Minecraft(game::command(&r.minecraft, &nobody, &self.config)), None);
-        }
-        if r.wheel {
-            self.spin_wheel("", x);
-        }
+        let nobody = Event::of_nobody();
+        self.move_things(&r, &nobody.who);
+        self.act(&r, &nobody, ("goal", &message, |_: &Config| json!({"nick": ""})), None, x);
     }
 
     fn earn_points(&mut self, e: &Event, now: u64) {
@@ -825,7 +945,7 @@ impl Inner {
             return true;
         }
         // Whoever already had a rule with that command keeps it.
-        let free = |command: &str| !c.rules.iter().any(|r| r.when == "chat" && r.filter == command);
+        let free = |command: &str| !c.rules.iter().any(|r| r.when == "chat" && !r.off && r.filter == command);
         if is(&c.points.top_command) && free(&c.points.top_command) {
             let best = self.points.on_screen(c);
             let row = |(i, p): (usize, &Value)| [format!("{}.", i + 1), p["nick"].as_str().unwrap_or_default().into(), p["value"].to_string()];
@@ -862,7 +982,7 @@ impl Inner {
 
     /// What there is to buy: its command, what it does and its price.
     fn shop(&self) -> Vec<[String; 3]> {
-        let bought = self.config.rules.iter().filter(|r| r.when == "chat" && r.cost > 0 && !r.filter.is_empty());
+        let bought = self.config.rules.iter().filter(|r| r.when == "chat" && !r.off && r.cost > 0 && !r.filter.is_empty());
         let songs = Some(&self.config.songs).filter(|s| s.enabled && s.cost > 0);
         let song = songs.map(|s| [s.command.clone(), languages::text(&self.config.language, "overlay", "asks"), s.cost.to_string()]);
         let rows = bought.map(|r| [r.filter.clone(), self.what_it_does(r).unwrap_or_default(), r.cost.to_string()]);
@@ -949,7 +1069,6 @@ impl Inner {
         self.wheel.spin(nick, &self.config.wheel, x.now)
     }
 
-    /// Something of a game that everyone has to find out about. `values`: what replaces each {name} of the phrase.
     /// What the app says at that moment, with the sound it has or instead of it.
     fn with_its_sound(&mut self, moment: &str, text: &str) -> Message {
         match self.config.sounds.get(moment) {
@@ -983,12 +1102,9 @@ impl Inner {
         self.credits.start(&self.stats.cast, &self.config, live, now);
     }
 
-    fn announce(&mut self, phrase: &str, nick: &str, values: &[(&str, &str)], x: &Context) {
-        let moment = match phrase {
-            "tie" => "duel",
-            "no_bids" => "auction",
-            other => other,
-        };
+    /// Something of a game that everyone has to find out about. `moment`: the one of its sound. `values`: what replaces each {name} of the
+    /// phrase.
+    fn announce(&mut self, moment: &str, phrase: &str, nick: &str, values: &[(&str, &str)], x: &Context) {
         let phrase = languages::text(&self.config.language, "phrases", phrase);
         let fill_in = |values: &[(&str, &str)]| values.iter().fold(phrase.clone(), |t, (name, value)| t.replace(&format!("{{{name}}}"), value));
         let text = fill_in(values);
@@ -1005,10 +1121,18 @@ impl Inner {
             News::Asked(question) => x.queue.urgent(clean(&question)),
             News::Won { answer } => {
                 self.publish("quiz", |_| json!({"nick": nick, "answer": answer}), x);
-                self.announce("quiz", nick, &[("answer", &answer), ("nick", nick)], x);
+                self.announce("quiz", "quiz", nick, &[("answer", &answer), ("nick", nick)], x);
             }
-            News::Nobody { answer } => self.announce("quiz_nobody", "", &[("answer", &answer)], x),
+            News::Nobody { answer } => self.announce("quiz_nobody", "quiz_nobody", "", &[("answer", &answer)], x),
         }
+    }
+
+    /// What was voted the most. It may be a prediction, so it does not say that it won.
+    fn tell_poll(&mut self, voted: Option<Voted>, x: &Context) {
+        let Some((option, percent)) = voted else { return };
+        self.publish("poll", |_| json!({"option": option, "percent": percent}), x);
+        let phrase = if option.is_some() { "poll" } else { "tie" };
+        self.announce("poll", phrase, "", &[("percent", &percent.to_string()), ("option", option.as_deref().unwrap_or_default())], x);
     }
 
     /// What the games have due by now.
@@ -1018,40 +1142,42 @@ impl Inner {
         self.credits.step(x.now);
         let news = self.battle.step(x.now);
         self.tell_battle(news, x);
+        let voted = self.poll.step(x.now);
+        self.tell_poll(voted, x);
         let news = self.quiz.step(&self.config.language, &self.config.quiz, x.now);
         self.tell_quiz(news, "", x);
         if let Some(winner) = self.race.step(x.now) {
             self.publish("race", |_| json!({"nick": winner.nick}), x);
-            self.announce("race", &winner.nick, &[("nick", &winner.nick)], x);
+            self.announce("race", "race", &winner.nick, &[("nick", &winner.nick)], x);
         }
         if let Some((nick, result)) = self.wheel.step(&self.config.wheel, x.now) {
             self.publish("wheel", |_| json!({"nick": nick, "result": result}), x);
-            self.announce("wheel", &nick, &[("nick", &nick), ("result", &result)], x);
+            self.announce("wheel", "wheel", &nick, &[("nick", &nick), ("result", &result)], x);
         }
         if let Some(winner) = self.duel.step(x.now).map(|w| w.map(String::from)) {
             self.publish("duel", |_| json!({"winner": winner}), x);
-            self.announce(if winner.is_some() { "duel" } else { "tie" }, "", &[("team", winner.as_deref().unwrap_or_default())], x);
+            self.announce("duel", if winner.is_some() { "duel" } else { "tie" }, "", &[("team", winner.as_deref().unwrap_or_default())], x);
         }
         if let Some((item, winner)) = self.auction.step(&self.config, x.now).map(|(item, w)| (item.to_string(), w.map(|(nick, n)| (nick.to_string(), n)))) {
             let (nick, diamonds) = winner.clone().unwrap_or_default();
             self.publish("auction", |_| json!({"item": item, "nick": nick, "diamonds": diamonds}), x);
             let phrase = if winner.is_some() { "auction" } else { "no_bids" };
-            self.announce(phrase, &nick, &[("item", &item), ("diamonds", &diamonds.to_string()), ("nick", &nick)], x);
+            self.announce("auction", phrase, &nick, &[("item", &item), ("diamonds", &diamonds.to_string()), ("nick", &nick)], x);
         }
     }
 
     /// Only during the live. They start counting when it does.
     fn remind(&mut self, x: &Context) {
         if !self.is_live() || self.reminded.len() != self.config.reminders.len() {
-            self.reminded = vec![x.now; self.config.reminders.len()];
+            self.reminded = vec![(x.now, self.stats.messages); self.config.reminders.len()];
             return;
         }
         for i in 0..self.reminded.len() {
-            let r = &self.config.reminders[i];
+            let (r, (when, messages)) = (&self.config.reminders[i], self.reminded[i]);
             // A few seconds of margin: this is looked at once a minute.
-            if x.now + 5_000 - self.reminded[i] >= u64::from(r.minutes) * 60_000 {
+            if x.now + 5_000 - when >= u64::from(r.minutes) * 60_000 && (!r.if_chat || self.stats.messages != messages) {
                 let r = r.clone();
-                self.reminded[i] = x.now;
+                self.reminded[i] = (x.now, self.stats.messages);
                 if r.read {
                     x.queue.discardable(clean(&r.text), &r.text);
                 }
@@ -1067,6 +1193,7 @@ impl Inner {
     fn next_step(&self) -> Option<u64> {
         [
             self.timer.next(),
+            self.poll.next(),
             self.wheel.next(),
             self.duel.next(),
             self.auction.next(),
@@ -1104,7 +1231,7 @@ impl Inner {
         }
         self.streaks_checked = x.now;
         for e in self.stats.streaks.close(x.now) {
-            self.show_and_react(&Arc::new(e), x);
+            self.show_and_react(&Arc::new(e), Why::Arrived, x);
         }
     }
 
@@ -1123,7 +1250,7 @@ impl Inner {
 
     /// Puts back what `going` gave, if it is the same live. What was already started again is not touched.
     fn go_on(&mut self, saved: &[u8], now: u64) -> bool {
-        let Ok((room, before, stats, mut timer, raffle, poll, mut duel, mut auction)) =
+        let Ok((room, before, stats, mut timer, raffle, mut poll, mut duel, mut auction)) =
             serde_json::from_slice::<Going<Stats, Timer, Raffle, Poll, Duel, Auction>>(saved)
         else {
             return false;
@@ -1132,6 +1259,7 @@ impl Inner {
             return false;
         }
         timer.go_on(before, now);
+        poll.go_on(before, now);
         duel.go_on(before, now);
         auction.go_on(before, now);
         self.stats = stats;
@@ -1193,7 +1321,10 @@ impl Inner {
     /// What a moderator typed in the chat. It is noted in the panel, not in the overlays.
     fn obey(&mut self, command: Command, who: &Person, text: &str, x: &Context) {
         match command {
-            Command::Skip => x.queue.skip(),
+            Command::Skip => {
+                let line = x.queue.skip();
+                self.put_away(line);
+            }
             Command::Mute => x.queue.toggle_mute(),
             Command::Block(username) => {
                 let known = self.feed.iter().rev().filter_map(|l| Some(&l.from.as_ref()?.who)).find(|q| q.username == username && q.platform == who.platform);
@@ -1287,7 +1418,7 @@ impl Inner {
         let c = &self.config;
         c.rules
             .iter()
-            .filter(|r| r.when == "gift" && (!r.filter.is_empty() || r.min > 1) || r.when == "chat" && !r.filter.is_empty())
+            .filter(|r| !r.off && (r.when == "gift" && (!r.filter.is_empty() || r.min > 1) || r.when == "chat" && !r.filter.is_empty()))
             .filter_map(|r| {
                 let name = match r.when.as_str() {
                     "gift" if !r.filter.is_empty() => gifts::title(&r.filter, &c.language, &c.gifts),
@@ -1376,7 +1507,6 @@ fn unix_time() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
-/// false if it could not be written.
 /// Of the live that is going on: its room, the app's clock, the stats and the games. As references to save them, and as they are
 /// when they are read.
 type Going<S, T, R, P, D, A> = (u64, u64, S, T, R, P, D, A);
@@ -1385,6 +1515,7 @@ fn going_path() -> std::path::PathBuf {
     paths::config().join("live.json")
 }
 
+/// false if it could not be written.
 fn append_to_history(summary: &Value) -> bool {
     let path = paths::config().join("history.jsonl");
     forget_first_part(&path, summary);
@@ -1392,7 +1523,7 @@ fn append_to_history(summary: &Value) -> bool {
         .and_then(|_| std::fs::OpenOptions::new().create(true).append(true).open(path))
         .and_then(|mut f| f.write_all(format!("{summary}\n").as_bytes()));
     if let Err(e) = &r {
-        console(&format!("* Could not save the history: {e}"));
+        crate::tell(format!("Could not save the history: {e}"));
     }
     r.is_ok()
 }
@@ -1547,11 +1678,19 @@ impl State {
         std::process::exit(0)
     }
 
-    /// That chat line is no longer read; if it is playing, it is cut. false if it is gone.
+    /// That chat line is no longer read, and its alert leaves the screen; if it is playing, it is cut. false if nothing was left of it.
     pub fn skip_line(&self, n: u64) -> bool {
+        self.change(|i, x| x.queue.skip_line(n) | i.put_away(n))
+    }
+
+    /// The alert, the sound and the voice of a gift, a follower or a subscription, once more. Nothing is counted twice, and what other
+    /// programs did is not repeated. Returns whether there is something to hear.
+    pub fn show_again(&self, n: u64) -> Result<bool, &'static str> {
+        self.queue.allow_repeats();
         self.change(|i, x| {
-            let from = i.feed.iter().find(|l| l.n == n).and_then(|l| l.from.as_ref());
-            from.inspect(|from| x.queue.remove(|e| Arc::ptr_eq(e, from))).is_some()
+            let e = i.thanked.iter().find(|(line, _)| *line == n).map(|(_, e)| e.clone());
+            let e = e.filter(|e| !notices::blocked(e, &i.config)).ok_or("It is no longer kept: only the latest ones can be shown again.")?;
+            Ok(i.react(Moment { e: &e, line: n, why: Why::Again }, x))
         })
     }
 
@@ -1559,7 +1698,6 @@ impl State {
         self.notify("system", text);
     }
 
-    /// Something went wrong and needs action: the pages show it separately, not only in the chat.
     /// What someone paid for did not happen: they get their points back.
     pub fn refund(&self, payment: Option<&Payment>) {
         if payment.is_some() {
@@ -1567,6 +1705,7 @@ impl State {
         }
     }
 
+    /// Something went wrong and needs action: the pages show it separately, not only in the chat.
     pub fn failure(&self, text: &str) {
         self.notify("failure", text);
     }
@@ -1623,10 +1762,17 @@ impl State {
 
     /// Commands without data: from the panel, the hotkeys or --command. false if it does not exist.
     pub fn command(&self, command: &str) -> bool {
+        if let Some(name) = command.strip_prefix(hotkeys::BUTTON) {
+            _ = self.press(name).map_err(|e| self.failure(e));
+            return true;
+        }
         match command {
             "pause" => self.queue.toggle_pause(),
             "mute" => self.queue.toggle_mute(),
-            "skip" => self.queue.skip(),
+            "skip" => {
+                let line = self.queue.skip();
+                self.with(|i, _| i.put_away(line));
+            }
             "clear" => self.queue.clear_queue(),
             "disconnect" => self.connect(&[]),
             "reset" => self.with(|i, _| i.close_stats()),
@@ -1635,8 +1781,13 @@ impl State {
             "timer-more" => self.with(|i, x| i.timer.adjust(300.0, x.now)),
             "timer-less" => self.with(|i, x| i.timer.adjust(-300.0, x.now)),
             "winner" => self.choose_winner(),
+            "raffle-close" => self.with(|i, _| i.raffle.close()),
+            "raffle-reopen" => self.with(|i, _| i.raffle.open_again()),
             "raffle-remove" => self.with(|i, _| i.raffle = Raffle::default()),
-            "poll-close" => self.with(|i, _| i.poll.close()),
+            "poll-close" => self.with(|i, x| {
+                let voted = i.poll.close();
+                i.tell_poll(voted, x);
+            }),
             "poll-remove" => self.with(|i, _| i.poll.remove()),
             "wheel" => {
                 if self.with(|i, x| {
@@ -1654,14 +1805,31 @@ impl State {
             "race-remove" => self.with(|i, _| i.race = Race::default()),
             "quiz-end" => self.with(|i, x| i.quiz.end(x.now)),
             "quiz-remove" => self.with(|i, _| i.quiz.remove()),
-            "points-reset" => self.with(|i, _| i.points.forget_everyone()),
-            "test-goal" => self.with(|i, x| i.celebrate_goal("goal_diamonds", &i.helpers(0), x)),
+            "points-reset" => self.delete_points(),
+            "points-undo" => {
+                if let Some(before) = points::before()
+                    && self.with(|i, _| i.points.take_back(&before)).is_ok()
+                {
+                    points::forget_before();
+                }
+            }
+            "test-goal" => self.with(|i, x| i.celebrate_goal("goal_diamonds", &i.helpers(0), None, x)),
             "vts" => self.with(|_, x| _ = x.job(Action::VtsConnect, None)),
             _ => return false,
         }
         self.change(|_, _| ());
         self.clock.notify_all();
         true
+    }
+
+    /// Everyone's. They are kept aside until the app is closed, for “points-undo”.
+    fn delete_points(&self) {
+        let before = self.with(|i, _| i.points.start_over());
+        // Written without the lock. Without a way back they are not deleted.
+        if let Err(e) = points::keep_before(&before) {
+            _ = self.with(|i, _| i.points.take_back(&before));
+            self.failure(&format!("Could not save the points: {e}"));
+        }
     }
 
     fn choose_winner(&self) {
@@ -1687,8 +1855,12 @@ impl State {
         Ok(())
     }
 
-    pub fn open_poll(&self, question: &str, options: Vec<String>) -> Result<(), &'static str> {
-        self.change(|i, _| i.poll.open(question, options))
+    /// `minutes`: None, until it is closed by hand.
+    pub fn open_poll(&self, question: &str, options: Vec<String>, minutes: Option<f64>) -> Result<(), &'static str> {
+        self.change(|i, x| {
+            i.wake = true;
+            i.poll.open(question, options, minutes, x.now)
+        })
     }
 
     /// Which option of the poll was right, and the points for each person who chose it, if they are on.
@@ -1703,7 +1875,7 @@ impl State {
                 }
             }
             i.publish("prediction", |_| json!({"answer": answer, "count": count}), x);
-            i.announce("prediction", "", &[("answer", &answer), ("count", &count.to_string())], x);
+            i.announce("prediction", "prediction", "", &[("answer", &answer), ("count", &count.to_string())], x);
             Ok(())
         })
     }
@@ -1743,9 +1915,14 @@ impl State {
         })
     }
 
+    /// What whoever uses the app wants to hear. The panel also shows that it is waiting.
+    pub fn say(&self, what: Message) {
+        self.change(|_, x| x.queue.important(what));
+    }
+
     /// To hear them from the panel. false if there are none.
     pub fn try_sound(&self, sounds: &Sounds) -> bool {
-        self.with(|i, x| {
+        self.change(|i, x| {
             let clip = sounds.pick(&mut i.last_sounds, "try");
             let any = clip.is_some();
             x.queue.important(Message { sound: clip, ..Default::default() });
@@ -1803,13 +1980,15 @@ impl State {
             return Err("That file is not a copy made by this app.".into());
         }
         self.change_config(|_| serde_json::from_value::<Config>(copy["config"].clone())).map_err(|e| format!("Invalid settings: {e}"))?;
-        let people = copy["points"].as_array().filter(|p| !p.is_empty());
-        Ok(people.and_then(|people| {
-            self.with(|i, x| {
-                i.points.replace(people);
-                i.points.pending(true, x.now)
-            })
-        }))
+        Ok(copy["points"].as_array().filter(|p| !p.is_empty()).and_then(|people| self.replace_points(people)))
+    }
+
+    /// Those that `backup` gave, instead of the ones there are. Returns what has to be written.
+    pub fn replace_points(&self, people: &[Value]) -> Option<Vec<u8>> {
+        self.with(|i, x| {
+            i.points.replace(people);
+            i.points.pending(true, x.now)
+        })
     }
 
     pub fn new_version(&self, release: Option<updates::Release>) {
@@ -1865,7 +2044,8 @@ impl State {
         self.queue.allow_repeats();
         self.change(|i, x| {
             if first {
-                return i.greet(&e, x);
+                i.greet(&e, Why::Arrived, x);
+                return;
             }
             i.publish(notices::class(&e.kind), |c| data_of(&e, c), x);
             // During a live, only commands: the rest is to hear how it is read.
@@ -1875,8 +2055,59 @@ impl State {
             if let Kind::Likes(n) = &e.kind {
                 i.stats.effects.likes(*n, &i.config.effects);
             }
-            i.show_and_react(&e, x);
+            i.show_and_react(&e, Why::Arrived, x);
         });
+    }
+
+    /// Does what that rule does, even if it is off, it is waiting or another one goes first. It does not count in rankings or goals, it
+    /// costs nothing, and the next one of the live does not wait for it. `message`: what they write, for the rules that take it. Returns
+    /// whether there is something to hear and which rule a live would use instead, if there is one.
+    pub fn test_rule(&self, n: usize, message: &str) -> Result<(bool, Option<usize>), &'static str> {
+        self.queue.allow_repeats();
+        self.change(|i, x| {
+            let r = i.config.rules.get(n).ok_or("That rule does not exist.")?;
+            let mut e = notices::least_for(r);
+            // With everything in favour: a test should not stay silent because of the filter of who is read.
+            e.who.roles = Roles { follow: true, subscriber: true, gifter: true, club: u8::MAX, moderator: true, host: false };
+            if e.who.nick.is_empty() {
+                e.who.nick = "Test".into();
+            }
+            match &mut e.kind {
+                Kind::Chat(t) => *t = format!("{t} {message}").trim_start().into(),
+                Kind::Gift { name, .. } if name.is_empty() => *name = "Rose".into(),
+                _ => {}
+            }
+            if notices::blocked(&e, &i.config) {
+                return Err("The test text has a blocked word.");
+            }
+            let instead = notices::goes_first(n, &i.config);
+            let (when, e, why) = (r.when.clone(), Arc::new(e), Why::Test(n));
+            let heard = match when.as_str() {
+                "goal" => {
+                    i.celebrate_goal("goal_diamonds", &i.helpers(0), Some(n), x);
+                    true
+                }
+                "button" => i.press(n, x),
+                "first" => i.greet(&e, why, x),
+                _ => {
+                    i.publish(notices::class(&e.kind), |c| data_of(&e, c), x);
+                    i.show_and_react(&e, why, x)
+                }
+            };
+            Ok((heard, instead))
+        })
+    }
+
+    /// One of the buttons of whoever streams, by its name. Returns whether there is something to hear.
+    pub fn press(&self, name: &str) -> Result<bool, &'static str> {
+        self.queue.allow_repeats();
+        self.change(|i, x| {
+            let n = notices::button(name, &i.config).ok_or("There is no button with that name.")?;
+            if !i.config.rules[n].does_something() {
+                return Err("That button does nothing yet: choose what it does in Alerts.");
+            }
+            Ok(i.press(n, x))
+        })
     }
 
     /// The first thing to send to a listener, and the channel with every event from now on, ready to be
@@ -2144,7 +2375,7 @@ impl State {
                 "alerts" => i
                     .alerts
                     .iter()
-                    .map(|a| match a.hidden {
+                    .map(|a| match a.hidden || a.skipped {
                         true => json!({"n": a.n, "hidden": true}),
                         false => i.with_photos(
                             json!({"n": a.n, "nick": a.nick, "text": a.text, "image": a.image, "seconds": a.seconds, "asked": a.asked, "rows": a.rows}),
@@ -2161,7 +2392,7 @@ impl State {
                 "viewers" => json!(i.stats.viewers),
                 "timer" => i.timer.json(x.now),
                 "raffle" => i.raffle.json(),
-                "poll" => i.poll.json(),
+                "poll" => i.poll.json(x.now),
                 "wheel" => i.wheel.json(x.now),
                 "duel" => i.duel.json(x.now),
                 "auction" => i.auction.json(&i.config, x.now),
@@ -2185,7 +2416,7 @@ impl State {
             };
             let mut style = i.config.style.of(module, own);
             style["animated"] = (i.config.effects.games == effects::Form::Animated && effects::GAMES.contains(&module)).into();
-            json!({"data": data, "style": style, "language": i.config.language, "v": i.version})
+            json!({"data": data, "style": style, "language": i.config.language, "edition": *EDITION, "v": i.version})
         })
     }
 
@@ -2256,9 +2487,10 @@ impl State {
                 "counter": i.counter,
                 "config": i.config_version,
                 "stats": i.stats.json(),
+                "goal_gifts": i.stats.goal_gifts[..i.config.gift_goals.len()],
                 "timer": i.timer.json(x.now),
                 "raffle": i.raffle.json(),
-                "poll": i.poll.json(),
+                "poll": i.poll.json(x.now),
                 "wheel": i.wheel.json(x.now),
                 "duel": i.duel.json(x.now),
                 "auction": i.auction.json(&i.config, x.now),
@@ -2350,6 +2582,9 @@ impl Line {
             v["id"] = e.who.id.to_string().into();
             v["username"] = e.who.username.as_str().into();
             v["roles"] = json!(e.who.roles);
+            if is_thanked(&e.kind) {
+                v["again"] = true.into();
+            }
         }
         v
     }
@@ -2617,7 +2852,9 @@ mod tests {
         [1, 1, 2, 2].into_iter().for_each(say);
         assert_eq!(alerts_of(&e).len(), 2);
         // No matter how many come, there is a limit.
-        e.with(|i, x| (3..MAX_WAITING as i64 + 500).for_each(|id| i.react(&Arc::new(ev(id, Kind::Chat("!hi".into()))), x)));
+        e.with(|i, x| {
+            (3..MAX_WAITING as i64 + 500).for_each(|id| _ = i.react(Moment { e: &Arc::new(ev(id, Kind::Chat("!hi".into()))), line: 0, why: Why::Arrived }, x))
+        });
         assert_eq!(e.with(|i, _| i.rules_used_by.len()), MAX_WAITING);
     }
 
@@ -2921,7 +3158,7 @@ mod tests {
     fn a_prediction_gives_points_and_never_takes_them() {
         let points = crate::points::Settings { enabled: true, per_message: 0.0, ..Default::default() };
         let (e, _rx) = state(Config { points, ..Config::for_language("es") });
-        e.open_poll("¿Gano?", vec!["Sí".into(), "No".into()]).unwrap();
+        e.open_poll("¿Gano?", vec!["Sí".into(), "No".into()], None).unwrap();
         for (n, vote) in [(1, "si"), (2, "2"), (3, "1")] {
             e.with(|i, x| i.event(ev(n, Kind::Chat(vote.into())), x));
         }
@@ -3079,7 +3316,7 @@ mod tests {
     #[test]
     fn votes_and_entries_do_not_fill_the_chat() {
         let (e, _rx) = state(Config::for_language("es"));
-        e.open_poll("¿?", vec!["a".into(), "b".into()]).unwrap();
+        e.open_poll("¿?", vec!["a".into(), "b".into()], None).unwrap();
         e.open_raffle("yo").unwrap();
         e.with(|i, x| {
             i.event(ev(1, Kind::Chat("1".into())), x);
@@ -3133,8 +3370,209 @@ mod tests {
         let (e, _rx) = state(Config::for_language("es"));
         e.with(|i, x| (1..=3).for_each(|n| i.event(ev(n, Kind::Chat(format!("hola {n}"))), x)));
         assert!(e.skip_line(2) && !e.skip_line(99));
+        // Even if the chat already took its line away.
+        e.with(|i, _| i.feed.clear());
+        assert!(e.skip_line(3) && !e.skip_line(3));
         let spoken: Vec<_> = std::iter::from_fn(|| e.queue.wait(Duration::ZERO)).map(|(m, _)| m.text).collect();
-        assert_eq!(spoken, ["u1: hola 1", "u3: hola 3"]);
+        assert_eq!(spoken, ["u1: hola 1"]);
+    }
+
+    /// What there is on the screen: its text, or nothing if it was put away.
+    fn seen_in_alerts(e: &State) -> Vec<Value> {
+        e.public("alerts")["data"].as_array().unwrap().iter().map(|a| a["text"].clone()).collect()
+    }
+
+    #[test]
+    fn skipping_a_message_takes_its_alert_off_the_screen() {
+        let (e, _rx) = state(Config::for_language("en"));
+        let line = |e: &State| e.with(|i, _| i.feed.back().unwrap().n);
+        send(&e, 1, gift(1));
+        let first = line(&e);
+        send(&e, 2, Kind::Follow);
+        assert!(e.skip_line(first));
+        assert_eq!(seen_in_alerts(&e), [Value::Null, json!("u2 followed you!")]);
+        // What comes next does not wait for it: only for the follower's.
+        assert!(e.with(|i, x| i.screen_until[0] <= x.now + u64::from(BASIC_ALERT_SECONDS) * 1000));
+        // Blocking somebody else, or nobody, does not bring it back.
+        block(&e, &["@somebody"], &[]);
+        block(&e, &[], &[]);
+        assert_eq!(seen_in_alerts(&e)[0], Value::Null);
+        // The button that does not say which one skips what is being read, and also its alert.
+        assert_eq!(e.queue.wait(Duration::ZERO).unwrap().0.text, "u2 followed you!");
+        assert!(e.command("skip"));
+        assert_eq!(seen_in_alerts(&e), [Value::Null, Value::Null]);
+        // With nothing being read, nothing leaves.
+        send(&e, 3, Kind::Follow);
+        assert!(e.queue.wait(Duration::ZERO).is_some() && e.queue.wait(Duration::ZERO).is_none());
+        assert!(e.command("skip"));
+        assert_eq!(seen_in_alerts(&e)[2], "u3 followed you!");
+        // It was heard, but it is still on the screen; afterwards there is nothing left to skip.
+        let last = line(&e);
+        assert!(e.skip_line(last) && !e.skip_line(last));
+    }
+
+    #[test]
+    fn a_gift_is_shown_again_without_counting_it_twice() {
+        let mut c = Config::for_language("en");
+        c.points = points::Settings { enabled: true, per_message: 0.0, ..c.points };
+        c.effects.hearts = true;
+        c.timer.per_diamond = 10.0;
+        c.counters = vec![counters::Counter { name: "Gifts".into(), value: 0 }];
+        let all =
+            Rule { vts: "Dance".into(), keys: "w".into(), wheel: true, timer: 60, counter: "Gifts".into(), effect: "hearts".into(), ..Default::default() };
+        c.rules = vec![Rule { when: "gift".into(), sounds: a_sound(), seconds: 5, image: "a.png".into(), wait: 600, ..all }];
+        c.wheel = vec!["Sing".into()];
+        let (e, rx) = state(c);
+        e.with(|i, _| i.points.forget_everyone());
+        send(&e, 1, gift(7));
+        let line = e.with(|i, _| i.feed.back().unwrap().n);
+        let counted = || e.with(|i, x| (i.stats.diamonds, i.points.of(1), i.config.counters[0].value, i.timer.json(x.now)["remaining"].clone(), i.feed.len()));
+        let (before, first) = (counted(), e.queue.wait(Duration::ZERO).unwrap().0);
+        assert_eq!((before.0, rx.try_iter().count()), (7, 2));
+        // Many messages later, and with its rule still waiting.
+        (0..50).for_each(|n| send(&e, 2, Kind::Chat(format!("hello {n}"))));
+        e.queue.clear_queue();
+        assert_eq!(e.show_again(line), Ok(true));
+        let again = e.queue.wait(Duration::ZERO).unwrap().0;
+        assert_eq!((&again.text, again.sound.map(|s| s.file), again.line), (&first.text, first.sound.map(|s| s.file), line));
+        let alerts = e.public("alerts")["data"].clone();
+        assert_eq!((alerts[1]["text"].clone(), alerts[1]["image"].clone()), (alerts[0]["text"].clone(), json!("a.png")));
+        let after = counted();
+        assert_eq!((before.0, before.1, before.2, after.4), (after.0, after.1, after.2, MAX_FEED));
+        assert!(rx.try_recv().is_err() && e.with(|i, _| i.wheel.next().is_some()));
+        // Neither what was never thanked nor what was blocked later.
+        let chat = e.with(|i, _| i.feed.back().unwrap().n);
+        assert!(e.show_again(chat).is_err());
+        block(&e, &["id:1"], &[]);
+        assert!(e.show_again(line).is_err());
+    }
+
+    #[test]
+    fn only_the_latest_ones_are_kept_to_show_them_again() {
+        let (e, _rx) = state(Config::for_language("en"));
+        (1..=100).for_each(|n| send(&e, n, Kind::Follow));
+        assert_eq!(e.with(|i, _| (i.thanked.len(), i.thanked[0].1.who.id)), (MAX_THANKED, 71));
+        let (old, last) = e.with(|i, _| (i.thanked[0].0 - 1, i.thanked.back().unwrap().0));
+        assert!(e.show_again(old).is_err() && e.show_again(last).is_ok());
+        assert_eq!(e.panel(0)["feed"].as_array().unwrap().last().unwrap()["again"], true);
+    }
+
+    #[test]
+    fn trying_a_rule_does_that_one() {
+        let gift_of = |filter: &str, vts: &str| Rule { when: "gift".into(), filter: filter.into(), vts: vts.into(), ..Default::default() };
+        let mut c = Config::for_language("en");
+        c.points.enabled = true;
+        c.rules = vec![
+            gift_of("", "one"),
+            Rule { wait: 60, ..gift_of("", "two") },
+            Rule { who: "followers".into(), ..gift_of("", "three") },
+            Rule { off: true, ..gift_of("Galaxy", "four") },
+            Rule { when: "first".into(), filter: "@ana".into(), vts: "five".into(), phrase: "Hello, {nick}".into(), ..Default::default() },
+            Rule { when: "chat".into(), filter: "!say".into(), cost: 50, phrase: "{nick} says: {message}".into(), vts: "six".into(), ..Default::default() },
+            Rule { when: "goal".into(), vts: "seven".into(), ..Default::default() },
+            Rule { when: "goal".into(), vts: "eight".into(), ..Default::default() },
+        ];
+        let (e, rx) = state(c.clone());
+        e.with(|i, _| i.points.forget_everyone());
+        let fired = || rx.try_iter().filter_map(|(a, _)| if let Action::Vts(v) = a { Some(v) } else { None }).collect::<Vec<_>>();
+        let say = |n| e.test_rule(n, "good evening");
+        // Each one, twice in a row even if it has to wait, and which one a live would use instead.
+        for (n, name, instead) in [
+            (0, "one", Some(1)),
+            (1, "two", None),
+            (2, "three", None),
+            (3, "four", None),
+            (4, "five", None),
+            (5, "six", None),
+            (6, "seven", None),
+            (7, "eight", Some(6)),
+        ] {
+            assert_eq!((say(n), say(n), fired()), (Ok((true, instead)), Ok((true, instead)), vec![name.to_string(); 2]), "{n}");
+        }
+        assert!(say(8).is_err());
+        let log = log_of(&e);
+        assert!(log.contains(&"!say good evening".into()) && log.contains(&"Test sent Galaxy!".into()), "{log:?}");
+        let spoken: Vec<_> = std::iter::from_fn(|| e.queue.wait(Duration::ZERO)).map(|(m, _)| m.text).collect();
+        assert!(spoken.contains(&"Hello, ana".into()) && spoken.contains(&"Test says: good evening".into()), "{spoken:?}");
+        // Nothing is counted, and the live does not wait because of it.
+        assert_eq!(e.with(|i, _| (i.stats.diamonds, i.points.list("", 9).len(), i.rules_used.len())), (0, 0, 0));
+        send(&e, 1, gift(1));
+        assert_eq!(fired(), ["two"]);
+
+        // What is off is as if it did not exist: another one takes its place, and it is not for sale either.
+        for r in &mut c.rules[1..] {
+            r.off = true;
+        }
+        put(&e, c);
+        send(&e, 1, gift(1));
+        assert_eq!(fired(), ["one"]);
+        send(&e, 1, Kind::Chat("!say hello".into()));
+        e.command("test-goal");
+        assert!(fired().is_empty() && e.with(|i, _| i.shop().is_empty()));
+        assert_eq!(say(1), Ok((true, None)), "it can be tried before turning it on");
+    }
+
+    #[test]
+    fn a_button_does_what_it_was_told_and_nobody_is_behind_it() {
+        let button = |name: &str, vts: &str| Rule { when: "button".into(), filter: name.into(), vts: vts.into(), ..Default::default() };
+        let mut c = Config::for_language("es");
+        c.effects.hearts = true;
+        c.wheel = vec!["Cantar".into()];
+        c.counters = vec![counters::Counter { name: "Risas".into(), value: 2 }];
+        let all = Rule { wheel: true, timer: 60, counter: "Risas".into(), effect: "hearts".into(), wait: 600, ..button("Aplauso  fuerte ", "one") };
+        c.rules = vec![
+            Rule { sounds: a_sound(), phrase: "¡Un aplauso, {nick}!".into(), seconds: 5, ..all.clone() },
+            button("Luz", "two"),
+            button("LUZ", "three"),
+            Rule { off: true, ..button("Luz", "four") },
+            Rule { seconds: 5, ..button("Baile", "") },
+            Rule { when: "goal".into(), ..all },
+            Rule { image: "a.png".into(), wait: 5, ..button("Vacío", "") },
+        ];
+        let c = c.normalize();
+        assert_eq!(c.rules[0].filter, "Aplauso fuerte", "its name is as it was typed");
+        let (e, rx) = state(c);
+        let fired = || rx.try_iter().filter_map(|(a, _)| if let Action::Vts(v) = a { Some(v) } else { None }).collect::<Vec<_>>();
+        let done = || {
+            e.with(|i, x| {
+                (i.config.counters[0].value, i.timer.json(x.now)["remaining"].as_u64().unwrap() / 1000, i.stats.effects.json("hearts", &i.config.effects))
+            })
+        };
+        send(&e, 1, Kind::Follow);
+        let before = done();
+        assert_eq!(e.press("aplauso FUERTE"), Ok(true));
+        assert_eq!(e.press("Luz"), Ok(false), "there is nothing to hear");
+        assert_eq!(fired(), ["one", "three"], "of two with the same name, the last one");
+        let first = e.queue.wait(Duration::ZERO).unwrap().0;
+        assert_eq!((first.text.as_str(), first.sound.unwrap().file.as_str()), ("¡Un aplauso, Alguien!", "a.wav"), "before the one who was waiting");
+        assert!(e.with(|i, _| i.wheel.next().is_some()));
+        let after = done();
+        assert!(after.0 == before.0 + 1 && after.1 == before.1 + 60 && after.2 != before.2, "{before:?} {after:?}");
+        // Skipping it also takes it off the screen; and it does not have to wait to be pressed again.
+        assert_eq!(seen_in_alerts(&e).last().unwrap(), "¡Un aplauso, Alguien!");
+        e.command("skip");
+        assert_eq!(seen_in_alerts(&e).last().unwrap(), &Value::Null);
+        assert_eq!((e.press("Aplauso fuerte"), fired()), (Ok(true), vec!["one".to_string()]));
+        // From a shortcut. Without a phrase or a picture, its name is seen; and nothing of this is in the chat.
+        assert!(e.command("button Baile") && log_of(&e).len() == 1);
+        assert_eq!(seen_in_alerts(&e).last().unwrap(), "Baile");
+        assert!(e.press("").is_err() && e.press("vacio").is_err_and(|e| e.contains("does nothing")) && e.press("Otro").is_err() && e.command("button Otro"));
+        assert_eq!(log_of(&e).last().unwrap(), "There is no button with that name.");
+        assert_eq!((e.test_rule(1, ""), e.test_rule(3, ""), fired()), (Ok((false, Some(2))), Ok((false, None)), vec!["two".to_string(), "four".into()]));
+        // What a goal reached does is just as much.
+        let before = done();
+        e.command("test-goal");
+        let after = done();
+        assert!(after.0 == before.0 + 1 && after.1 == before.1 + 60 && after.2 != before.2 && fired() == ["one"], "{before:?} {after:?}");
+    }
+
+    #[test]
+    fn what_a_test_would_not_say_is_told() {
+        let rule = |when: &str| Rule { when: when.into(), vts: "x".into(), ..Default::default() };
+        let c = Config { read_follows: false, rules: vec![rule("follow"), Rule { filter: "!a".into(), ..rule("chat") }], ..Config::for_language("en") };
+        let (e, rx) = state(Config { blocked_words: vec!["evil".into()], ..c });
+        assert_eq!((e.test_rule(0, ""), rx.try_iter().count()), (Ok((false, None)), 1), "there is nothing to hear");
+        assert!(e.test_rule(1, "so evil").is_err() && rx.try_recv().is_err());
     }
 
     #[test]
@@ -3462,6 +3900,82 @@ mod tests {
     }
 
     #[test]
+    fn a_poll_with_a_time_closes_by_itself_and_says_what_was_voted() {
+        let (e, _rx) = state(Config { sounds: [("poll".to_string(), a_sound())].into(), ..Config::for_language("en") });
+        let open = |minutes| e.open_poll("Pizza?", vec!["Yes".into(), "{percent}".into()], minutes).unwrap();
+        let later = |ms| e.with(|i, x| i.step_games(&Context { now: x.now + ms, ..*x }));
+        assert!(e.open_poll("?", vec!["a".into(), "b".into()], Some(-1.0)).is_err());
+        open(Some(1.0));
+        assert!(e.with(|i, _| i.next_step().is_some()));
+        [(1, "1"), (2, "{percent}"), (3, "2")].iter().for_each(|(id, vote)| send(&e, *id, Kind::Chat((*vote).into())));
+        later(59_000);
+        assert!(log_of(&e).is_empty() && e.public("poll")["data"]["t"].as_u64().is_some_and(|t| t > 55_000));
+        later(60_100);
+        assert_eq!(log_of(&e), ["Most voted: {percent}, with 67%"]);
+        let said = e.queue.wait(Duration::ZERO).unwrap().0;
+        assert_eq!(said.sound.map(|s| s.file).as_deref(), Some("a.wav"));
+        assert!(e.public("poll")["data"]["open"] == false && e.public("poll")["data"]["t"].is_null() && e.with(|i, _| i.next_step().is_none()));
+        // Closed by hand it says the same, and nothing if nobody voted, it was already closed or it is a prediction with its answer.
+        open(None);
+        assert!(e.with(|i, _| i.next_step().is_none()));
+        send(&e, 1, Kind::Chat("1".into()));
+        send(&e, 2, Kind::Chat("2".into()));
+        (0..2).for_each(|_| assert!(e.command("poll-close")));
+        assert_eq!(log_of(&e)[1..], ["It's a tie!"]);
+        open(None);
+        e.command("poll-close");
+        open(Some(1.0));
+        send(&e, 1, Kind::Chat("yes".into()));
+        e.answer_poll(0, 5).unwrap();
+        e.command("poll-close");
+        later(61_000);
+        assert_eq!(log_of(&e)[2..], ["It was Yes! Right answers: 1"]);
+    }
+
+    #[test]
+    fn a_giveaway_with_several_winners() {
+        let (e, _rx) = state(Config::for_language("en"));
+        e.open_raffle("me").unwrap();
+        let join = |id| send(&e, id, Kind::Chat("me".into()));
+        let now = |what: &str| e.with(|i, _| i.raffle.json()[what].clone());
+        (1..=2).for_each(join);
+        assert!(e.command("raffle-close") && now("open") == false);
+        join(3); // late: it is one more message
+        assert_eq!((now("participants"), log_of(&e).last().unwrap().as_str()), (json!(2), "me"));
+        assert!(e.command("winner") && e.command("raffle-reopen") && now("open") == true);
+        (1..=3).for_each(join);
+        (0..3).for_each(|_| assert!(e.command("winner")));
+        let mut won: Vec<_> = now("winners").as_array().unwrap().iter().map(|w| w.as_str().unwrap().to_string()).collect();
+        won.sort();
+        assert_eq!((won, now("participants"), now("left")), (["u1", "u2", "u3"].map(String::from).into(), json!(3), json!(0)));
+        assert_eq!(log_of(&e).last().unwrap(), "Nobody else is in the giveaway.");
+    }
+
+    #[test]
+    fn a_timer_with_a_limit() {
+        let mut c = Config::for_language("en");
+        c.points = crate::points::Settings { enabled: true, per_message: 0.0, ..Default::default() };
+        c.timer.most_hours = 1;
+        c.rules = vec![Rule { when: "chat".into(), filter: "!more".into(), cost: 10, timer: 60, ..Default::default() }];
+        let (e, _rx) = state(c);
+        let left = || e.with(|i, x| i.timer.remaining(x.now) / 1000);
+        e.with(|i, _| {
+            i.points.forget_everyone(); // without reading anyone's file
+            i.points.give(7, "u7", 100.0);
+        });
+        e.set_timer(3_590.0, false);
+        send(&e, 7, Kind::Chat("!more".into()));
+        assert_eq!((left(), e.with(|i, _| i.points.of(7))), (3_600, 90));
+        // Nobody pays for time that is not added, and by hand it can be more.
+        send(&e, 7, Kind::Chat("!more".into()));
+        assert_eq!((left(), e.with(|i, _| i.points.of(7))), (3_600, 90));
+        e.set_timer(7_200.0, false);
+        e.command("timer");
+        send(&e, 1, gift(5_000));
+        assert!((7_198..=7_200).contains(&left()), "{}", left());
+    }
+
+    #[test]
     fn reminders_only_during_the_live() {
         let mut c = Config::for_language("en");
         c.reminders = vec![config::Reminder { text: "Follow me!".into(), minutes: 2, ..Default::default() }];
@@ -3480,6 +3994,31 @@ mod tests {
         at(740_000);
         assert_eq!(said(), 2);
         assert_eq!(e.public("alerts")["data"].as_array().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn a_reminder_can_wait_for_someone_to_write() {
+        let mut c = Config::for_language("en");
+        c.reminders = vec![config::Reminder { text: "Follow me!".into(), minutes: 2, if_chat: true, ..Default::default() }];
+        let (e, _rx) = state(c);
+        e.with(|i, x| i.set_phase(Platform::TikTok, Phase::Live, x));
+        let at = |ms| e.with(|i, x| i.remind(&Context { now: ms, ..*x }));
+        let said = || log_of(&e).iter().filter(|t| *t == "Follow me!").count();
+        send(&e, 1, Kind::Chat("the first one".into()));
+        at(0);
+        at(120_000);
+        at(600_000);
+        assert_eq!(said(), 0, "nobody wrote since then");
+        send(&e, 1, Kind::Chat("hello".into()));
+        at(660_000);
+        at(720_000);
+        at(780_000);
+        assert_eq!(said(), 1, "as soon as someone does, and only once");
+        send(&e, 1, Kind::Chat("hello again".into()));
+        at(720_000);
+        assert_eq!(said(), 1, "its minutes still count");
+        at(840_000);
+        assert_eq!(said(), 2);
     }
 
     #[test]
@@ -3518,13 +4057,14 @@ mod tests {
         let goal = GiftGoal { gift: "Pegasus".into(), goal: 5 };
         let c = Config { like_goal: 10, gift_goals: vec![goal], ..Config::for_language("en") }.normalize();
         let (e, _rx) = state(c.clone());
-        let games =
-            |e: &State| e.with(|i, _| json!([i.timer.json(5_000), i.raffle.json(), i.poll.json(), i.duel.json(5_000), i.auction.json(&i.config, 5_000)]));
+        let games = |e: &State, now: u64| {
+            e.with(|i, _| json!([i.timer.json(now), i.raffle.json(), i.poll.json(now), i.duel.json(now), i.auction.json(&i.config, now)]))
+        };
         e.with(|i, _| i.room = 77);
         assert!(e.with(|i, _| i.going(0)).is_none(), "nothing happened yet");
         e.open_duel([("Red".into(), "Rose".into()), ("Blue".into(), String::new())], 2.0).unwrap();
         e.open_auction("a drawing", 3.0).unwrap();
-        e.open_poll("Pizza?", vec!["Yes".into(), "No".into()]).unwrap();
+        e.open_poll("Pizza?", vec!["Yes".into(), "No".into()], Some(2.0)).unwrap();
         e.open_raffle("me").unwrap();
         e.set_timer(90.0, false);
         e.command("timer");
@@ -3550,10 +4090,10 @@ mod tests {
         assert!(!back(78), "another live");
         assert!(other.with(|i, _| i.timer.is_new() && i.stats.start == 0));
         assert!(back(77));
-        let at = |e: &State, now: u64| e.with(|i, _| (i.timer.remaining(now), i.duel.next().unwrap() - now, i.auction.next().unwrap() - now));
-        assert_eq!(at(&other, 1_000), at(&e, 5_000));
-        assert_eq!((games(&other)[1].clone(), games(&other)[2].clone()), (games(&e)[1].clone(), games(&e)[2].clone()));
-        assert_eq!((games(&other)[1]["participants"].clone(), games(&other)[2]["options"][0]["votes"].clone()), (json!(1), json!(1)));
+        let now = games(&other, 1_000);
+        assert_eq!(now, games(&e, 5_000));
+        assert_eq!((&now[1]["participants"], &now[2]["options"][0]["votes"]), (&json!(1), &json!(1)));
+        assert!([2, 3, 4].iter().all(|i| now[*i]["t"].as_u64().is_some_and(|t| t > 100_000)), "{now}");
         assert_eq!(
             (other.public("goals")["data"].clone(), other.public("gifters")["data"].clone()),
             (e.public("goals")["data"].clone(), e.public("gifters")["data"].clone())
@@ -3607,7 +4147,7 @@ mod tests {
     fn games_and_commands_do_not_need_accents() {
         let rule = Rule { when: "chat".into(), filter: "!acción".into(), vts: "Action".into(), ..Default::default() };
         let (e, rx) = state(Config { rules: vec![rule], ..Config::for_language("es") });
-        e.open_poll("¿Seguimos?", vec!["Sí".into(), "No".into()]).unwrap();
+        e.open_poll("¿Seguimos?", vec!["Sí".into(), "No".into()], None).unwrap();
         e.open_raffle("Participación").unwrap();
         e.open_duel([("Dragón".into(), String::new()), ("Tigre".into(), String::new())], 1.0).unwrap();
         for (id, text) in [(1, "si"), (2, "SÍ"), (3, "no"), (1, "participacion"), (2, "dragon"), (3, "tigre"), (1, "!accion")] {
@@ -3618,7 +4158,7 @@ mod tests {
         assert_eq!(e.public("duel")["data"]["teams"][0]["members"], 1);
         assert!(matches!(rx.try_recv(), Ok((Action::Vts(a), _)) if a == "Action"));
         // The ñ is another letter, not an accent.
-        e.open_poll("¿?", vec!["año".into(), "mes".into()]).unwrap();
+        e.open_poll("¿?", vec!["año".into(), "mes".into()], None).unwrap();
         send(&e, 4, Kind::Chat("ano".into()));
         assert_eq!(e.public("poll")["data"]["options"][0]["votes"], 0);
     }

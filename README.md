@@ -5,7 +5,7 @@
 [Español](docs/es/README.md)
 
 Reads your live's chat aloud, on TikTok, Twitch, YouTube and Kick, and TikTok's gifts too, and gives you overlays, alerts and games for your viewers.
-Made for modest laptops: **a single file of about 3.7 MB. While it reads, it uses around 7 MB of RAM on Linux and 17 to
+Made for modest laptops: **a single file of about 5 MB. While it reads, it uses around 8 MB of RAM on Linux and 17 to
 22 on Windows**. On Windows its window adds about 130 MB, only while you have it open.
 
 Free and open source, with no account and no ads. All it asks for is your username. For Windows, Linux, Android
@@ -58,12 +58,12 @@ The rest, step by step, is in the [manual](docs/MANUAL.md). **Something does not
 
 ![Goals, alerts, chat, top gifters, poll, timer and avatar over a live](docs/overlays.webp)
 
-**One link shows them all.** In **Overlays** › **Main overlay**, choose what to show, copy the link and paste it once in your program: a
-“Link” source in **TikTok LIVE Studio**, or a “Browser” source in **OBS**. [With pictures, step by step](docs/MANUAL.md#put-overlays-in-your-live).
+**One link shows them all.** In **Overlays** › **Main overlay**, choose what to show, copy the link and paste it only once in your program: a
+“Link” source in **TikTok LIVE Studio**, or a “Browser” source in **OBS**. In every live it comes back by itself. [With pictures, step by step](docs/MANUAL.md#put-overlays-in-your-live).
 
 <img src="docs/one-link.webp" width="460" alt="The main overlay: the preview with what TikTok covers shaded, the layers and the settings of the chosen one">
 
-Drag each one to its place and stretch it from any side: its letters grow and shrink with it. The layers say which one goes in front, and
+Drag each one to its place. By a corner everything grows, letters too; by a side, only its width. The layers say which one goes in front, and
 the shading shows what TikTok covers or phones cut off. What you change is seen in your live at once, without pasting the link again. Each
 overlay also has a link of its own, in case you need it apart, and “Audio” only has that one.
 
@@ -108,6 +108,7 @@ nothing to install. On Android it also works on its own, without a computer.
 | **Songs** | Viewers request them with `!song`, with limits or your approval. As a list or with your own Spotify |
 | **OBS** | Switch scenes, stream, record and save clips from the panel or the phone |
 | **Alerts** | By gift, diamonds, likes, follower, subscription, command or goal, with sound, image and phrase |
+| **Your own buttons** | A sound, an alert or a change of scene with one tap: under the chat, on the phone, with a key or from a Stream Deck |
 | **Games** | Timer, goals, giveaway, poll, wheel, duel, auction, chat games, marble race, counters, loyalty points and reminders |
 | **VTubers** | An avatar that moves its mouth with the voice, and VTube Studio hotkeys |
 | **Other programs** | [API](docs/API.md), webhooks, Streamer.bot, Minecraft, keys, Stream Deck and keyboard shortcuts |
@@ -120,8 +121,8 @@ nothing to install. On Android it also works on its own, without a computer.
 
 | Situation | RAM | CPU |
 |---|---|---|
-| Open, without a live | 7 MB | None |
-| Quiet live, with the panel and nine overlays | 7 MB | 0.2 % of one core |
+| Open, without a live | 8 MB | None |
+| Quiet live, with the panel and nine overlays | 8 MB | 0.2 % of one core |
 | Huge live: 10,000 events per second from 200,000 people | 23 MB at most | 40 % of one core |
 
 | What is added | RAM | When |

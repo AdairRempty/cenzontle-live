@@ -108,9 +108,9 @@ pub fn matches(name: &str, filter: &str, language: &str, own: &[GiftName]) -> bo
     }
 }
 
-/// `filter` is the whole name of the gift, as TikTok sends it.
-pub fn is_whole_name(name: &str, filter: &str) -> bool {
-    normalize(name) == normalize(filter)
+/// `filter` is the whole name of the gift, as TikTok sends it or translated.
+pub fn is_whole_name(name: &str, filter: &str, language: &str, own: &[GiftName]) -> bool {
+    normalize(name) == normalize(filter) || search(filter, language, own).is_some_and(|f| search(name, language, own) == Some(f))
 }
 
 /// The name alone, to show it: "Rose" -> "Rosa". `matches` still understands it.
@@ -365,6 +365,10 @@ mod tests {
         assert!(!c("Rose Hand", "Rose") && !c("My First Rose", "rosa"));
         assert!(c("Infinite Heart", "corazón inf") && c("Infinite Heart", "infinite h"));
         assert!(matches("Rose Hand", "rose", "en", &[]));
+        let whole = |name, filter| is_whole_name(name, filter, "es", &[]);
+        assert!(
+            whole("Rose", "rose") && whole("Rose", "Rosa") && whole("Nuevo", "nuevo") && !whole("Infinite Heart", "corazón inf") && !whole("Nuevo", "otro")
+        );
     }
 
     #[test]

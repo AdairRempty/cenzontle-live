@@ -116,7 +116,7 @@ Para una más natural, baja a **Descargar más voces**:
 
 1. Elige el idioma o el acento.
 2. Si tu computadora tiene poca memoria, marca las ligeras.
-3. Pulsa **Descargar**. Al terminar, elígela arriba. Desde ahí funciona sin internet.
+3. Pulsa **Descargar**. Dice cuánto pesa, y puedes cancelarla. Al terminar, elígela arriba. Desde ahí funciona sin internet.
 
 Debajo de cada una dice si puedes usarla en directos que ganan dinero. Si pide crédito, **Copiar crédito** te da el texto para tu
 perfil. En **Voces propias** le das otra voz a una persona o a los regalos grandes.
@@ -133,7 +133,8 @@ Si dice mal un nombre o una sigla, corrígelo más abajo, en **Pronunciación**:
 
 ![Pronunciación: cuando diga gg, se lee yi yi](pronunciation.webp)
 
-**Recordatorios**, al final, dice una frase cada tantos minutos mientras estás en vivo, como «¡Sígueme para no perderte nada!».
+**Recordatorios**, al final, dice una frase cada tantos minutos mientras estás en vivo, como «¡Sígueme para no perderte nada!». Con
+**Solo si alguien escribió desde la última vez**, no se repite a un chat vacío.
 
 ### Leer menos cuando hay mucha gente
 
@@ -162,8 +163,8 @@ normales (3):
 
 ![Palabras bloqueadas, usuarios ignorados y palabras permitidas](words.webp)
 
-Durante el directo es más rápido hacer clic en un mensaje. También puedes dejar que tus moderadores usen `!saltar`, `!silenciar` y
-`!bloquear`.
+Durante el directo es más rápido hacer clic en un mensaje: ahí también puedes leerlo otra vez, o volver a mostrar su alerta. También
+puedes dejar que tus moderadores usen `!saltar`, `!silenciar` y `!bloquear`.
 
 <img src="block.webp" width="400" alt="Lo que sale al hacer clic en un mensaje: bloquear, saltar, bloquear una palabra y la voz de esa persona">
 
@@ -192,7 +193,7 @@ Las reglas cambian, y las que valen son las de cada plataforma:
 1. En **Alertas**, pulsa **Agregar regla**.
 2. En **Cuándo**, deja «Regalo» y escribe cuál. Vacío vale para todos.
 3. Pulsa **Agregar acción** y elige qué pasa. Puedes poner varias.
-4. Mándate ese regalo desde [Probar sin estar en vivo](#probar-todo-sin-estar-en-vivo).
+4. Pulsa **Probar**, al final de la regla, para verla y oírla.
 
 ![Una regla para el regalo Galaxia, con alerta, frase y comando de Minecraft](rule.webp)
 
@@ -205,6 +206,9 @@ diamantes**. Con reglas de 1, 10 y 100, un regalo de 30 usa la de 10. Varios del
 
 Con ocho reglas o más, se ordenan por lo que las dispara, de la más barata a la más cara, y aparece un cuadro para buscarlas por regalo,
 cantidad o sonido.
+
+Quita la marca de **Encendida** para guardar una regla para otro día sin borrarla. **Duplicar** hace otra igual, para cambiar solo lo que la
+hace distinta. Si una regla nunca se usaría, por ejemplo porque hay otra igual, te lo dice.
 
 Para saludar a la gente, elige **Primer mensaje** o **Entrada**. Con el usuario de alguien, es solo para esa persona. La
 espera para repetir puede ser para todos o para cada persona, y así nadie repite un comando sin parar.
@@ -235,6 +239,20 @@ Para pulsar teclas (solo en Windows), escribe sus nombres unidos con `+`, como `
 nombre son `space` (espacio), `enter`, `esc`, `tab`, `backspace` (retroceso), `delete` (suprimir), `insert`, `home`
 (inicio), `end` (fin), `pageup` y `pagedown` (avanzar y retroceder página), `left`, `up`, `right` y `down` (flechas),
 `shift` (mayúsculas), `ctrl`, `alt` y de `f1` a `f12`. Pueden quedarse pulsadas hasta 10 segundos.
+
+### Tener tus propios botones
+
+Para lo que no depende de un regalo: un aplauso, una risa, cambiar de escena cuando tú quieras.
+
+![Un botón propio: su nombre, qué hace y probarlo](buttons.webp)
+
+1. En **Alertas**, pulsa **Agregar botón** y ponle nombre.
+2. Elige su sonido. Con **Agregar acción** puede hacer cualquier otra cosa, igual que una [regla](#que-un-regalo-haga-algo).
+3. Pulsa **Probar** para probarlo.
+
+Queda debajo del chat, y también en el celular, en **Directo**. Ahí solo salen los botones que hagas, no los sonidos de tus demás reglas; si
+son muchos, tienen un buscador. En **Ajustes** › **Atajos de teclado** puedes darle una tecla, y para un
+Stream Deck hay un [comando](#para-quien-usa-comandos).
 
 ### Usar Streamer.bot
 
@@ -271,6 +289,8 @@ enlace otra vez. Cada una gasta hasta 15 MB más en OBS, y al volver a las senci
 1. Pon con cuántos minutos empieza y cuánto suma cada regalo, like o seguidor.
 2. Pulsa **Iniciar**. Los botones suman o quitan minutos, y también puedes escribir el tiempo exacto.
 
+Con **Nunca más de (horas)**, lo que suma el público llega hasta ahí, para que el directo no se haga eterno. A mano se puede pasar.
+
 No corre mientras la app está cerrada.
 
 #### Metas
@@ -286,7 +306,10 @@ No corre mientras la app está cerrada.
 <img src="giveaway.webp" width="400" alt="Sorteo: la palabra para participar y el botón Abrir">
 
 1. Escribe la palabra para participar.
-2. Pulsa **Abrir**. Entra quien la escriba en el chat. Cuando quieras, pulsa **Elegir ganador**.
+2. Pulsa **Abrir**. Entra quien la escriba en el chat. Cuando quieras, pulsa **Elegir ganador**. Desde ahí ya no entra nadie más.
+
+**Cerrar participación** deja de recibir gente sin elegir todavía, y **Abrir otra vez** la recibe de nuevo. **Elegir otro** saca a una persona
+más, nunca la misma, y abajo quedan los nombres de quienes ganaron.
 
 #### Encuesta o predicción
 
@@ -295,6 +318,8 @@ No corre mientras la app está cerrada.
 1. Escribe la pregunta.
 2. Escribe las opciones.
 3. Pulsa **Abrir**. El chat vota con el número.
+
+Si llenas **Minutos**, se cierra sola. Al cerrarse, dice qué fue lo más votado.
 
 Para una predicción («¿Le gano a este jefe?»), ciérrala y, cuando sepas el resultado, abre **¿Era una predicción?** y elige la
 respuesta correcta: quien la eligió gana puntos. Participar es gratis, así que nadie puede perderlos.
@@ -399,7 +424,7 @@ Solo con un servidor de Minecraft Java.
 
 1. En la carpeta del servidor, abre `server.properties` con el Bloc de notas. Escribe `enable-rcon=true` y una contraseña en
    `rcon.password=`. Guarda y reinicia el servidor.
-2. En **Dinámicas** › **Minecraft**, deja la dirección (1) si el servidor está en esta computadora, escribe esa contraseña (2) y
+2. En **Alertas** › **Minecraft**, deja la dirección (1) si el servidor está en esta computadora, escribe esa contraseña (2) y
    pulsa **Conectar** (3).
 3. En una regla: **Agregar acción** › **Minecraft**, y escribe el comando sin la barra, como `effect give Steve speed 10`.
 
@@ -418,6 +443,9 @@ En **Canciones**, marca **Recibir peticiones**. Es una lista que tú manejas; no
 
 ![La canción que suena, la lista y cómo se pide](songs.webp)
 
+**Poner a continuación** pone una antes que las demás, y quitar una se puede deshacer. En **Overlays**, los ajustes de la canción pueden
+**Mostrar las 3 siguientes**.
+
 Para mandarlas a tu Spotify necesitas Premium y seguir [estos pasos](SPOTIFY.md), una sola vez. Deja su sonido fuera de tu directo:
 ni Spotify ni TikTok permiten transmitirlo.
 
@@ -427,7 +455,7 @@ ni Spotify ni TikTok permiten transmitirlo.
 
 1. En **Overlays**, elige tu programa.
 2. En **Agregar un overlay**, elige lo que quieras mostrar: el chat, las alertas, una meta…
-3. Copia el enlace. Es uno solo para todos, así que lo agregas una sola vez.
+3. Copia el enlace. Es uno solo para todos, y lo pegas una sola vez: desde ahí vuelve solo en cada directo.
 4. Aquí [los mueves y les cambias el tamaño](#acomodar-el-overlay-principal).
 
 #### En TikTok LIVE Studio
@@ -446,6 +474,9 @@ ni Spotify ni TikTok permiten transmitirlo.
 4. Pega el enlace que copiaste.
 5. Activa **Resolución personalizada** y escribe el **Ancho y alto** del overlay principal, como 1080 y 1920.
 6. Pulsa **Añadir fuente**.
+
+Hazlo con esta app abierta. Después ya no importa el orden: si abres LIVE Studio primero, el overlay está vacío hasta que abras la app, y
+entonces aparece solo.
 
 **Activar sonido** solo hace falta con el overlay «Audio» y con las alertas de video.
 
@@ -491,6 +522,8 @@ ventana. Desde ahí, una regla puede usar los atajos de tu modelo.
 ![Perfiles: el nombre el botón para guardar lo que tienes ahora y el de restablecer](profiles.webp)
 
 En **Ajustes** › **Perfiles**, escribe un nombre, como «Cantar» (1), y guarda lo que tienes ahora (2). Después vuelves con **Usar**.
+El que está en uso lo dice. Si cambiaste algo, **Guardar aquí** lo deja en ese perfil y **Descartar cambios** vuelve a como estaba. En el
+celular también puedes pasar de uno a otro.
 Lo que bloqueas, las conexiones con otros programas y los contadores son los mismos en todos.
 
 Para empezar de cero, pulsa **Restablecer los ajustes predeterminados** (3). Se quedan tu usuario, tu idioma, a quién y qué bloqueas, tus
@@ -519,8 +552,8 @@ Si no te gusta, **Volver a como estaba**. También puedes cambiar solo el tamañ
 Los estilos ya hechos solo cambian colores, letra y esquinas: no gastan más memoria. Al pulsar uno se quitan también los colores
 propios de cada overlay.
 
-En el overlay principal la letra crece y se achica con su caja. Si la quieres todavía más grande o más chica, cambia **Tamaño de
-letra**. Nunca crece tanto que algo se corte; en el chat, lo que ya no cabe es lo más antiguo.
+En el overlay principal cada uno tiene su propio **Tamaño de letra**, aparte del tamaño de su cuadro. Si la letra no cabe, se ve más chica y
+el panel lo dice; en el chat, lo que ya no cabe es lo más antiguo.
 
 <img src="overlay-look.webp" width="320" alt="Los ajustes del chat: tamaño de letra, lugar, líneas y qué muestra">
 
@@ -534,11 +567,14 @@ hasta que lo tengan.
 1. Elige qué mostrar en **Agregar un overlay**. Cada uno toma un lugar libre, lejos de lo sombreado si cabe: es más o menos lo que
    TikTok tapa en un celular, y los lados que el celular recorta. Con la casilla de abajo, lo sombreado se quita. Lo que se ve
    atenuado es un ejemplo, hasta que haya algo que mostrar.
-2. Pulsa uno para elegirlo y arrástralo para moverlo. Por sus esquinas le cambias el tamaño, y su letra lo sigue; los que tienen una
-   barra o una caja también se estiran por sus lados. Los controles de abajo hacen lo mismo: **Ancho** y **Alto** son el espacio que
-   tiene. Las flechas del teclado también lo mueven, y con Mayús, más lejos.
+2. Pulsa uno para elegirlo y arrástralo para moverlo. Por una **esquina** crece todo, también la letra. Por un **lado** solo cambia el ancho, y
+   la letra se queda igual. Se pega a los bordes, al centro y a los demás; con Ctrl se mueve libre.
 3. En **Capas**, el primero está delante de los demás. Arrástralos, o usa las flechas del elegido, para cambiar cuál va encima de
-   cuál. El ojo oculta uno sin que pierda su lugar, y la cruz lo quita.
+   cuál. El ojo oculta uno sin que pierda su lugar, el candado del elegido lo fija para no moverlo sin
+   querer, y la cruz lo quita.
+
+Abajo están los ajustes del elegido: el tamaño de su letra, su lugar y su ancho, para escribirlos, y botones para alinearlo. Las flechas del
+teclado también lo mueven, y con Mayús, diez veces más. **Deshacer** y **Rehacer** están arriba de la vista.
 
 Lo que cambies se ve al momento en tu directo, sin pegar el enlace otra vez. Cambiar **Ancho y alto** los acomoda todos de nuevo: 1080 ×
 1920 es para un directo vertical, como en TikTok, y 1920 × 1080 para uno horizontal.
@@ -567,7 +603,8 @@ En Windows, en **Ajustes** › **Atajos de teclado**:
 2. Para cambiar uno, haz clic en él y pulsa sus teclas nuevas: dos de Ctrl, Alt y Shift con otra, o una de F1 a F12.
 3. Con esto lo quitas.
 
-Si dice que otro programa ya las usa, elige otras. Para un Stream Deck, usa [comandos](#para-quien-usa-comandos).
+Tus [propios botones](#tener-tus-propios-botones) están en la misma lista. Si dice que otro programa ya las usa, elige otras. Para un Stream
+Deck, usa [comandos](#para-quien-usa-comandos).
 
 ### Cambiar de computadora
 
@@ -584,6 +621,7 @@ reglas.
 - **Incluir mi información personal** (1) es tu usuario, tus cuentas, a quién bloqueas, tus perfiles y los puntos. Para dárselo a
   alguien, quita la marca: así lleva solo los archivos que usan tus reglas, y quien lo importa conserva su información.
 - Si ya hay un archivo con el mismo nombre y no es igual, se quedan los dos.
+- Al importar, **Deshacer** devuelve lo que tenías.
 
 ### Actualizarla o quitarla
 
@@ -819,17 +857,18 @@ nip.io, un nombre público que lleva de vuelta a tu propia computadora. Lo que t
 
 #### LIVE Studio acepta el enlace pero no muestra nada
 
-1. ¿Está abierta la app? Los overlays salen de ella.
+1. ¿Está abierta la app? Los overlays salen de ella. Si pegaste el enlace con la app cerrada, ábrela y pégalo una vez más: la primera vez
+   tiene que estar abierta.
 2. Algunos overlays están vacíos hasta que pasa algo. Mándate un regalo en **Probar sin estar en vivo**.
 3. Tu router puede bloquear los nombres que llevan a tu propia computadora. Cambia su DNS, o el de tu computadora, a 1.1.1.1
    o 8.8.8.8.
 
 #### Un overlay se congeló o dejó de funcionar
 
-**Por qué:** el programa de transmisión se quedó con una página vieja, o el enlace cambió: pasa si pulsas **Cambiar enlaces**
-o abres la app en otro puerto.
+**Por qué:** el enlace cambió: pasa si pulsas **Cambiar enlaces** o abres la app en otro puerto. Si lo agregaste con la versión 1.2.4 o una
+anterior, todavía no espera a la app.
 
-**Qué hacer:** copia otra vez su enlace y cambia el viejo.
+**Qué hacer:** copia otra vez su enlace y cambia el viejo, con la app abierta.
 
 #### Un overlay no sale en otra computadora
 
@@ -948,6 +987,14 @@ responde. ¿Se cerró?»**, ese cambio todavía no se guardó.
 dejaste abierto. La página del celular vuelve a lo que está guardado de verdad: ahí, haz el cambio de nuevo. No hay botón
 de guardar: cada cambio se guarda al hacerlo.
 
+#### «Parte de la configuración no se pudo leer…»
+
+**Por qué:** el archivo se dañó, por ejemplo porque la computadora se apagó mientras se escribía. También les puede pasar a los puntos y a los
+perfiles.
+
+**Qué hacer:** la app sigue con lo que pudo leer, y el aviso dice dónde quedó el archivo anterior. Si tienes una
+[copia de seguridad](#cambiar-de-computadora), importa la última.
+
 #### «Revisa los campos marcados.»
 
 **Qué hacer:** el panel te lleva a una casilla con un número que falta o no vale. Corrígelo y se guarda todo.
@@ -992,15 +1039,16 @@ Nada de esto hace falta para el uso normal. En Windows, pon el nombre de tu arch
 | `--command skip` | Manda una orden a la app: desde un Stream Deck, un acceso directo o un script. Con contraseña, agrega `--password` |
 
 Las órdenes son `pause`, `mute`, `skip`, `clear`, `connect`, `disconnect`, `reset`, `quit`, `timer`, `timer-more`, `timer-less`,
-`timer-reset`, `winner`, `raffle-remove`, `poll-close`, `poll-remove`, `wheel`, `duel-end`, `duel-remove`, `auction-end`,
+`timer-reset`, `winner`, `raffle-close`, `raffle-reopen`, `raffle-remove`, `poll-close`, `poll-remove`, `wheel`, `duel-end`, `duel-remove`, `auction-end`,
 `auction-remove` y `credits`. Con OBS conectado, también `obs-clip`, `obs-stream`, `obs-stream-stop`, `obs-record`, `obs-record-stop` y,
-con un nombre, `"obs-scene Juego"`, `"obs-show Cámara"`, `"obs-hide Cámara"` y `"obs-mute Micro"`. Qué hace cada una está en la
+con un nombre, `"obs-scene Juego"`, `"obs-show Cámara"`, `"obs-hide Cámara"` y `"obs-mute Micro"`.
+`"button Aplauso"` pulsa ese botón tuyo, y `"profile-use Cantar"` cambia a ese perfil. Qué hace cada una está en la
 [API](API.md#órdenes).
 
 | Sin abrirla | |
 |---|---|
 | `--test "Hola"` | Lo dice y muestra la memoria que usó. También con `--voice`, `--language es` y `--save hola.wav` |
-| `--voices`, `--catalog` | Las voces que tienes, y las que puedes descargar |
+| `--voices`, `--catalog` | Las voces que tienes, y las que puedes descargar, con lo que pesa cada una |
 | `--download es_MX-…` | Descarga una de ellas |
 | `--licenses`, `--help` | |
 

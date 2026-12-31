@@ -27,8 +27,48 @@ function translate() {
     const n = nodes.currentNode, clean = n.data.trim();
     if (TEXTS[clean]) n.data = n.data.replace(clean, () => TEXTS[clean]);
   }
-  for (const a of ["placeholder", "aria-label", "data-confirm", "data-empty", "title"])
+  for (const a of ["placeholder", "aria-label", "aria-description", "data-confirm", "data-empty", "title"])
     for (const e of document.querySelectorAll(`[${a}]`)) e.setAttribute(a, t(e.getAttribute(a)));
+}
+/** Whoever goes from field to field hears which box each one is in: there are several called “Followers” or “Remove”. */
+function nameBoxes() {
+  for (const title of document.querySelectorAll(".box :is(h2, h3), h2:has(+ .list-inner)")) {
+    const box = title.closest(".box"), e = box?.querySelector("h2, h3") === title ? box : title.nextElementSibling;
+    if (!e?.matches(".box, .fields") || e.hasAttribute("role") || e.matches("details, form")) continue;
+    e.setAttribute("role", "group");
+    e.setAttribute("aria-label", title.textContent.trim());
+  }
+}
+/** How each connection is: a shape for each state, so that nobody has to tell its colours apart. */
+document.head.append(el("style", { textContent: `
+  .phase::before { content: ""; display: inline-block; box-sizing: border-box; width: 10px; height: 10px; margin-right: 6px; border: 2px solid var(--soft); border-radius: 50%; }
+  .phase[data-phase=live]::before { border-width: 5px; border-color: var(--ok); }
+  .phase[data-phase=connecting]::before { border-left-width: 5px; border-color: var(--highlight); }
+  .phase:not([data-phase]), .phase[data-phase=""], .phase[data-phase=down] { &::before { height: 3px; border-width: 1.5px; border-radius: 2px; vertical-align: 3px; } }
+  .phase[data-phase=down]::before { border-color: var(--bad); }
+  .only-heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }` }));
+/** To compare names and commands as the app does. */
+const simple = s => s.normalize("NFD").replace(/\p{M}/gu, "").replaceAll("’", "'").toLowerCase().trim();
+const usernameOf = key => key === "tiktok" ? "username" : `platforms.${key}.channel`;
+const channelOf = key => key === "tiktok" ? config.username : config.platforms[key].channel;
+/** The platforms that are on and have their name. */
+const myAccounts = () => !config?.platforms ? [] : Object.keys(PLATFORMS).filter(key => config.platforms[key].on && channelOf(key));
+/** The figures of the live. They are drawn once: afterwards, only what changes is touched. */
+const COUNTERS = { viewers: "Watching", diamonds: "Diamonds", likes: "Likes", followers: "Followers", messages: "Messages" };
+let figures;
+function showFigures({ stats, platforms }) {
+  if (!figures) {
+    figures = Object.fromEntries(Object.keys(COUNTERS).map(k => [k, el("dd")]));
+    $("#stats").append(...Object.entries(COUNTERS).map(([k, name]) => el("div", {}, el("dt", { textContent: t(name) }), figures[k])));
+  }
+  // Only the chat arrives from the others: a row of zeros would look like a failure.
+  const followed = Object.keys(platforms), used = followed.length ? followed : myAccounts(), onlyChat = used.length > 0 && !used.includes("tiktok");
+  for (const [k, e] of Object.entries(figures)) {
+    e.parentElement.hidden = onlyChat && k !== "messages";
+    const [brief, whole] = [short(stats[k]), number(stats[k])];
+    if (e.textContent !== brief) e.textContent = brief;
+    if (e.title !== whole) e.title = whole;
+  }
 }
 async function request(path, options) {
   let r;
@@ -51,6 +91,34 @@ const send = async (path, data) => {
   if (path !== "/config") await lastSave;
   return request(path, { method: "POST", headers: { "X-Panel": "1" }, body: data && (data instanceof Blob ? data : JSON.stringify(data)) });
 };
+
+/** For what may be asked again before the answer arrives: only that of the last time counts, whatever order they come in. */
+function newest(ask) {
+  let asked = 0;
+  return async (...about) => {
+    const mine = ++asked, answer = await ask(...about);
+    if (mine === asked) return answer;
+  };
+}
+const savedProfiles = newest(() => request("/profiles"));
+/** Does something that can be gone back on, and says so. `show`: how the page shows what there is now. */
+async function withUndo(text, back, show) {
+  await show();
+  notify(text, { button: t("Undo"), action: () => attempt(async () => {
+    await back();
+    notify("");
+    await show(true);
+  }) });
+  $("#notice-button").focus(); // what had the focus may no longer exist
+}
+/** Changes everything to how that profile keeps it. */
+async function useProfile(name, show) {
+  // What the app has, and not this page: a moderator may have just blocked someone.
+  const settings = async () => (await request("/config")).config, before = await settings();
+  await send("/profile-use", { name });
+  const now = await settings(), changed = Object.keys(before).filter(k => k !== "counters" && JSON.stringify(before[k]) !== JSON.stringify(now[k]));
+  await withUndo(`${t("Profile")}: ${name}`, () => send("/config", Object.fromEntries(changed.map(k => [k, before[k]]))), show);
+}
 
 /** The settings. The first time, the live starts in the language of whoever opens the app. */
 async function fetchConfig() {

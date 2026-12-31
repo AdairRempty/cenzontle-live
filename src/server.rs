@@ -23,6 +23,7 @@ use crate::{backup, downloads, game, gifts, languages, obs, paths, people, profi
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::fs;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::{ErrorKind, Write};
 use std::net::{IpAddr, Ipv4Addr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -382,8 +383,9 @@ fn header(p: &Request, code: u16, kind: &str, length: u64, state: &State) -> Str
         }
         _ => String::new(),
     };
+    let keep = if code == 200 && can_be_kept(p) { "max-age=31536000" } else { "no-store" };
     format!(
-        "HTTP/1.1 {code} \r\nContent-Type: {kind}\r\nContent-Length: {length}\r\nCache-Control: no-store\r\n\
+        "HTTP/1.1 {code} \r\nContent-Type: {kind}\r\nContent-Length: {length}\r\nCache-Control: {keep}\r\n\
          X-Content-Type-Options: nosniff\r\nReferrer-Policy: same-origin\r\n{csp}{frame}{session}{}Connection: close\r\n\r\n",
         allow_origin(p, state),
     )
@@ -524,26 +526,71 @@ fn parse(header: &str) -> Option<(Request, usize)> {
     Some((p, length))
 }
 
+/// What tells one edition of the overlays from another. The streaming programs keep them for when they open before
+/// the app, and that is how a page kept from an older one finds out that it has to be asked for again.
+pub static EDITION: LazyLock<String> = LazyLock::new(|| {
+    let mut hash = DefaultHasher::new();
+    env!("CARGO_PKG_VERSION").hash(&mut hash);
+    [OVERLAY.as_bytes(), COMMON, EFFECTS, ANIMATED, WORKER].hash(&mut hash);
+    format!("{:x}", hash.finish())
+});
+const OVERLAY: &str = include_str!("web/overlay.html");
+const COMMON: &[u8] = include_bytes!("web/common.js");
+const EFFECTS: &[u8] = include_bytes!("web/effects.js");
+const ANIMATED: &[u8] = include_bytes!("web/animated.js");
+const WORKER: &[u8] = include_bytes!("web/together.js");
+
+/// Can the browser keep it and open it again without asking? Only an overlay on its own, as the streaming programs
+/// open it, and what it is made of. It holds nothing private: the data is asked for later, every time.
+fn can_be_kept(p: &Request) -> bool {
+    let only_seen = |o: &str| p.query.split('&').any(|q| q.split('=').next() == Some(o));
+    match p.path.as_str() {
+        "/overlay" => !["view", "inside", "listen"].into_iter().any(only_seen),
+        "/common.js" | "/effects.js" | "/animated.js" | "/together.js" | "/language.json" => p.param("e") == *EDITION,
+        _ => false,
+    }
+}
+
 /// `wait`: it may take long to answer, because it has its own thread.
+/// The pictures of the help, which `tests/help-pictures.js` makes. The browser only asks for those of the topic that is open.
+fn help_picture(path: &str) -> Option<&'static [u8]> {
+    macro_rules! pictures {
+        ($($name:literal)*; $($both:literal)*) => {
+            match path.strip_prefix("/help/")?.strip_suffix(".webp")? {
+                $($name => Some(include_bytes!(concat!("web/help/", $name, ".webp"))),)*
+                $($both => Some(include_bytes!(concat!("web/help/", $both, ".webp"))),
+                concat!("es/", $both) => Some(include_bytes!(concat!("web/help/es/", $both, ".webp"))),)*
+                _ => None,
+            }
+        };
+    }
+    pictures!("spotify-create" "spotify-dashboard" "spotify-id" "studio-add" "studio-address" "studio-link"; "accounts" "avatar" "backup" "block" "buttons" "giveaway" "minecraft" "moderation" "moments" "obs" "one-link" "overlay-look" "phrases" "points" "poll" "profiles" "pronunciation" "remote" "requests" "rule" "shortcuts" "spotify" "streamerbot" "timer" "try" "updates" "voice-download" "vtube-studio" "wheel")
+}
+
 fn respond(p: &Request, permission: Permission, wait: bool, state: &'static State) -> Response {
     const HTML: &str = "text/html; charset=utf-8";
     const JS: &str = "text/javascript; charset=utf-8";
     if p.method == "GET" {
+        // A page kept from another edition, with a part that was not kept: they may not understand each other.
+        if p.path.ends_with(".js") && !["", EDITION.as_str()].contains(&p.param("e")) {
+            return (200, JS, "location.reload()".into());
+        }
         match p.path.as_str() {
             // They hold nothing private: they request the data later.
-            "/overlay" => return (200, HTML, include_bytes!("web/overlay.html").to_vec()),
+            "/overlay" => return (200, HTML, OVERLAY.replace("{edition}", &EDITION).into()),
             "/manifest.json" => return (200, "application/manifest+json", include_bytes!("web/manifest.json").to_vec()),
             "/pages.js" => return (200, JS, include_bytes!("web/pages.js").to_vec()),
             "/people.js" => return (200, JS, include_bytes!("web/people.js").to_vec()),
             "/language.js" => return (200, JS, languages::script(&format!("{},{}", p.ui_language, p.ui_languages)).into()),
             "/language.json" => return as_json(languages::overlay(p.param("l"))),
-            "/common.js" => return (200, JS, include_bytes!("web/common.js").to_vec()),
-            "/effects.js" => return (200, JS, include_bytes!("web/effects.js").to_vec()),
-            "/animated.js" => return (200, JS, include_bytes!("web/animated.js").to_vec()),
+            "/common.js" => return (200, JS, COMMON.to_vec()),
+            "/effects.js" => return (200, JS, EFFECTS.to_vec()),
+            "/animated.js" => return (200, JS, ANIMATED.to_vec()),
             "/samples.js" => return (200, JS, include_bytes!("web/samples.js").to_vec()),
-            "/together.js" => return (200, JS, include_bytes!("web/together.js").to_vec()),
+            "/together.js" => return (200, JS, WORKER.to_vec()),
             "/copies.js" => return (200, JS, include_bytes!("web/copies.js").to_vec()),
             "/games.js" => return (200, JS, include_bytes!("web/games.js").to_vec()),
+            "/scene.js" => return (200, JS, include_bytes!("web/scene.js").to_vec()),
             "/songs.js" => return (200, JS, include_bytes!("web/songs.js").to_vec()),
             // It can come back in another browser, without the session: what authorises it is `state`.
             "/spotify" => {
@@ -557,6 +604,7 @@ fn respond(p: &Request, permission: Permission, wait: bool, state: &'static Stat
                 return (200, "text/plain; charset=utf-8", terms.into());
             }
             "/licenses" => return (200, "text/plain; charset=utf-8", crate::LICENSES.as_bytes().to_vec()),
+            path if let Some(picture) = help_picture(path) => return (200, "image/webp", picture.to_vec()),
             "/icon.svg" => return (200, "image/svg+xml", include_bytes!("web/icon.svg").to_vec()),
             "/remote.json" if p.door.is_some() => return as_json(remote::who()),
             // The link of the drawing brings the code after "#", which only the page sees: with a new one, it comes in again.
@@ -631,7 +679,7 @@ fn respond(p: &Request, permission: Permission, wait: bool, state: &'static Stat
                     "voice_languages": voices.iter().cloned().collect::<std::collections::HashMap<_, _>>(),
                     "automatic_voice": automatic.as_ref().map(|a| &a.0),
                     "automatic_fits": automatic.as_ref().is_none_or(|a| a.1),
-                    "catalog": downloads::catalog().map(|v| (v, downloads::license(v))).collect::<Vec<_>>(),
+                    "catalog": downloads::catalog().zip(downloads::sizes()).map(|(v, mb)| (v, downloads::license(v), mb)).collect::<Vec<_>>(),
                     "word_lists": languages::moderated(),
                     "files": list_files(),
                     "downloadable": downloads::available(),
@@ -661,7 +709,10 @@ fn respond(p: &Request, permission: Permission, wait: bool, state: &'static Stat
             "/history" => as_json(state::history().into()),
             "/points" => as_json(state.points_list(&spotify::decode(p.param("q")), p.param("n").parse().map_or(20, |n: usize| n.clamp(1, 1000)))),
             "/backup" => as_json(if p.param("share").is_empty() { backup::make(state) } else { backup::make_to_share(state) }),
-            "/profiles" => as_json(profiles::names().into()),
+            "/profiles" => match &*spotify::decode(p.param("name")) {
+                "" => as_json(profiles::list(&state.config())),
+                name => profiles::load(name).map_or_else(|e| error(404, &e), as_json),
+            },
             "/moderation" => as_json(languages::moderation(p.param("l"))),
             "/phrases" => as_json(languages::default_phrases(p.param("l"))),
             _ => error(404, "Not found."),
@@ -669,18 +720,65 @@ fn respond(p: &Request, permission: Permission, wait: bool, state: &'static Stat
         "POST" if p.from_panel && p.path == "/spotify-login" => {
             songs::login(state, spotify::callback(&p.host, p.https)).map_or_else(|e| error(400, e), |url| as_json(json!({"url": url})))
         }
-        "POST" if p.from_panel => match run_command(p, state) {
-            Ok(()) => as_json(state.result()),
-            Err((code, text)) => error(code, &text),
-        },
+        "POST" if p.from_panel => {
+            // Some have something of their own to say.
+            let answer = match p.path.as_str() {
+                "/skip" if !p.body.is_empty() => skip_line(p, state),
+                "/again" => show_again(p, state),
+                "/test-rule" => test_rule(p, state),
+                "/button" => press_button(p, state),
+                _ => run_command(p, state).map(|()| state.result()),
+            };
+            answer.map_or_else(|(code, text)| error(code, &text), as_json)
+        }
         "POST" => error(403, "The X-Panel: 1 header is missing."),
         _ => error(405, "Only GET and POST."),
     }
 }
 
+/// What came with a command.
+fn data_in(p: &Request) -> Result<Value, (u16, String)> {
+    serde_json::from_str(&to_text(&p.body)).map_err(|e| (400, format!("Invalid data: {e}")))
+}
+
+/// How the voice was left, and `more`.
+fn result_with<const N: usize>(state: &State, more: [(&str, Value); N]) -> Value {
+    let mut v = state.result();
+    more.into_iter().for_each(|(k, m)| v[k] = m);
+    v
+}
+
+/// Without saying which line, it is whatever is playing: see `State::command`.
+fn skip_line(p: &Request, state: &State) -> Result<Value, (u16, String)> {
+    let n = data_in(p)?["n"].as_u64().ok_or((400, "Missing which one.".into()))?;
+    let skipped = state.skip_line(n);
+    Ok(result_with(state, [("skipped", skipped.into())]))
+}
+
+fn show_again(p: &Request, state: &State) -> Result<Value, (u16, String)> {
+    let n = data_in(p)?["n"].as_u64().ok_or((400, "Missing which one.".into()))?;
+    let heard = state.show_again(n).map_err(|e| (400, e.into()))?;
+    Ok(result_with(state, [("heard", heard.into())]))
+}
+
+fn test_rule(p: &Request, state: &State) -> Result<Value, (u16, String)> {
+    let d = data_in(p)?;
+    let n = d["rule"].as_u64().ok_or((400, "Missing which one.".into()))?;
+    let (heard, instead) = state.test_rule(n as usize, d["message"].as_str().unwrap_or_default()).map_err(|e| (400, e.into()))?;
+    Ok(result_with(state, [("heard", heard.into()), ("instead", instead.into())]))
+}
+
+/// One of the streamer's own, by its name. From --command it arrives as its value.
+fn press_button(p: &Request, state: &State) -> Result<Value, (u16, String)> {
+    let d = data_in(p)?;
+    let name = d["name"].as_str().or(d["value"].as_str()).ok_or((400, "Missing which one.".into()))?;
+    let heard = state.press(name).map_err(|e| (400, e.into()))?;
+    Ok(result_with(state, [("heard", heard.into())]))
+}
+
 fn run_command(p: &Request, state: &'static State) -> Result<(), (u16, String)> {
     let bad = |t: &str| (400, t.to_string());
-    let data = || serde_json::from_str::<Value>(&to_text(&p.body)).map_err(|e| (400, format!("Invalid data: {e}")));
+    let data = || data_in(p);
     let text = |v: &Value, k: &str| v[k].as_str().unwrap_or_default().to_string();
     match p.path.as_str() {
         "/config" => replace_config(state, |c| c.with_changes(&p.body).map_err(|e| (400, format!("Invalid settings: {e}")))),
@@ -750,7 +848,7 @@ fn run_command(p: &Request, state: &'static State) -> Result<(), (u16, String)> 
             let text = if wink { "Hola, amigos de YouTube. No soy Loquendo, pero hago lo que puedo.".into() } else { said };
             // To hear a voice before giving it to someone.
             let voice = data()?.get("voice").is_some().then(|| own_voice(&p.body)).transpose()?;
-            state.queue.important(Message { text, voice, ..Default::default() });
+            state.say(Message { text, voice, ..Default::default() });
             Ok(())
         }
         "/try-sound" => {
@@ -787,12 +885,6 @@ fn run_command(p: &Request, state: &'static State) -> Result<(), (u16, String)> 
                 }
             })
         }
-        // Without saying which, whatever is playing.
-        "/skip" if !p.body.is_empty() => {
-            let n = data()?["n"].as_u64().ok_or(bad("Missing which one."))?;
-            state.skip_line(n);
-            Ok(())
-        }
         "/simulate" => {
             let d = data()?;
             let n = |k: &str| d[k].as_i64().unwrap_or(1).max(1);
@@ -821,7 +913,9 @@ fn run_command(p: &Request, state: &'static State) -> Result<(), (u16, String)> 
         "/poll" => {
             let d = data()?;
             let options = d["options"].as_array().into_iter().flatten().filter_map(|o| o.as_str()).map(String::from).collect();
-            state.open_poll(&text(&d, "question"), options).map_err(bad)
+            // Empty or 0, until it is closed by hand.
+            let minutes = d["minutes"].as_f64().filter(|m| *m != 0.0);
+            state.open_poll(&text(&d, "question"), options, minutes).map_err(bad)
         }
         "/poll-answer" => {
             let d = data()?;
@@ -857,25 +951,34 @@ fn run_command(p: &Request, state: &'static State) -> Result<(), (u16, String)> 
             if state.count(&text(&d, "name"), change) { Ok(()) } else { Err(bad("There is no counter with that name.")) }
         }
         "/counter-new" => {
-            let name = text(&data()?, "name");
+            // One that comes back after being deleted brings what it had and where it was.
+            let d = data()?;
+            let (new, at) = (Counter { name: text(&d, "name"), value: d["value"].as_i64().unwrap_or(0) }, d["at"].as_u64().map(|n| n as usize));
             let mut fits = false;
-            edit(state, |c| {
-                let before = c.counters.len();
-                c.counters.push(Counter { name, value: 0 });
-                counters::normalize(&mut c.counters);
-                fits = c.counters.len() > before;
-            })?;
+            edit(state, |c| fits = counters::add(&mut c.counters, new, at))?;
             if fits { Ok(()) } else { Err(bad("That counter already exists, or there are too many.")) }
         }
         "/counter-delete" => {
             let name = text(&data()?, "name");
             edit(state, |c| c.counters.retain(|counter| counter.name != name))
         }
-        "/profile-save" => profiles::save(&text(&data()?, "name"), &state.config()).map_err(|e| (400, e)),
+        "/profile-save" => {
+            let mut d = data()?;
+            // With what it had, it is one that comes back: the settings of now are not those.
+            let (back, saved) = match d["profile"].take() {
+                saved @ Value::Object(_) => (true, saved),
+                _ => (false, profiles::part(&state.config())),
+            };
+            let name = profiles::save(&text(&d, "name"), saved).map_err(|e| (400, e))?;
+            if back { Ok(()) } else { edit(state, |c| c.profile = name) }
+        }
         "/profile-delete" => profiles::delete(&text(&data()?, "name")).map_err(|e| (500, e)),
         "/profile-use" => {
-            let profile = profiles::load(&text(&data()?, "name")).map_err(|e| (400, e))?;
-            state.change_config(|c| profiles::mix(&profile, c)).map_err(|e| (400, e))?;
+            let d = data()?;
+            // From --command it arrives as its value.
+            let name = [text(&d, "name"), text(&d, "value")].concat();
+            let profile = profiles::load(&name).map_err(|e| (400, e))?;
+            state.change_config(|c| profiles::mix(&profile, c).map(|new| Config { profile: name, ..new })).map_err(|e| (400, e))?;
             save(state)
         }
         "/restore" => {
@@ -883,14 +986,24 @@ fn run_command(p: &Request, state: &'static State) -> Result<(), (u16, String)> 
             backup::restore(data()?, state)?;
             settled(state, &before)
         }
+        "/restore-undo" => {
+            let before = state.config();
+            backup::undo(state)?;
+            settled(state, &before)
+        }
         "/minecraft-connect" => game::connect(&data()?, state),
         "/streamerbot-connect" => streamerbot::connect(&data()?, state),
         "/voice-download" => {
             let voice = text(&data()?, "voice");
             std::thread::spawn(move || match downloads::download(&voice) {
-                Ok(()) => state.notice(&format!("Voice {} is ready.", voice.split('-').nth(1).unwrap_or(&voice))),
+                Ok(true) => state.notice(&format!("Voice {} is ready.", voice.split('-').nth(1).unwrap_or(&voice))),
+                Ok(false) => {}
                 Err(e) => state.failure(&e),
             });
+            Ok(())
+        }
+        "/voice-download-cancel" => {
+            downloads::cancel();
             Ok(())
         }
         "/renew-links" => match &state.access {
@@ -1034,6 +1147,21 @@ mod tests {
         let p = Request { method: method.into(), path: path.into(), host: host.into(), from_panel, local, ..Default::default() };
         let state = Box::leak(Box::new(test_state()));
         respond(&p, permission(&p, state), false, state).0
+    }
+
+    #[test]
+    fn the_help_has_its_pictures() {
+        let page = include_str!("web/help.html");
+        let asked: std::collections::BTreeSet<_> = page.split("<img src=\"").skip(1).map(|x| x.split('"').next().unwrap()).collect();
+        assert!(asked.len() > 50);
+        for path in &asked {
+            assert!(help_picture(path).is_some_and(|x| x.starts_with(b"RIFF")), "{path}: run tests/help-pictures.js and add it to help_picture");
+        }
+        // Nor does the program carry one that nobody sees.
+        let kept =
+            ["src/web/help", "src/web/help/es"].iter().flat_map(|d| std::fs::read_dir(d).unwrap()).filter(|x| x.as_ref().unwrap().path().is_file()).count();
+        assert_eq!(kept, asked.len());
+        assert!(help_picture("/help/../panel.webp").is_none());
     }
 
     #[test]

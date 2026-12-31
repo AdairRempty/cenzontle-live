@@ -9,6 +9,8 @@ use std::time::{Duration, Instant};
 
 /// Not even gifts wait without limit: in a huge live they would be read hours late.
 const MAX_IMPORTANT: usize = 100;
+/// What goes before everything else.
+const URGENT: i64 = i64::MAX;
 /// A chat message that waited longer than this is no longer worth reading.
 const EXPIRY_MS: u64 = 60_000;
 /// While paused or with a very fast chat, the oldest ones are forgotten.
@@ -21,6 +23,8 @@ pub struct Message {
     pub sound: Option<Clip>,
     /// Which event it came from, if any.
     pub from: Option<Arc<Event>>,
+    /// Its line of the chat; 0 without one.
+    pub line: u64,
     /// With this voice, not the one it would normally get.
     pub voice: Option<OwnVoice>,
 }
@@ -56,8 +60,9 @@ struct Inner {
     muted: bool,
     skip: bool,
     woken: bool,
-    /// Which event what is playing now belongs to.
+    /// Which event what is playing now belongs to, and its line of the chat.
     playing: Option<Arc<Event>>,
+    playing_line: u64,
 }
 
 impl Inner {
@@ -128,7 +133,7 @@ impl Queue {
     }
 
     pub fn important(&self, m: impl Into<Message>) {
-        self.with_value(m, i64::MAX);
+        self.with_value(m, URGENT - 1);
     }
 
     /// `value`: what to keep if one day not everything fits.
@@ -155,13 +160,14 @@ impl Queue {
         });
     }
 
-    /// Goals reached: they go before everything else.
+    /// Goals reached, buttons just pressed: they go before everything else, and among them in the order in which they came.
     pub fn urgent(&self, m: impl Into<Message>) {
         let m = m.into();
         self.add(|i| {
-            let fits = !m.is_blank() && !i.muted && i.make_room(i64::MAX);
+            let fits = !m.is_blank() && !i.muted && i.make_room(URGENT);
             if fits {
-                i.important.push_front((m, i64::MAX));
+                let place = i.important.iter().take_while(|(_, value)| *value == URGENT).count();
+                i.important.insert(place, (m, URGENT));
             }
             fits
         });
@@ -221,8 +227,23 @@ impl Queue {
         });
     }
 
-    pub fn skip(&self) {
-        self.change(|i| i.skip = true);
+    /// Cuts what is playing. Returns its line of the chat, or 0.
+    pub fn skip(&self) -> u64 {
+        self.change(|i| {
+            i.skip = true;
+            i.playing_line
+        })
+    }
+
+    /// Forgets what is read of that line of the chat, and cuts it if it is already playing. false if nothing was left of it.
+    pub fn skip_line(&self, line: u64) -> bool {
+        self.change(|i| {
+            let (waiting, now) = (i.pending(), i.playing_line == line);
+            i.important.retain(|(m, _)| m.line != line);
+            i.discardable.retain(|(m, ..)| m.line != line);
+            i.skip |= now;
+            now || i.pending() < waiting
+        })
     }
 
     pub fn clear_queue(&self) {
@@ -249,13 +270,14 @@ impl Queue {
     pub fn wait(&self, time: Duration) -> Option<(Message, f64)> {
         let limit = Instant::now() + time;
         let mut i = self.inner.lock().unwrap();
-        i.playing = None;
+        (i.playing, i.playing_line) = (None, 0);
         loop {
             if !i.paused
                 && let Some(m) = i.pop(self.now())
             {
                 i.skip = false;
                 i.playing.clone_from(&m.from);
+                i.playing_line = m.line;
                 return Some((m, speed(i.pending())));
             }
             let remaining = limit.saturating_duration_since(Instant::now());
@@ -341,10 +363,11 @@ mod tests {
     fn controls() {
         let c = Queue::new();
         c.important("uno");
-        c.urgent("goal");
+        ["goal", "another"].iter().for_each(|t| c.urgent(*t));
         assert_eq!(next_id(&c), Some("goal".into()));
+        assert_eq!(next_id(&c), Some("another".into()));
         assert!(!c.playing(Duration::ZERO));
-        c.skip();
+        assert_eq!(c.skip(), 0);
         assert!(c.playing(Duration::from_secs(60)));
         assert_eq!(next_id(&c), Some("uno".into()));
         assert!(!c.playing(Duration::ZERO)); // skipping only affects the message that was playing
@@ -372,6 +395,20 @@ mod tests {
         c.remove(|_| true); // nothing is playing: the next one should not pay for it
         c.important("seis");
         assert!(next_id(&c).is_some() && !c.playing(Duration::ZERO));
+    }
+
+    #[test]
+    fn skipping_one_line() {
+        let m = |line, text: &str| Message { line, ..text.into() };
+        let c = Queue::new();
+        [m(1, "uno"), m(2, "dos"), m(3, "tres"), "sin línea".into()].into_iter().for_each(|m| c.important(m));
+        c.discardable(m(3, "otra vez tres"), "tres");
+        assert!(c.skip_line(3) && !c.skip_line(3) && !c.playing(Duration::ZERO));
+        assert_eq!(next_id(&c).unwrap().text, "uno");
+        assert!(c.skip_line(1) && c.playing(Duration::from_secs(60)));
+        assert_eq!((next_id(&c).unwrap().text, c.skip()), ("dos".into(), 2));
+        assert_eq!((next_id(&c).unwrap().text, c.skip()), ("sin línea".into(), 0));
+        assert_eq!((next_id(&c), c.skip()), (None, 0));
     }
 
     #[test]
