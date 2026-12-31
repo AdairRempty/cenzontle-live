@@ -393,6 +393,11 @@ pub struct Place {
     pub y: u8,
     pub wide: u8,
     pub tall: u8,
+    /// Where what is seen goes inside of that room, from 0 (the left, the top) to 100. None: as its side and its height say.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub across: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub down: Option<u8>,
     /// Kept in its place, but not shown.
     pub hidden: bool,
 }
@@ -496,6 +501,7 @@ impl Scene {
         for p in self.places.values_mut() {
             (p.wide, p.tall) = (p.wide.clamp(5, 100), p.tall.clamp(5, 100));
             (p.x, p.y) = (p.x.min(100 - p.wide), p.y.min(100 - p.tall));
+            (p.across, p.down) = (p.across.map(|n| n.min(100)), p.down.map(|n| n.min(100)));
         }
         let mut seen = HashSet::new();
         self.order.retain(|name| self.places.contains_key(name) && seen.insert(name.clone()));
@@ -1030,7 +1036,10 @@ mod tests {
         .unwrap();
         let c = c.normalize();
         assert_eq!((c.scene.shape.as_str(), c.scene.places.len()), ("tall", 1));
-        assert_eq!(c.scene.places["feed"], Place { x: 30, y: 10, wide: 70, tall: 5, hidden: false });
+        assert_eq!(c.scene.places["feed"], Place { x: 30, y: 10, wide: 70, tall: 5, ..Default::default() });
+        let moved = c.with_changes(br#"{"scene":{"places":{"timer":{"wide":50,"tall":10,"across":200,"down":7}}}}"#).unwrap().scene;
+        assert_eq!((moved.places["timer"].across, moved.places["timer"].down), (Some(100), Some(7)));
+        assert!(!serde_json::to_string(&c.scene).unwrap().contains("across"), "those placed before stay as they were");
         let c = c.with_changes(br#"{"scene":{"shape":"wide"}}"#).unwrap();
         assert_eq!((c.scene.shape.as_str(), c.scene.places.len()), ("wide", 0));
     }

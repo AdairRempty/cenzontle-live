@@ -52,6 +52,9 @@
   #throne .photo { width: 4em; height: 4em; margin: 0; }
   #throne .big { overflow-wrap: anywhere; }
   #goals, #poll, #auction, #quiz, #throne, #alerts, #raffle, #timer, #viewers, #subtitles, #feed, #wheel { width: 100%; }
+  /* Placed by hand in a scene: only as wide as what is seen, and at that part of the room that is left. */
+  .moored > div:not(#notice, #avatar), .moored .body { position: relative; left: var(--across); top: var(--down); translate: calc(-1 * var(--across)) calc(-1 * var(--down)); align-self: flex-start; margin-block: 0; }
+  .moored > :is(#alerts, #subtitles, #viewers, #timer, #raffle, #auction, #quiz, #throne, #race, #wheel) { width: fit-content; max-width: 100%; }
   .bar { height: .8em; margin: .18em 0 .55em; border: 2px solid var(--text); border-radius: 1em; overflow: hidden; background: var(--track, #0008); }
   .bar div { height: 100%; background: var(--accent); transition: width .4s; }
   .big { font-size: 2.4em; line-height: 1.1; font-variant-numeric: tabular-nums; }
@@ -73,6 +76,7 @@
   #avatar { position: fixed; inset: 0; display: grid; place-items: end center; }
   #avatar .body { max-width: 100%; max-height: 100vh; }
   #avatar .body[hidden] { display: none; }
+  .moored > #avatar { place-items: start; }
   #avatar.speaking .body { transform: translateY(-1.5%); }
   #notice { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 16px; background: #000c; text-align: center; font-size: 17px; }
   #notice button, #notice select { font: inherit; color: #fff; background: #26262b; border: 1px solid #8a8a94; border-radius: 8px; padding: 10px 16px; max-width: 90vw; }
@@ -96,7 +100,7 @@
   .roll { position: relative; padding-inline: 12px; overflow-wrap: anywhere; }
   .roll > * + * { margin-top: 1.4em; }
   .names { display: flex; flex-wrap: wrap; justify-content: center; gap: .15em 1.1em; }
-  .wheel { display: block; margin: auto; width: min(100%, max(45vh, (100vh - 24px - 4.2em) / 1.04)); }
+  .wheel { display: block; margin: auto; width: min(100vw - 24px, max(45vh, (100vh - 24px - 4.2em) / 1.04)); }
   .wheel text { font-weight: 700; text-shadow: none; }
   .what { font-size: .75em; }
   .versus { display: flex; justify-content: center; align-items: start; gap: 1em; }
@@ -426,6 +430,15 @@ function loadFrame(m) {
 function putFrame(f) {
   const p = places[f.name];
   Object.assign(f.style, { left: p.x + "%", top: p.y + "%", width: p.wide + "%", height: p.tall + "%", zIndex: order.length - order.indexOf(f.name) });
+  f.contentWindow.moor?.(p);
+}
+/** For the pages inside. */
+function placeOf(m) { return places[m]; }
+/** What is seen goes to that part of its room: at 100, against the right or the bottom, and what grows does not stick out. */
+function moor(p) {
+  const by_hand = p?.across !== undefined && (module === "avatar" || !FILLS.includes(module));
+  document.body.classList.toggle("moored", by_hand);
+  if (by_hand) for (const k of ["across", "down"]) document.body.style.setProperty("--" + k, p[k] + "%");
 }
 function scene(d) {
   scenery = d.shape === "wide" ? [960, 540] : [540, 960];
@@ -572,6 +585,14 @@ function withBox() {
 /** The letters are as large as chosen if everything fits, and smaller if not: nothing is cut because its box is small. */
 function fit() {
   if (!style.size) return;
+  fitLetters();
+  drawnAgain();
+}
+/** The panel draws a frame around what is seen. */
+function drawnAgain() {
+  if (options.has("view") && options.has("inside")) parent.dispatchEvent(new Event("drawn"));
+}
+function fitLetters() {
   const wanted = style.size * zoom() * (options.has("inside") && ROOM[module] ? withBox() : 1);
   const root = document.documentElement.style, put = size => root.setProperty("--size", size + "px");
   put(wanted);
@@ -668,6 +689,12 @@ function together() {
   port.postMessage(module);
 }
 function begin() {
+  if (options.has("inside")) moor(parent.placeOf(module));
+  // It also changes size by itself: a picture that arrives, letters that finish loading…
+  if (options.has("view") && options.has("inside")) {
+    new ResizeObserver(drawnAgain).observe(box, { box: "border-box" });
+    box.addEventListener("load", drawnAgain, true);
+  }
   if (options.has("inside")) return parent.join(module, d => turn = turn.then(() => receive(d)).catch(() => {}));
   if (paint[module]) try {
     if (IN_VOICE || !window.SharedWorker) alone();

@@ -23,7 +23,7 @@ async function saved(what, condition) {
 const lost = (sent, kept, path = '') => typeof sent !== 'object' || !sent ? []
   : Object.keys(sent).flatMap(k => kept?.[k] === undefined ? [`${path}.${k}`] : lost(sent[k], kept[k], `${path}.${k}`));
 /** What only comes sometimes. */
-const OPTIONAL = /\.(hidden|id|name|drawing|photo|text|speech|platform)$|\.platforms\.\w+$/;
+const OPTIONAL = /\.(hidden|across|down|id|name|drawing|photo|text|speech|platform)$|\.platforms\.\w+$/;
 /** In the page: notes down every piece of data it asks for and the app does not send. */
 function strict() {
   const seen = new Set();
@@ -734,6 +734,15 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
     await p.click('#main-copy');
     await p.waitForFunction(() => document.activeElement === $('#add-layer'));
     console.log('ok: with nothing in it, copying its link goes to what can be added');
+    // The points shop needs texts that arrive after the settings: opening the section meanwhile left the page half painted.
+    const early = await b.newPage(), broken = [];
+    early.on('pageerror', e => broken.push(e.message));
+    await early.route('**/phrases?*', async r => { await pause(700); await r.continue(); });
+    await early.goto(U + '/#overlays');
+    for (const where of ['read', 'overlays', 'activities']) { await early.evaluate(h => { location.hash = h; }, where); await pause(150); }
+    await early.waitForFunction(() => savedOne.language);
+    ok(`the panel can be used while it loads: ${broken}`, !broken.length);
+    await early.close();
     ok('a scene starts empty', await p.locator('.piece').count() === 0);
     ok('what TikTok covers has its name', (await p.locator('.stage .covered').allInnerTexts()).join() === 'Profile,Cut off,Cut off,TikTok chat,Buttons');
     await p.uncheck('#shaded');
@@ -791,34 +800,88 @@ const ok = (what, condition) => { assert(condition, what); console.log('ok:', wh
     await together.waitForFunction(() => frames.raffle?.document.body?.innerText.includes('otra')); // left open: it is looked at again further down
     const inScene = m => together.evaluate(m => { const r = document.querySelector(`iframe[name=${m}]`).getBoundingClientRect(); return [r.x / innerWidth, r.y / innerHeight, r.width / innerWidth].map(n => Math.round(100 * n)); }, m);
     await p.locator('.piece[data-m=viewers]').click();
-    const slider = k => p.getByRole('slider', { name: { wide: 'Wide', y: 'Top' }[k] }), added = (await config()).scene.places.viewers;
+    const slider = k => p.getByRole('slider', { name: { wide: 'Wide', x: 'Left', y: 'Top' }[k] });
     await slider('wide').press('End');
     await saved('the keyboard makes it wider, without leaving the scene', c => c.scene.places.viewers.wide === 100 && c.scene.places.viewers.x === 0);
     await slider('wide').fill('40');
+    await saved('and narrower', c => c.scene.places.viewers.wide === 40);
+    const area = await p.locator('.stage').boundingBox();
+    const dragBy = async (x, y, dx, dy) => {
+      await p.mouse.move(x, y);
+      await p.mouse.down();
+      await p.mouse.move(x + dx * area.width / 100, y + dy * area.height / 100, { steps: 4 });
+      await p.mouse.up();
+    };
+    // The frame is around what is seen, here and in the live, and not around its room: with empty space, it would not get to the edges.
+    const shownAt = (page, m) => page.evaluate(m => {
+      const f = document.querySelector(`iframe[name=${m}]`), o = f.getBoundingClientRect(), r = f.contentDocument.getElementById(m).getBoundingClientRect();
+      return [(o.x + r.x) / innerWidth, (o.y + r.y) / innerHeight, r.width / innerWidth, r.height / innerHeight].map(n => 100 * n);
+    }, m);
+    const frameAt = m => p.locator(`.piece[data-m=${m}]`).evaluate(e => ['left', 'top', 'width', 'height'].map(k => parseFloat(e.style[k])));
+    /** Until the live agrees. */
+    const ends = async (what, m, right) => {
+      let now, frame;
+      for (let i = 0; i < 40; i++) {
+        [now, frame] = [await shownAt(together, m), await frameAt(m)];
+        if (right(now) && now.every((n, k) => Math.abs(n - frame[k]) < 1)) return console.log('ok: ' + what);
+        await pause(150);
+      }
+      ok(`${what}: ${now} in the live, ${frame} in the panel`, false);
+    };
+    const close = (a, b, far = 1.6) => Math.abs(a - b) <= far;
+    const high = Number(await slider('y').inputValue());
     await slider('y').press('ArrowRight');
-    await saved('and moves it', c => c.scene.places.viewers.wide === 40 && c.scene.places.viewers.y === added.y + 1);
-    const piece = p.locator('.piece[data-m=viewers]');
+    await ends('and moves it', 'viewers', ([, y]) => close(y, high + 1, .6));
+    await slider('x').press('End');
+    await ends('up to the edge', 'viewers', ([x, , wide]) => close(x + wide, 100));
+    await p.selectOption('#add-layer', 'gifters');
+    for (const m of ['viewers', 'gifters']) {
+      await together.waitForFunction(m => frameOf(m)?.contentDocument.getElementById(m)?.childNodes.length, m);
+      const piece = p.locator(`.piece[data-m=${m}]`), middle = async () => { const r = await piece.boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+      await p.click(`#layers [data-layer=${m}][data-act=choose]`);
+      await piece.scrollIntoViewIfNeeded();
+      Object.assign(area, await p.locator('.stage').boundingBox());
+      await dragBy(...await middle(), 100, 100);
+      await ends(`${m} gets to the right and to the bottom`, m, ([x, y, wide, tall]) => close(x + wide, 100) && close(y + tall, 100));
+      await dragBy(...await middle(), -100, -100);
+      await ends(`${m} gets to the left and to the top`, m, ([x, y]) => close(x, 0) && close(y, 0));
+      await dragBy(...await middle(), 30, 20);
+      await ends(`${m} stays where it is left`, m, ([x, y]) => close(x, 31) && close(y, 20.6));
+      const was = await shownAt(together, m), corner = await piece.locator('i[data-side=se]').boundingBox();
+      await dragBy(corner.x + corner.width / 2, corner.y + corner.height / 2, was[2] * .4, was[3] * .4);
+      await ends(`${m} grows by a corner, and the opposite one stays`, m, ([x, y, wide, tall]) => close(x, was[0]) && close(y, was[1]) && close(wide, was[2] * 1.4, 4) && close(tall, was[3] * 1.4, 4));
+      await p.waitForFunction(() => essence(config.scene) === essence(savedOne.scene));
+      const full = (await shownAt(together, m))[2] / ((await config()).scene.places[m].wide - 2400 / 1080);
+      ok(`${m} can be stretched by a side only if it takes all of its room: ${full.toFixed(2)}`, await piece.locator('i[data-side=e]').isVisible() === full > .96);
+    }
+    // A picture that arrives late, letters that finish loading: what is seen changes size without a new piece of data.
+    const late = await p.evaluate(async () => {
+      const f = [...stage.querySelector('iframe').contentDocument.querySelectorAll('iframe')].find(f => f.name === 'gifters');
+      f.contentDocument.getElementById('gifters').style.paddingRight = '90px';
+      for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
+      return Math.abs(parseFloat(document.querySelector('.piece[data-m=gifters]').style.width) - shownAt('gifters').wide);
+    });
+    ok(`the frame follows what changes size by itself: ${late.toFixed(2)}`, late < .5);
+    await p.locator('#layers .chosen').getByRole('button', { name: 'Remove' }).click();
+    await saved('and it is taken out', c => !c.scene.places.gifters);
+    // The chat uses all of its room: by each corner and each side, the opposite one stays where it was.
+    const chatWas = (await config()).scene.places.feed;
+    await p.evaluate(() => { Object.assign(config.scene.places.feed, { x: 25, y: 40, wide: 40, tall: 20 }); chooseLayer('feed'); return save(); });
+    const piece = p.locator('.piece[data-m=feed]');
     await piece.scrollIntoViewIfNeeded();
-    const at = await piece.boundingBox(), area = await p.locator('.stage').boundingBox();
-    await p.mouse.move(at.x + 20, at.y + 8);
-    await p.mouse.down();
-    await p.mouse.move(at.x + 20 + area.width / 2, at.y + 8, { steps: 4 });
-    await p.mouse.up();
-    await saved('so does dragging it', c => Math.abs(c.scene.places.viewers.x - 50) <= 1);
-    // By each corner and each side: the opposite one stays where it was.
-    await piece.scrollIntoViewIfNeeded();
+    Object.assign(area, await p.locator('.stage').boundingBox());
     for (const [side, dx, dy] of [['nw', -.1, -.05], ['s', 0, .1], ['e', -.08, 0], ['n', 0, .06], ['w', .05, 0], ['se', .06, .05], ['ne', -.05, -.04], ['sw', -.06, .04]]) {
-      const was = (await config()).scene.places.viewers, grab = await piece.locator(`i[data-side=${side}]`).boundingBox(), x = grab.x + grab.width / 2, y = grab.y + grab.height / 2;
+      const was = (await config()).scene.places.feed, grab = await piece.locator(`i[data-side=${side}]`).boundingBox(), x = grab.x + grab.width / 2, y = grab.y + grab.height / 2;
       await p.mouse.move(x, y);
       await p.mouse.down();
       await p.mouse.move(x + dx * area.width, y + dy * area.height, { steps: 4 });
       await p.mouse.up();
       const near = (a, b) => Math.abs(a - b) <= 1, [left, top] = [side.includes('w') ? 100 * dx : 0, side.includes('n') ? 100 * dy : 0];
       const wide = (side.includes('e') ? 100 * dx : 0) - left, tall = (side.includes('s') ? 100 * dy : 0) - top;
-      await saved(`stretched by ${side}`, ({ scene: { places: { viewers: v } } }) => near(v.x, was.x + left) && near(v.y, was.y + top) && near(v.wide, was.wide + wide) && near(v.tall, was.tall + tall)
+      await saved(`stretched by ${side}`, ({ scene: { places: { feed: v } } }) => near(v.x, was.x + left) && near(v.y, was.y + top) && near(v.wide, was.wide + wide) && near(v.tall, was.tall + tall)
         && (left || v.x === was.x) && (top || v.y === was.y) && JSON.stringify(v) !== JSON.stringify(was));
     }
-    await p.evaluate(() => { Object.assign(config.scene.places.viewers, { x: 50, y: 42, wide: 40, tall: 10 }); paint(); return save(); });
+    await p.evaluate(was => { config.scene.places.feed = was; Object.assign(config.scene.places.viewers, { x: 50, y: 42, wide: 40, tall: 10 }); paint(); return save(); }, chatWas);
     await pause(1000);
     ok('it moves on screen without a new link', Math.abs((await inScene('viewers'))[0] - 50) <= 1);
     const size = () => together.evaluate(() => parseFloat(frames.viewers.getComputedStyle(frames.viewers.document.body).fontSize)), whole = await size();

@@ -20,11 +20,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Changed
 
 - In a rule for a command, `{message}` no longer includes the command: with `!say hello`, it is “hello”.
+- In the main overlay, the frame is around what is seen, and not around the empty space next to it: it can be dragged to any edge, and by a
+  corner it grows as a whole. What was already placed stays where it was until it is moved.
 - The backup says **Export** and **Import**, and asks whether to include your personal information, instead of who it is for.
 
 ### Fixed
 
 - Closing the app just as TikTok's window opened could leave that window, or its data, behind.
+- Opening a section just as the panel loaded could leave it half filled.
+- On Windows, very rarely, something that arrived at the wrong instant was lost, and that connection of the app was cut.
 
 ## [1.2.3] - 2026-12-28
 

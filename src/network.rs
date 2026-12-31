@@ -2,6 +2,7 @@
 //! blocks on purpose: with a single connection an async runtime only adds RAM.
 
 use native_tls::{TlsConnector, TlsStream};
+use std::cell::Cell;
 use std::io::{self, ErrorKind, Read, Write};
 use std::net::{SocketAddr, TcpStream, ToSocketAddrs};
 use std::time::Duration;
@@ -39,6 +40,30 @@ impl Server {
         let port = if self.safe && self.port == 443 { String::new() } else { format!(":{}", self.port) };
         format!("{scheme}{s}://{}{port}{path}", self.host)
     }
+}
+
+/// Reads what arrives before `how_long`; if nothing does, `WouldBlock` or `TimedOut`.
+///
+/// On Windows it first asks whether there is something to read. A read with a deadline can lose there what arrives just as
+/// it ends: the system answers "still in progress" (997), and those bytes never come.
+pub fn read(mut c: &TcpStream, buf: &mut [u8], how_long: Duration) -> io::Result<usize> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::io::AsRawSocket;
+        use windows::Win32::Networking::WinSock::{POLLRDNORM, SOCKET, WSAPOLLFD, WSAPoll};
+        let mut asked = WSAPOLLFD { fd: SOCKET(c.as_raw_socket() as _), events: POLLRDNORM, revents: Default::default() };
+        let milliseconds = i32::try_from(how_long.as_micros().div_ceil(1000)).unwrap_or(i32::MAX);
+        // SAFETY: a single one, which lives until it returns, of a connection that is still open.
+        match unsafe { WSAPoll(&mut asked, 1, milliseconds) } {
+            0 => return Err(ErrorKind::TimedOut.into()),
+            // Closed or broken also counts as something to read, and reading tells which.
+            n if n > 0 => {}
+            _ => return Err(io::Error::last_os_error()),
+        }
+    }
+    #[cfg(not(windows))]
+    c.set_read_timeout(Some(how_long))?;
+    c.read(buf)
 }
 
 /// A file that exists and holds no certificate.
@@ -227,13 +252,36 @@ pub fn redirect(server: &Server, path: &str) -> Option<String> {
     Some(r.headers().get("location")?.to_str().ok()?.to_string())
 }
 
+/// A connection whose reads only wait for a while.
+#[derive(Debug)]
+struct Patient {
+    tcp: TcpStream,
+    wait: Cell<Duration>,
+}
+
+impl Read for Patient {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        read(&self.tcp, buf, self.wait.get())
+    }
+}
+
+impl Write for Patient {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.tcp.write(buf)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.tcp.flush()
+    }
+}
+
 enum Channel {
-    Plain(TcpStream),
-    Tls(Box<TlsStream<TcpStream>>),
+    Plain(Patient),
+    Tls(Box<TlsStream<Patient>>),
 }
 
 impl Channel {
-    fn tcp(&self) -> &TcpStream {
+    fn inner(&self) -> &Patient {
         match self {
             Channel::Plain(s) => s,
             Channel::Tls(s) => s.get_ref(),
@@ -284,7 +332,8 @@ fn connect(server: &Server) -> Result<TcpStream, String> {
 impl Socket {
     pub fn open(server: &Server, path: &str, headers: &[(&'static str, &str)]) -> Result<Self, String> {
         let tcp = connect(server)?;
-        tcp.set_read_timeout(Some(NETWORK_TIMEOUT)).and_then(|_| tcp.set_write_timeout(Some(NETWORK_TIMEOUT))).map_err(|e| e.to_string())?;
+        tcp.set_write_timeout(Some(NETWORK_TIMEOUT)).map_err(|e| e.to_string())?;
+        let tcp = Patient { tcp, wait: Cell::new(NETWORK_TIMEOUT) };
         let channel = if server.safe {
             let tls = TlsConnector::new().map_err(|e| e.to_string())?;
             Channel::Tls(Box::new(tls.connect(&server.host, tcp).map_err(|e| e.to_string())?))
@@ -300,7 +349,7 @@ impl Socket {
         let config = WebSocketConfig::default().read_buffer_size(16 * 1024).write_buffer_size(0).max_message_size(Some(8 * 1024 * 1024));
         match tungstenite::client::client_with_config(request, channel, Some(config)) {
             Ok((ws, _)) => {
-                ws.get_ref().tcp().set_read_timeout(Some(READ_WAIT)).map_err(|e| e.to_string())?;
+                ws.get_ref().inner().wait.set(READ_WAIT);
                 Ok(Socket(ws))
             }
             Err(HandshakeError::Failure(Error::Http(r))) => {
@@ -314,12 +363,12 @@ impl Socket {
 
     /// How long `receive` waits at most. If it is not called, one second.
     pub fn wait(&self, how_long: Duration) {
-        _ = self.0.get_ref().tcp().set_read_timeout(Some(how_long.max(Duration::from_millis(1))));
+        self.0.get_ref().inner().wait.set(how_long.max(Duration::from_millis(1)));
     }
 
     /// Another door to the same connection, to write from another thread.
     pub fn copy(&self) -> Option<TcpStream> {
-        self.0.get_ref().tcp().try_clone().ok()
+        self.0.get_ref().inner().tcp.try_clone().ok()
     }
 
     pub fn send(&mut self, data: Vec<u8>) -> Result<(), String> {
@@ -349,6 +398,33 @@ impl Socket {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What arrives just as a wait ends must not be lost.
+    #[test]
+    fn short_waits_lose_nothing() {
+        const BYTES: usize = 3000;
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let sender = std::thread::spawn(move || {
+            let mut c = TcpStream::connect(address).unwrap();
+            c.set_nodelay(true).unwrap();
+            for i in 0..BYTES {
+                c.write_all(&[i as u8]).unwrap();
+                std::thread::sleep(Duration::from_micros((i as u64 * 37) % 1100));
+            }
+        });
+        let c = listener.accept().unwrap().0;
+        let (mut all, mut buf) = (vec![], [0; 64]);
+        loop {
+            match read(&c, &mut buf, Duration::from_millis(1)) {
+                Ok(0) => break,
+                Ok(n) => all.extend_from_slice(&buf[..n]),
+                Err(e) => assert!(matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut | ErrorKind::Interrupted), "{e:?}"),
+            }
+        }
+        sender.join().unwrap();
+        assert!(all.len() == BYTES && all.iter().enumerate().all(|(i, b)| *b == i as u8), "{} of {BYTES}", all.len());
+    }
 
     #[test]
     fn ipv4_goes_first() {

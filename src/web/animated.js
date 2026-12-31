@@ -379,7 +379,7 @@ document.head.append(Object.assign(document.createElement("style"), { textConten
   .gavel { width: 2.8em; margin: 0 auto -.1em; transform-origin: 90% 90%; }
   .coins { position: absolute; inset: auto 0 1em; height: .9em; }
   .coin { position: absolute; bottom: 0; width: .85em; height: .85em; border-radius: 50%; background: #ffc24d; border: 2px solid ${INK}; box-sizing: border-box; }
-  .fair { position: relative; margin: auto; width: min(100%, max(45vh, 100vh - 24px - 4.6em)); aspect-ratio: 1; overflow: hidden; }
+  .fair { position: relative; margin: auto; width: min(100vw - 24px, max(45vh, 100vh - 24px - 4.6em)); aspect-ratio: 1; overflow: hidden; }
   .fair svg { position: absolute; inset: 0; }
   .fair text { font-weight: 700; text-shadow: none; }
   .fair .pointer { position: absolute; left: 44%; top: 0; width: 12%; transform-origin: 50% 12%; }

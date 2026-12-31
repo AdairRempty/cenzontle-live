@@ -529,8 +529,9 @@ until they have something.
 1. Choose what to show in **Add an overlay**. Each one gets a free place, away from the shaded parts if it fits: those are more or
    less what TikTok covers on a phone, and the sides that a phone cuts off. With the box below, the shading goes away. What looks
    faded is an example, until there is something to show.
-2. Press one to choose it, and drag it to move it. By its corners and its sides you change its size, and its letters follow. The
-   sliders do the same. The arrow keys move it too, and with Shift, further.
+2. Press one to choose it, and drag it to move it. By its corners you change its size, and its letters follow; those that have a bar or
+   a box can also be stretched by their sides. The sliders do the same: **Wide** and **Tall** are the room it has. The arrow keys move
+   it too, and with Shift, further.
 3. In **Layers**, the first one is in front of the rest. Drag them, or use the arrows of the chosen one, to change which goes over
    which. The eye hides one without losing its place, and the cross takes it out.
 

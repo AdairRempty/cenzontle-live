@@ -225,7 +225,8 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   .stage .piece:not([aria-pressed=true], :hover, :focus-visible, .pointed) span { display: none; }
   .stage .piece.pointed { border: 2px solid #fff; }
   #main-overlay > .row { align-items: end; }
-  .stage .piece span { max-width: 100%; margin: 0 0 8px 9px; overflow: hidden; white-space: nowrap; padding: 0 4px; background: #16171bcc; color: #8fd8ff; pointer-events: none; }
+  /* Outside, so as not to cover what is seen; inside, if there is no room left above. */
+  .stage .piece span { position: absolute; left: 0; bottom: calc(100% + 9px); white-space: nowrap; padding: 0 4px; background: #16171bcc; color: #8fd8ff; pointer-events: none; }
   .stage .piece[aria-pressed=true] { background: #8fd8ff22; border: 2px solid #8fd8ff; }
   /* What it is stretched by: each corner and each side. What is seen is smaller than what can be grabbed. */
   .stage i { position: absolute; display: grid; place-items: center; width: 22px; height: 22px; cursor: nwse-resize; }
@@ -237,7 +238,9 @@ if (["", "#now"].includes(location.hash) && matchMedia("(max-width: 720px)").mat
   .stage i:is([data-side=ne], [data-side=sw]) { cursor: nesw-resize; }
   .stage i:is([data-side=n], [data-side=s]) { left: calc(50% - 11px); cursor: ns-resize; }
   .stage i:is([data-side=w], [data-side=e]) { top: calc(50% - 11px); cursor: ew-resize; }
-  .stage .piece:not([aria-pressed=true]) i { display: none; }
+  .stage .piece.high span { bottom: 8px; left: 9px; }
+  .stage .piece.right span { left: auto; right: 0; }
+  .stage .piece:not([aria-pressed=true]) i, .stage .piece:not([data-fills*=x]) i:is([data-side=w], [data-side=e]), .stage .piece:not([data-fills*=y]) i:is([data-side=n], [data-side=s]) { display: none; }
   /* In a small one they would leave nothing to move it by. */
   @container (max-width: 70px) { .stage i:is([data-side=n], [data-side=s]) { display: none; } }
   @container (max-height: 70px) { .stage i:is([data-side=w], [data-side=e]) { display: none; } }
@@ -1114,10 +1117,12 @@ function merge(mine, before, theirs) {
 }
 /** `if_free`: only if nobody has started to type by the time the answer arrives; the next request will say it is missing. */
 async function load(if_free) {
-  const before = savedOnes, d = await fetchConfig();
+  // Both before touching anything: opening a section meanwhile paints with what there is.
+  const before = savedOnes, d = await fetchConfig(), phrases = await request("/phrases?l=" + d.config.language);
   if (savedOnes !== before || if_free && someoneTypes()) return; // something was saved meanwhile; if it is still missing, the next request will say so
   const wereOpen = config.rules?.map(r => openOnes.get(r));
   ({ config, files, version } = d);
+  factory = phrases;
   openOnes.clear();
   config.rules.forEach((r, i) => wereOpen?.[i] && openOnes.set(r, wereOpen[i]));
   savedOne = structuredClone(config);
@@ -1163,7 +1168,6 @@ async function load(if_free) {
   voices.push(...[...groups[""] ?? [], "device"].map(v => new Option(voiceName(v), v)));
   if (config.voice && ![...available, "device"].includes(config.voice)) voices.push(new Option(`${voiceName(config.voice)} (${t("not available")})`, config.voice));
   form.elements.voice.replaceChildren(new Option(t("Automatic"), ""), ...voices);
-  factory = await request("/phrases?l=" + config.language);
   buildModeration();
   if (!myAccounts().length) localStorage.starting = 1;
   if (localStorage.starting) goToStep(step);
@@ -2721,7 +2725,12 @@ function lookOf(m) {
   const field = (text, k, type, more = {}) => el("label", {}, t(text) + " ", el("input", { name: name(k), type, required: type === "number", ...more }));
   const check = (text, k) => el("label", {}, el("input", { name: name(k), type: "checkbox" }), t(text));
   const range = (text, k, min, max, step) => el("label", {}, t(text) + ": ", el("output"), " ", el("input", { name: name(k), type: "range", min, max, step }));
-  const choose = (text, k, options) => el("label", {}, t(text) + " ", el("select", { name: name(k) }, ...options.map(o => new Option(t(o), o.toLowerCase()))));
+  // In the scene, it also goes to that side of its room.
+  const toSide = () => {
+    const p = config.scene.places[m], o = config.style.overlays[m];
+    if (p?.across !== undefined) Object.assign(p, usualSpot(m, form.elements[name("side")]?.value ?? o.side, form.elements[name("height")]?.value ?? o.height));
+  };
+  const choose = (text, k, options) => el("label", {}, t(text) + " ", el("select", { name: name(k), onchange: toSide }, ...options.map(o => new Option(t(o), o.toLowerCase()))));
   const parts = [el("div", { className: "fields" }, range("Letter size", "size", 50, 500, 10), choose("Side", "side", ["Left", "Center", "Right"]), choose("Height", "height", ["Top", "Middle", "Bottom"]),
     ...m === "feed" ? [el("label", {}, t("Chat lines") + " ", el("input", { name: "style.lines", type: "number", min: 1, max: 30, required: true }))] : [],
     ...["gifters", "likes", "points"].includes(m) ? [field("People", "rows", "number", { min: 1, max: 5 })] : [])];
@@ -2775,9 +2784,56 @@ function freePlace(m) {
   for (let i = 0; i < rows; i++) for (let x = 0; x <= 100 - wide && least; x++) {
     const y = (i + 10) % rows, over = (sum, p) => sum + shared(x, wide, p.x, p.wide) * shared(y, tall, p.y, p.tall);
     const covered = 10 * Object.values(places).filter(p => !p.hidden).reduce(over, 0) + (shape === "wide" ? 0 : COVERED.reduce(over, 0));
-    if (covered < least) { least = covered; best = { x, y, wide, tall, hidden: false }; }
+    if (covered < least) { least = covered; best = { x, y, wide, tall, hidden: false, ...usualSpot(m) }; }
   }
   return best;
+}
+/** These use all of their room. The rest only take a part of it, and it is that part what is framed, moved and stretched: with a frame
+    around the room, nothing could be taken to the edge that has the empty side. */
+const FILLING = ["feed", "jar", "fireworks", "hearts", "credits"];
+/** In which part of its room something goes, from 0 to 100, for a side and a height. */
+function usualSpot(m, side, height) {
+  if (FILLING.includes(m)) return {};
+  if (m === "avatar") return { across: 50, down: 100 };
+  const { side: own, height: tall } = config.style.overlays[m] ?? {};
+  return { across: { left: 0, center: 50, right: 100 }[side || own || (CENTRED.includes(m) ? "center" : "left")], down: { top: 0, middle: 50, bottom: 100 }[height || tall || "top"] };
+}
+/** The empty border that every overlay keeps inside of its room, for the outline of the letters. */
+const border = m => (config.scene.shape === "wide" ? [1920, 1080] : [1080, 1920]).map(n => m === "avatar" ? 0 : 1200 / n);
+/** What is seen of one, in % of the scene, or nothing while it is empty. */
+function shownAt(m) {
+  if (FILLING.includes(m)) return null;
+  const { contentWindow: page } = stage.querySelector("iframe"), frame = [...page.document?.getElementById("scene")?.children ?? []].find(f => f.name === m), inside = frame?.contentDocument?.getElementById(m);
+  const thing = m === "avatar" ? inside?.querySelector(".body:not([hidden])") : inside;
+  if (!inside?.childNodes.length || !thing?.offsetWidth || !thing.offsetHeight) return null;
+  const room = frame.getBoundingClientRect(), r = thing.getBoundingClientRect(), x = 100 / page.innerWidth, y = 100 / page.innerHeight;
+  return { x: (room.x + r.x) * x, y: (room.y + r.y) * y, wide: r.width * x, tall: r.height * y };
+}
+const whereIs = m => shownAt(m) ?? config.scene.places[m];
+/** Shows the scene as it is here, without waiting for it to be saved. */
+function showScene() {
+  const { shape, places, order } = config.scene, visible = order.filter(m => !places[m].hidden);
+  stage.querySelector("iframe").contentWindow.scene?.({ shape, places: Object.fromEntries(visible.map(m => [m, places[m]])), order: visible });
+}
+/** Leaves what is seen of `m` where it is asked: `left` or `right`, and `top` or `bottom`. The room goes along, always inside of the
+    scene: against an edge, what grows does it towards the other side. */
+function keep(m, { left, right, top, bottom }) {
+  const p = config.scene.places[m], s = shownAt(m);
+  if (!s) return;
+  const within = n => Math.min(1, Math.max(0, n)), wanted = [right === undefined ? left : right - s.wide, bottom === undefined ? top : bottom - s.tall];
+  for (const [i, [from, long, part]] of [["x", "wide", "across"], ["y", "tall", "down"]].entries()) {
+    const edge = border(m)[i], free = 100 - 2 * edge - s[long], spare = p[long] - 2 * edge - s[long], at = free > 0 ? within((wanted[i] - edge) / free) : .5;
+    p[from] = Math.round(at * (100 - p[long]));
+    p[part] = Math.round(100 * (spare > .5 ? within((wanted[i] - edge - p[from]) / spare) : at));
+  }
+  showScene();
+}
+/** Those placed before this kept to the side of their room. They start from there. */
+function moor(m) {
+  const p = config.scene.places[m];
+  if (p.across !== undefined || !shownAt(m)) return;
+  Object.assign(p, usualSpot(m));
+  showScene();
 }
 /** What fits in the scene, as config.rs does it. */
 function fitPlace(p) {
@@ -2795,6 +2851,13 @@ function sceneEditor() {
     return shade;
   });
   stage = el("div", { className: "stage" }, picture, ...covered);
+  let waiting = 0;
+  picture.onload = () => picture.contentWindow.addEventListener("drawn", () => waiting ||= requestAnimationFrame(() => {
+    waiting = 0;
+    if (!stage) return;
+    if (held) keep(held.m, held);
+    putPieces();
+  }));
   new ResizeObserver(([{ target }]) => picture.style.transform = `scale(${target.clientWidth / picture.clientWidth})`).observe(stage);
   const shades = () => stage.classList.toggle("unshaded", Boolean(localStorage.unshaded));
   shades();
@@ -2903,6 +2966,24 @@ function dragLayer(e, m) {
     attempt(save);
   };
 }
+/** Each one around what is seen, not around its room. */
+function putPieces() {
+  const { places, order } = config.scene;
+  for (const b of stage.querySelectorAll("button")) {
+    const { m } = b.dataset, p = places[m], s = shownAt(m), at = s ?? p;
+    if (!p) continue;
+    // By a side it only grows if it takes all of that side of its room: the letters can't be stretched.
+    b.dataset.fills = !s ? "xy" : ["wide", "tall"].map((k, i) => s[k] > .96 * (p[k] - 2 * border(m)[i]) ? "xy"[i] : "").join("");
+    b.classList.toggle("high", at.y < 5);
+    b.classList.toggle("right", at.x + at.wide / 2 > 50);
+    // The chosen one, above all: even under others it can be dragged.
+    Object.assign(b.style, { left: at.x + "%", top: at.y + "%", width: at.wide + "%", height: at.tall + "%", zIndex: picked === m ? order.length + 1 : order.length - order.indexOf(m) });
+  }
+  for (const c of document.querySelectorAll("#chosen [data-from]")) {
+    c.value = Math.round(whereIs(picked)[c.dataset.from]);
+    c.closest("label").querySelector("output").textContent = c.value + " %";
+  }
+}
 /** Each overlay of the scene is a button over the picture: it is chosen by pressing it, and moved by dragging or with the arrows. The
     same can be done with the sliders of the chosen one. */
 function drawScene() {
@@ -2922,36 +3003,70 @@ function drawScene() {
       stage.append(b);
     }
     b.setAttribute("aria-pressed", picked === m);
-    // The chosen one, above all: even under others it can be dragged.
-    Object.assign(b.style, { left: p.x + "%", top: p.y + "%", width: p.wide + "%", height: p.tall + "%", zIndex: picked === m ? order.length + 1 : order.length - order.indexOf(m) });
   }
   drawLayers();
   const chosen = $("#chosen"), off = EFFECTS[picked] && !config.effects[picked], key = `${picked} ${openRow} ${off}`;
-  if (chosen.dataset.key === key) return;
+  if (chosen.dataset.key === key) return putPieces();
   chosen.dataset.key = key;
-  const m = picked, range = (text, k, min) => el("label", {}, t(text) + ": ", el("output"), " ", el("input", { name: `scene.places.${m}.${k}`, type: "range", min, max: 100, oninput(e) {
-    const p = config.scene.places[m];
-    p[k] = Number(e.target.value);
+  const m = picked, range = (text, k, min) => el("label", {}, t(text) + ": ", el("output"), " ", el("input", { name: `scene.places.${m}.${k}`, type: "range", min, max: 100, onpointerdown: () => { held = null; }, oninput(e) {
+    const p = config.scene.places[m], size = Number(e.target.value);
+    moor(m);
+    // Its place, from the first step to the last: the size of what is seen comes a moment later.
+    if (held?.m !== m) hold(m);
+    p[k] = size;
     fitPlace(p);
+    showScene();
+    keep(m, held);
     showPlace(m);
-  } }));
+  }, onchange: () => attempt(async () => { await letGo(); await save(); }) }));
+  const from = (text, k) => {
+    const c = el("input", { type: "range", min: 0, max: 100, oninput: () => moveTo(m, { ...whereIs(m), [k]: Number(c.value) }), onchange: () => attempt(save) });
+    c.dataset.from = k;
+    c.setAttribute("aria-label", t(text));
+    return el("label", {}, t(text) + ": ", el("output"), " ", c);
+  };
   chosen.replaceChildren(...m ? [el("h4", { textContent: t(OVERLAYS[m] ?? m) }),
     ...off ? [button(`${t("Turn on")} · ${upTo(m)}`, () => { config.effects[m] = true; paint(); attempt(save); })]
       : EFFECTS[m] ? [button(t("Try"), () => attempt(() => send("/try-effect", { overlay: m })))] : [],
-    el("div", { className: "fields two-columns" }, range("Left", "x", 0), range("Top", "y", 0), range("Wide", "wide", 5), range("Tall", "tall", 5)),
+    el("div", { className: "fields two-columns" }, from("Left", "x"), from("Top", "y"), range("Wide", "wide", 5), range("Tall", "tall", 5)),
     ...openRow || WITHOUT_LOOK.includes(m) ? [] : [el("p", { className: "note", textContent: t("The letters grow and shrink with their box. If you want them even larger or smaller, change their size here.") }), ...lookOf(m)]] : []);
+  putPieces();
+}
+/** What stays where it was while something changes size: its side, or its corner. */
+let held = null;
+const hold = (m, side = "") => {
+  const { x, y, wide, tall } = whereIs(m);
+  held = { m, ...side.includes("w") ? { right: x + wide } : { left: x }, ...side.includes("n") ? { bottom: y + tall } : { top: y } };
+};
+/** The letters take their new size when the picture is drawn: its place is not known until then. */
+async function letGo() {
+  const mine = held;
+  for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+  if (held !== mine) return;
+  if (stage && mine && config.scene.places[mine.m]) keep(mine.m, mine);
+  held = null;
+}
+function moveTo(m, { x, y }) {
+  const p = config.scene.places[m];
+  held = null;
+  moor(m);
+  if (shownAt(m)) keep(m, { left: x, top: y });
+  else {
+    Object.assign(p, { x: Math.round(x), y: Math.round(y) });
+    fitPlace(p);
+    showScene();
+  }
+  showPlace(m);
 }
 let nudged = false;
 /** With the arrows, one step; with Shift, ten. */
 function nudge(e, m) {
-  const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], p = config.scene.places[m];
+  const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
   if (!step) return;
   e.preventDefault(); // the page does not move
   if (picked !== m) chooseLayer(m);
-  p.x += step[0] * (e.shiftKey ? 10 : 1);
-  p.y += step[1] * (e.shiftKey ? 10 : 1);
-  fitPlace(p);
-  showPlace(m);
+  const { x, y } = whereIs(m), far = e.shiftKey ? 10 : 1;
+  moveTo(m, { x: x + far * step[0], y: y + far * step[1] });
   nudged = true;
 }
 /** While it moves: the piece and its sliders. */
@@ -2960,34 +3075,64 @@ function showPlace(m) {
   drawScene();
   updatePreviews();
 }
+/** The room `p` grows as much as the frame around what is seen, `framed`: the letters follow the room. By a corner, all of it at once, up
+    to the edges of the scene. */
+function stretch(p, start, framed, side, [x, y], [edge, end]) {
+  const right = side.includes("e"), down = side.includes("s"), wider = right ? x : -x, taller = down ? y : -y;
+  const left = right ? 100 - edge - framed.x - framed.wide : framed.x - edge, below = down ? 100 - end - framed.y - framed.tall : framed.y - end;
+  if (side.length === 1) {
+    if (/[ew]/.test(side)) p.wide = Math.round(start.wide + Math.min(wider, left));
+    else p.tall = Math.round(start.tall + Math.min(taller, below));
+    return;
+  }
+  // In the shape of the screen: 1 % across is not as long as 1 % down.
+  const [w, h] = config.scene.shape === "wide" ? [16, 9] : [9, 16], [wide, tall] = [framed.wide * w, framed.tall * h];
+  const wanted = 1 + (wider * w * wide + taller * h * tall) / (wide * wide + tall * tall);
+  const times = Math.max(5 / start.wide, 5 / start.tall, Math.min(wanted, 1 + left / framed.wide, 1 + below / framed.tall)), area = start.wide * start.tall * times * times;
+  // If the room gets to a side of the scene, it goes on by the other.
+  const across = Math.min(100, Math.max(start.wide * times, area / 100));
+  Object.assign(p, { wide: Math.round(across), tall: Math.round(Math.min(100, area / across)) });
+}
 function drag(e, m) {
-  const piece = e.currentTarget, start = { ...config.scene.places[m] }, area = stage.getBoundingClientRect(), side = e.target.dataset.side ?? "";
+  const piece = e.currentTarget, before = { ...config.scene.places[m] }, area = stage.getBoundingClientRect(), side = e.target.dataset.side ?? "";
   piece.setPointerCapture(e.pointerId);
-  let moved = false;
+  let moved = false, start, framed;
   piece.onpointermove = now => {
     // A finger is never completely still.
     if (!moved && Math.hypot(now.clientX - e.clientX, now.clientY - e.clientY) < 4) return;
     if (!moved && picked !== m) chooseLayer(m);
-    moved = true;
-    const p = config.scene.places[m], x = Math.round(100 * (now.clientX - e.clientX) / area.width), y = Math.round(100 * (now.clientY - e.clientY) / area.height);
+    const p = config.scene.places[m], exact = [100 * (now.clientX - e.clientX) / area.width, 100 * (now.clientY - e.clientY) / area.height], [x, y] = exact.map(Math.round);
     if (!p) return;
-    if (side) {
+    if (!moved) {
+      moor(m);
+      [start, framed] = [{ ...p }, shownAt(m)];
+      if (side) hold(m, side);
+    }
+    moved = true;
+    if (!side) return moveTo(m, { x: (framed ?? start).x + exact[0], y: (framed ?? start).y + exact[1] });
+    if (framed) stretch(p, start, framed, side, exact, border(m));
+    else {
       // The side that is not dragged stays where it was.
       const right = start.x + start.wide, bottom = start.y + start.tall, within = (n, least, most) => Math.min(most, Math.max(least, n));
       if (side.includes("e")) p.wide = within(start.wide + x, 5, 100 - start.x);
       if (side.includes("s")) p.tall = within(start.tall + y, 5, 100 - start.y);
       if (side.includes("w")) { p.x = within(start.x + x, 0, right - 5); p.wide = right - p.x; }
       if (side.includes("n")) { p.y = within(start.y + y, 0, bottom - 5); p.tall = bottom - p.y; }
-    } else Object.assign(p, { x: start.x + x, y: start.y + y });
+    }
     fitPlace(p);
+    showScene();
+    if (framed) keep(m, held);
     showPlace(m);
   };
   piece.onpointerup = piece.onpointercancel = () => {
     piece.onpointermove = piece.onpointerup = piece.onpointercancel = null;
-    if (moved) return equal(start, config.scene.places[m]) ? undefined : attempt(save);
+    if (moved) return attempt(async () => {
+      if (side) await letGo();
+      if (!equal(before, config.scene.places[m])) await save();
+    });
     // Pressed without moving it: the one that is seen there, which may not be the chosen one.
     const at = [e.clientX - area.left, e.clientY - area.top].map((n, i) => 100 * n / [area.width, area.height][i]), { places, order } = config.scene;
-    chooseLayer(order.find(o => { const p = places[o]; return !p.hidden && at[0] >= p.x && at[0] <= p.x + p.wide && at[1] >= p.y && at[1] <= p.y + p.tall; }) ?? m);
+    chooseLayer(order.find(o => { const p = whereIs(o); return !places[o].hidden && at[0] >= p.x && at[0] <= p.x + p.wide && at[1] >= p.y && at[1] <= p.y + p.tall; }) ?? m);
   };
 }
 /** These already fill their source, or show nothing. */

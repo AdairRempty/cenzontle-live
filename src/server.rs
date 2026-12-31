@@ -23,7 +23,7 @@ use crate::{backup, downloads, game, gifts, languages, obs, paths, people, profi
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::fs;
-use std::io::{ErrorKind, Read, Write};
+use std::io::{ErrorKind, Write};
 use std::net::{IpAddr, Ipv4Addr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
@@ -481,9 +481,8 @@ fn receive(c: &mut TcpStream, data: &mut Vec<u8>, limit: Instant) -> std::io::Re
     if remaining.is_zero() {
         return Ok(false);
     }
-    c.set_read_timeout(Some(remaining))?;
     let mut buf = [0u8; 16 * 1024];
-    match c.read(&mut buf) {
+    match crate::network::read(c, &mut buf, remaining) {
         Ok(0) => Err(ErrorKind::UnexpectedEof.into()),
         Ok(n) => {
             data.extend_from_slice(&buf[..n]);
@@ -1025,6 +1024,7 @@ fn error(code: u16, text: &str) -> Response {
 mod tests {
     use super::*;
     use crate::config::Config;
+    use std::io::Read;
 
     fn test_state() -> State {
         State::new(Config::default(), std::sync::mpsc::sync_channel(1).0)

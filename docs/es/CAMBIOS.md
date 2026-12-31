@@ -20,11 +20,15 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y las 
 ### Cambiado
 
 - En una regla para un comando, `{mensaje}` ya no incluye el comando: con `!decir hola`, es «hola».
+- En el overlay principal, el cuadro rodea lo que se ve, y no el espacio vacío de al lado: se arrastra hasta cualquier orilla, y por una
+  esquina crece completo. Lo que ya estaba acomodado se queda en su lugar hasta que lo muevas.
 - La copia de seguridad dice **Exportar** e **Importar**, y pregunta si incluir tu información personal, en vez de para quién es.
 
 ### Corregido
 
 - Cerrar la app justo cuando se abría la ventana de TikTok podía dejar atrás esa ventana, o sus datos.
+- Abrir una sección justo cuando cargaba el panel podía dejarla a medio llenar.
+- En Windows, muy rara vez, se perdía algo que llegaba en mal momento, y esa conexión de la app se cortaba.
 
 ## [1.2.3] - 2026-12-28
 

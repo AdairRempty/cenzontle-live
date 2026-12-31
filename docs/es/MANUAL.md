@@ -534,8 +534,9 @@ hasta que lo tengan.
 1. Elige qué mostrar en **Agregar un overlay**. Cada uno toma un lugar libre, lejos de lo sombreado si cabe: es más o menos lo que
    TikTok tapa en un celular, y los lados que el celular recorta. Con la casilla de abajo, lo sombreado se quita. Lo que se ve
    atenuado es un ejemplo, hasta que haya algo que mostrar.
-2. Pulsa uno para elegirlo y arrástralo para moverlo. Por sus esquinas y sus lados le cambias el tamaño, y su letra lo sigue. Los
-   controles de abajo hacen lo mismo. Las flechas del teclado también lo mueven, y con Mayús, más lejos.
+2. Pulsa uno para elegirlo y arrástralo para moverlo. Por sus esquinas le cambias el tamaño, y su letra lo sigue; los que tienen una
+   barra o una caja también se estiran por sus lados. Los controles de abajo hacen lo mismo: **Ancho** y **Alto** son el espacio que
+   tiene. Las flechas del teclado también lo mueven, y con Mayús, más lejos.
 3. En **Capas**, el primero está delante de los demás. Arrástralos, o usa las flechas del elegido, para cambiar cuál va encima de
    cuál. El ojo oculta uno sin que pierda su lugar, y la cruz lo quita.
 
